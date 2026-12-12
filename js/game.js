@@ -263,7 +263,7 @@ function applyYearEvent(e) {
 function startTurn() {
   const p = cur();
   G.phase = 'collect';
-  G.turn = { pid: p.id, collected: false, collectReport: null, explored: false, draw: null, rot: 0, source: null, moved: [], tradesLeft: 0, builds: 0, invokes: 0, sel: null, deploy: null };
+  G.turn = { pid: p.id, collected: false, collectReport: null, explored: false, draw: null, rot: 0, source: null, moved: [], attacked: [], tradesLeft: 0, builds: 0, invokes: 0, sel: null, deploy: null };
   G.handoff = true;
 }
 
@@ -617,13 +617,22 @@ function conflicts(p) {
   const seen = new Set();
   return out.filter(x => { const id = x.obj.id; if (seen.has(id)) return false; seen.add(id); return true; });
 }
+// Each explorer or ship may destroy one enemy piece (explorer, ship or building) per turn, standing where that piece is.
+function attackersFor(p, c) {
+  const cells = c.kind === 'unit' ? [c.obj.cell] : locCells(c.obj.loc);
+  const used = G.turn.attacked || [];
+  return unitsOf(p).filter(u => cells.includes(u.cell) && !used.includes(u.id));
+}
 function attack(targetId) {
   const p = cur();
   const c = conflicts(p).find(x => x.obj.id === targetId);
   if (!c) return 'No such conflict.';
+  const by = attackersFor(p, c)[0];
+  if (!by) return 'Each Explorer or Ship can destroy only one piece per turn – none of yours there is free.';
   const cost = conquerCost(p, c);
   if (!doPay(p, cost, 'destroy')) return `Conflict costs ${costStr(cost)}.`;
   const victim = P(c.obj.owner); const vBefore = buildingPP(victim);
+  (G.turn.attacked = G.turn.attacked || []).push(by.id);
   if (c.kind === 'unit') G.units = G.units.filter(u => u.id !== c.obj.id);
   else G.buildings = G.buildings.filter(b => b.id !== c.obj.id);
   p.conquest++;

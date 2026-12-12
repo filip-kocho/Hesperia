@@ -38,7 +38,7 @@ const TUT_STEPS = [
   { title: 'III. Conquer – move', target: '.units, #maparea', html: `<p>Each unit may move once. <b>Explorers</b> walk one land (farther along roads once you own Monuments); <b>ships</b> sail through connected water.</p>`,
     todo: 'Click your explorer, then a yellow space.', when: () => tutPast('conquer')() || G.turn.moved.length > 0 },
   { title: 'More units, and conflicts', target: '.phasebox', html: `<p>Here you can also <b>invoke</b> new units: explorers appear at your camps, ships at your harbours. The buttons show their cost.</p>
-      <p>Where your unit meets an enemy piece you may <b>conquer</b> it – you pay metal, the piece goes back to its owner and you take a conquering token.</p>`,
+      <p>Where your unit meets an enemy piece you may <b>conquer</b> it – each explorer or ship can destroy one piece per turn. You pay metal, the piece goes back to its owner and you take a conquering token.</p>`,
     todo: 'When ready, press Next: IV. Build.', when: tutAt('build') },
   { title: 'IV. Build', target: '.phasebox', html: `<p>You may build on every land where your explorer or ship stands. Hover an option to see its spot on the map; each shows its cost and the prestige ⭐ it brings.</p>
       <p><b>Camps</b> raise storage, <b>harbours</b> launch ships, <b>sawmills, quarries, forges</b> produce, <b>markets</b> trade, and <b>wonders</b> give great prestige.</p>`,

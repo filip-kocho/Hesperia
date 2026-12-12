@@ -89,7 +89,7 @@ function rulesChapters() {
       <p>Pay the cost of the next explorer or ship on your board and place it on one of your camps (explorers) or harbours (ships).</p>
       ${rulesTable(['Unit', 'Cost', 'Feed each turn', 'Does'], unitRows)}
       <h4>Conflicts</h4>
-      <p>Where your unit stands with an enemy piece, you may remove that piece (base camps too) by paying <b>1🔩 + the cost of your own last placed piece of that type</b>. The piece returns to its owner's board and you take a <b>conquering token</b> (+${CONQUEST_PP} ⭐ at the end).</p>`],
+      <p>Where your unit stands with an enemy piece, you may remove that piece – an explorer, a ship or a building, base camps too. <b>Each of your explorers or ships can destroy only one piece per turn.</b> Pay <b>1🔩 + the cost of your own last placed piece of that type</b>. The piece returns to its owner's board and you take a <b>conquering token</b> (+${CONQUEST_PP} ⭐ at the end).</p>`],
     ['build', 'IV. Build', `
       <p>You may build on every land where one of your <b>explorers or ships</b> stands. Pay the cost of the <b>next</b> piece of that type on your board; its prestige counts at once.</p>
       ${rulesTable(['Building', 'Where', 'Cost (1st, 2nd…)', 'Prestige', 'Row bonus', 'Benefit'], buildRows, 'small')}

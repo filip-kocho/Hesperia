@@ -401,10 +401,10 @@ function phaseHTML(p, t) {
     if (t.deploy) s += `<p class="hint">Click a <span class="b">blue</span> highlighted ${t.deploy === 'explorer' ? 'camp' : 'harbour'} to place the ${t.deploy}.</p>`;
     const cf = conflicts(p);
     if (cf.length) {
-      s += `<div class="sub"><b>⚔️ Conflicts</b> – remove an enemy piece where you stand (1🔩 + your last spot cost):</div>`;
+      s += `<div class="sub"><b>⚔️ Conflicts</b> – each of your Explorers or Ships may destroy one enemy piece where it stands (1🔩 + your last spot cost):</div>`;
       cf.forEach(c => {
-        const cost = conquerCost(p, c); const owner = G.players[c.obj.owner];
-        s += `<div class="row" onmouseenter="hoverCells(['${c.cell}'])" onmouseleave="hoverCells(null)"><span style="color:${pcol(owner.id)}">■</span> ${esc(owner.name)}'s ${BOARD[c.obj.type].name} ${btn('Conquer ' + costStr(cost), `act(()=>attack(${c.obj.id}))`, { disabled: !canPay(p, cost, 'destroy') })}</div>`;
+        const cost = conquerCost(p, c); const owner = G.players[c.obj.owner]; const free = attackersFor(p, c).length > 0;
+        s += `<div class="row" onmouseenter="hoverCells(['${c.cell}'])" onmouseleave="hoverCells(null)"><span style="color:${pcol(owner.id)}">■</span> ${esc(owner.name)}'s ${BOARD[c.obj.type].name} ${free ? btn('Conquer ' + costStr(cost), `act(()=>attack(${c.obj.id}))`, { disabled: !canPay(p, cost, 'destroy') }) : '<small title="each Explorer or Ship destroys only one piece per turn">your unit there has already fought</small>'}</div>`;
       });
     }
     s += btn('Next: IV. Build ▶', 'act(nextPhase)', { cls: 'primary' });
