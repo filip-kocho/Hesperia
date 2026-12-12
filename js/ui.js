@@ -99,14 +99,14 @@ document.addEventListener('DOMContentLoaded', () => { ensureArtDefs(); iconizeNo
 
 // ---------- map art: units, sea and decorations ----------
 function unitSprite(type, col, sel) {
-  const ring = sel ? `<ellipse cy="9" rx="15" ry="6" fill="none" stroke="#ffe24a" stroke-width="3"/>` : '';
-  if (type === 'explorer') {
-    return `<ellipse cx="2" cy="10" rx="11" ry="4" fill="#06232f" opacity="0.35"/>${ring}
-      <g transform="translate(0,-2) scale(1.15)"><circle cy="-5.2" r="3.6" fill="${col}" stroke="#1a1a1a" stroke-width="1"/>
-      <path d="M-7.5,9 L-5,0 L-8,-0.5 L-3.5,-2.8 L3.5,-2.8 L8,-0.5 L5,0 L7.5,9 L2,9 L0,4 L-2,9 Z" fill="${col}" stroke="#1a1a1a" stroke-width="1"/>
-      <path d="M-4.5,-1.5 L-3,6" stroke="#fff" stroke-opacity="0.45" stroke-width="1.4" fill="none"/><circle cx="-1.3" cy="-6.4" r="1.1" fill="#fff" opacity="0.5"/></g>`;
-  }
-  return `<ellipse cx="2" cy="9" rx="15" ry="3.5" fill="#06232f" opacity="0.35"/>${ring}
+  // painted wooden pieces: a standing meeple for explorers, a wooden boat for ships
+  const ring = sel ? `<ellipse cx="1" cy="${type === 'explorer' ? 12 : 9}" rx="16" ry="6" fill="none" stroke="#ffe24a" stroke-width="3"/>` : '';
+  if (type === 'explorer') return `${ring}<g transform="translate(0,-3) scale(1.25)">${wood3D('explorer', col, 3)}</g>`;
+  return `${ring}<g transform="scale(1.35)">${wood3D('ship', col, 2.6)}<path d="M-6,-1.6 L3,-1.6" stroke="${shadeHex(col, 0.4)}" stroke-width="0.8"/><path d="M-6,1.6 L3,1.6" stroke="${shadeHex(col, 0.4)}" stroke-width="0.8"/></g>`;
+}
+// a sailing ship picture for the scenery (not a game piece)
+function sailSprite(col) {
+  return `<ellipse cx="2" cy="9" rx="15" ry="3.5" fill="#06232f" opacity="0.35"/>
     <path d="M-14,1 L14,1 L10,8 L-10,8 Z" fill="${col}" stroke="#1a1a1a" stroke-width="1"/><path d="M-12,3 L12,3" stroke="#fff" stroke-opacity="0.4" stroke-width="1.2"/>
     <path d="M0,1 L0,-17" stroke="#4a2c0c" stroke-width="1.6"/><path d="M1,-16 Q10,-9 1,-2 Z" fill="#fbf3df" stroke="#8a7a5a" stroke-width="0.8"/><path d="M-1,-14 Q-8,-8 -1,-3 Z" fill="#efe2c2" stroke="#8a7a5a" stroke-width="0.8"/>
     <path d="M0,-17 L6,-15 L0,-13 Z" fill="${col}"/>`;
@@ -115,7 +115,7 @@ function seaDecor() {
   // static waves on a wide sea, a compass rose and a far ship outside the frame
   let s = `<rect x="-1600" y="-1400" width="3200" height="2800" fill="url(#tqWaves)"/>`;
   s += `<g opacity="0.85">${compassRose(-470, 505, 62, '#e8c46a', '#0b3344')}</g>`;
-  s += `<g transform="translate(470,-520) scale(2.2)" opacity="0.8">${unitSprite('ship', '#a33b2a', false)}</g>`;
+  s += `<g transform="translate(470,-520) scale(2.2)" opacity="0.8">${sailSprite('#a33b2a')}</g>`;
   s += `<g transform="translate(455,500)" opacity="0.55" fill="none" stroke="#cfe9f1" stroke-width="3" stroke-linecap="round"><path d="M-40,0 q20,-14 40,0 t40,0"/><path d="M-20,18 q20,-14 40,0 t40,0"/></g>`;
   return s;
 }
@@ -161,7 +161,7 @@ function renderMap() {
   G.links.forEach(l => { s += bridgeSVG(l.key, l.mat); });
   if (ui.hoverOpt && ui.hoverOpt.type === 'bridge') s += bridgeSVG(ui.hoverOpt.key, 'wood', true);
   // buildings: the same shapes as on the player board, in the owner's colour
-  const piece = (type, x, y, col, sc, title) => `<g transform="translate(${f1(x)},${f1(y)}) scale(${sc})" class="bpiece"><title>${title}</title><circle r="11.5" fill="rgba(255,255,255,0.85)"/>${pieceShape(type, col)}</g>`;
+  const piece = (type, x, y, col, sc, title) => `<g transform="translate(${f1(x)},${f1(y)}) scale(${sc})" class="bpiece"><title>${title}</title>${wood3D(type, col)}</g>`;
   G.buildings.forEach(b => {
     const col = pcol(b.owner); const B = BOARD[b.type]; const who = esc(G.players[b.owner].name);
     if (b.loc.kind === 'center') {
@@ -492,8 +492,8 @@ function heroArt() {
         <g transform="translate(0,22) scale(0.9)">${apples}</g></g>
       <g transform="translate(-92,-34)"><rect x="-2.2" y="-12" width="4.4" height="14" fill="#7a4a1a"/><circle cy="-18" r="11" fill="#2f7f24"/></g>
     </g>
-    <g transform="translate(470,206) scale(3.4)">${unitSprite('ship', '#d63a3a', false)}</g>
-    <g transform="translate(560,170) scale(1.6)" opacity="0.8">${unitSprite('ship', '#2f6fd6', false)}</g>
+    <g transform="translate(470,206) scale(3.4)">${sailSprite('#d63a3a')}</g>
+    <g transform="translate(560,170) scale(1.6)" opacity="0.8">${sailSprite('#2f6fd6')}</g>
   </svg>`;
 }
 function sunMedal(col, n) {

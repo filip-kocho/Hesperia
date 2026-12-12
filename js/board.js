@@ -38,6 +38,25 @@ function pieceShape(type, fill, ghost = false) {
   if (ghost) return `<g fill="#cdbf9f" stroke="#8f7f5c" stroke-width="0.8">${g}</g><g transform="translate(0.8,1)" fill="none" stroke="#fff7e0" stroke-width="0.8" opacity="0.7">${g}</g>`;
   return `<g transform="translate(1.1,1.5)" fill="#1b1208" opacity="0.3">${g}</g><g fill="${fill}" stroke="#1a1a1a" stroke-width="0.9">${g}</g>${PIECE_DETAIL[type] || ''}<g fill="url(#pcShine)">${g}</g>`;
 }
+// ---------- 3D wooden components on the map ----------
+// Seen from above at a slight angle: a soft cast shadow, the darker wooden side (the piece's thickness),
+// then the painted top with wood grain, a highlight on the top-left edge and its carved detail.
+function shadeHex(hex, f) {
+  const n = parseInt(hex.replace('#', ''), 16); const ch = s => Math.max(0, Math.min(255, Math.round(((n >> s) & 255) * f)));
+  return '#' + ((ch(16) << 16) | (ch(8) << 8) | ch(0)).toString(16).padStart(6, '0');
+}
+function wood3D(type, col, depth = 3.2) {
+  const g = pieceGeom(type); const side = shadeHex(col, 0.55), edge = shadeHex(col, 0.38);
+  let s = `<g transform="translate(2.6,${f1(depth + 2.4)})" fill="#06180f" opacity="0.32">${g}</g>`;
+  const steps = Math.max(2, Math.round(depth / 0.8));
+  for (let i = steps; i >= 1; i--) s += `<g transform="translate(0,${f1(depth * i / steps)})" fill="${i === steps ? edge : side}" stroke="${edge}" stroke-width="0.7">${g}</g>`;
+  s += `<g fill="${col}" stroke="${edge}" stroke-width="0.7">${g}</g>`;
+  s += `<g fill="url(#woodGrain)">${g}</g>`;
+  s += PIECE_DETAIL[type] || '';
+  s += `<g fill="url(#pcShine)">${g}</g>`;
+  s += `<g transform="translate(-0.5,-0.6)" fill="none" stroke="#fff" stroke-opacity="0.35" stroke-width="0.6">${g}</g>`;
+  return s;
+}
 // a small drawn compass rose (board placeholders and the map's sea decoration)
 function compassRose(x, y, r, dark, light) {
   const pts = (a, R, w) => { const p = k => { const t = (a + k) * Math.PI / 180; return k === 0 ? [R * Math.cos(t), R * Math.sin(t)] : [w * Math.cos(t), w * Math.sin(t)]; };
