@@ -5,7 +5,8 @@
 'use strict';
 
 function pieceSVG(type, fill, size = 24, ghost = false) {
-  return `<svg class="pc" viewBox="-10.5 -10.5 21 21" width="${size}" height="${size}">${pieceShape(type, fill, ghost)}</svg>`;
+  // a little room below and to the right for the wooden side and the shadow
+  return `<svg class="pc" viewBox="-11 -11 24 24" width="${size}" height="${size}">${pieceShape(type, fill, ghost)}</svg>`;
 }
 // Pieces look like painted wooden tokens: a cast shadow, the body in the player's colour, a soft shine from the top left.
 // An empty spot (piece on the map) is an engraved hollow in the board.
@@ -36,7 +37,7 @@ function pieceShape(type, fill, ghost = false) {
   if (type === 'apple') return '<circle r="6.5" fill="#f5c518" stroke="#8a6500" stroke-width="0.9"/><path d="M0,-6 Q3,-10 6,-9" stroke="#2e7d32" stroke-width="1.6" fill="none"/>';
   const g = pieceGeom(type);
   if (ghost) return `<g fill="#cdbf9f" stroke="#8f7f5c" stroke-width="0.8">${g}</g><g transform="translate(0.8,1)" fill="none" stroke="#fff7e0" stroke-width="0.8" opacity="0.7">${g}</g>`;
-  return `<g transform="translate(1.1,1.5)" fill="#1b1208" opacity="0.3">${g}</g><g fill="${fill}" stroke="#1a1a1a" stroke-width="0.9">${g}</g>${PIECE_DETAIL[type] || ''}<g fill="url(#pcShine)">${g}</g>`;
+  return `<g transform="translate(0,-1)">${wood3D(type, fill, 2.2)}</g>`;
 }
 // ---------- 3D wooden components on the map ----------
 // Seen from above at a slight angle: a soft cast shadow, the darker wooden side (the piece's thickness),
