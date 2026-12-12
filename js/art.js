@@ -60,8 +60,9 @@ function radialPath(fr) {
 let artRot = 0;
 const UP = () => (artRot ? ` rotate(${-artRot})` : '');
 function gTree(x, y, sc = 1) {
-  return `<g transform="translate(${f1(x)},${f1(y)})${UP()} scale(${sc})"><rect x="-1.1" y="0" width="2.2" height="5" fill="#8a4b16"/>`
-    + `<circle cx="-2.6" cy="-1.2" r="3.2" fill="#2f8a22"/><circle cx="2.6" cy="-1.2" r="3.2" fill="#2f8a22"/><circle cx="0" cy="-4" r="3.6" fill="#3aa02a"/><circle cx="-0.8" cy="-4.8" r="1.3" fill="#7ccf5a"/></g>`;
+  return `<g transform="translate(${f1(x)},${f1(y)})${UP()} scale(${sc})"><ellipse cx="1.6" cy="5" rx="5.6" ry="1.7" fill="#173d0c" opacity="0.35"/><rect x="-1.1" y="0" width="2.2" height="5.2" rx="0.6" fill="#7a4214" stroke="#3e2006" stroke-width="0.4"/>`
+    + `<g stroke="#1c5a12" stroke-width="0.6"><circle cx="-2.7" cy="-1.1" r="3.3" fill="#2a7d1e"/><circle cx="2.7" cy="-1.1" r="3.3" fill="#24721a"/><circle cx="0" cy="-4.1" r="3.8" fill="#38a02a"/></g>`
+    + `<circle cx="-1" cy="-5" r="1.5" fill="#8fd866" opacity="0.85"/><circle cx="-3.4" cy="-1.8" r="0.9" fill="#7cc95a" opacity="0.7"/></g>`;
 }
 function gFishGroup(x, y, rot = -20) {
   const fish = (fx, fy) => `<g transform="translate(${fx},${fy})"><ellipse rx="3.4" ry="1.3" fill="#1f4e9a"/><path d="M3,0 L5.4,-1.6 L5.4,1.6 Z" fill="#1f4e9a"/></g>`;
@@ -137,10 +138,15 @@ function tileArt(defId, rot, opts = {}) {
 
   let s = `<defs><clipPath id="${id}h"><polygon points="${hexPts(S + 0.3)}"/></clipPath><clipPath id="${id}l"><path d="${landPath}"/></clipPath></defs>`;
   s += `<g clip-path="url(#${id}h)">`;
-  s += `<polygon points="${hexPts(S + 1)}" fill="url(#tqSea)"/>`;
+  s += `<polygon points="${hexPts(S + 1)}" fill="url(#tqSeaR)"/><polygon points="${hexPts(S + 1)}" fill="url(#tqSeaRip)"/>`;
   s += `<g${turn}>`;
-  s += `<path d="${sandPath}" fill="${ART.sand}" stroke="${ART.sandEdge}" stroke-width="0.9"/>`;
-  s += `<path d="${landPath}" fill="${baseLand === ART.mtn1 ? 'url(#tqMtn)' : ART.forest}"/>`;
+  // shallows and surf hugging the coast, then the beach
+  s += `<path d="${sandPath}" fill="none" stroke="#c9eef5" stroke-opacity="0.55" stroke-width="9" stroke-linejoin="round"/>`;
+  s += `<path d="${sandPath}" fill="none" stroke="#fff" stroke-opacity="0.85" stroke-width="3.6" stroke-dasharray="5 2.2" stroke-linejoin="round"/>`;
+  s += `<path d="${sandPath}" fill="url(#tqSand)" stroke="#d9a94e" stroke-width="0.6"/><path d="${sandPath}" fill="url(#tqSandDots)"/>`;
+  const isMtn = baseLand === ART.mtn1;
+  s += `<path d="${landPath}" fill="${isMtn ? 'url(#tqMtn)' : 'url(#tqGrass)'}"/><path d="${landPath}" fill="${isMtn ? 'url(#tqMtnTex)' : 'url(#tqGrassTex)'}"/>`;
+  s += `<path d="${landPath}" fill="none" stroke="${isMtn ? '#6b6457' : '#3d7a26'}" stroke-opacity="0.7" stroke-width="0.9"/>`;
 
   // mountain areas inside forest land (grey petals toward mountain edges)
   if (baseLand === ART.forest) {
@@ -149,23 +155,25 @@ function tileArt(defId, rot, opts = {}) {
       if (e[i] !== 'M') continue;
       const a = vPt((i + 5) % 6, S * 1.08), b = vPt(i, S * 1.08);
       const mid = -90 + 60 * i; const c1 = polar(mid - 34, S * 0.36), c2 = polar(mid + 34, S * 0.36);
-      petals += `<path d="M${f1(a.x)},${f1(a.y)} L${f1(b.x)},${f1(b.y)} C${f1(c2.x)},${f1(c2.y)} ${f1(c1.x)},${f1(c1.y)} ${f1(a.x)},${f1(a.y)} Z" fill="url(#tqMtn)"/>`;
+      petals += `<path d="M${f1(a.x)},${f1(a.y)} L${f1(b.x)},${f1(b.y)} C${f1(c2.x)},${f1(c2.y)} ${f1(c1.x)},${f1(c1.y)} ${f1(a.x)},${f1(a.y)} Z" fill="url(#tqMtn)" stroke="#6b6457" stroke-width="0.9"/>`;
     }
-    if (petals) s += `<g clip-path="url(#${id}l)">${petals}</g>`;
+    if (petals) s += `<g clip-path="url(#${id}l)">${petals}<g fill="url(#tqMtnTex)">${petals.replace(/fill="url\(#tqMtn\)" stroke="#6b6457" stroke-width="0.9"/g, '')}</g></g>`;
   }
 
   // market thirds on corners
   def.mk.forEach(v => {
     const p = vPt(v);
-    s += `<polygon points="${hexPts(S * 0.22, p.x, p.y)}" fill="${ART.market}" stroke="#333" stroke-width="0.7" stroke-dasharray="2 1.5"/>`;
-    s += `<polygon points="${hexPts(S * 0.12, p.x, p.y)}" fill="${ART.marketIn}" stroke="#8a8a00" stroke-width="0.6"/>`;
+    s += `<polygon points="${hexPts(S * 0.22, p.x, p.y)}" fill="url(#tqMarket)" stroke="#5a4a10" stroke-width="0.7" stroke-dasharray="2 1.5"/>`;
+    s += `<polygon points="${hexPts(S * 0.12, p.x, p.y)}" fill="#fff3a0" stroke="#a88a10" stroke-width="0.6"/>`;
   });
 
   // roads to forest edges
   for (let i = 0; i < 6; i++) {
     if (e[i] !== 'F') continue;
     const mid = -90 + 60 * i; const end = polar(mid, AP * 0.96); const c = polar(mid + 14, AP * 0.5); const st = polar(mid, S * 0.18);
-    s += `<path d="M${f1(st.x)},${f1(st.y)} Q${f1(c.x)},${f1(c.y)} ${f1(end.x)},${f1(end.y)}" stroke="${ART.road}" stroke-width="3.4" fill="none" stroke-linecap="round"/>`;
+    const rd = `M${f1(st.x)},${f1(st.y)} Q${f1(c.x)},${f1(c.y)} ${f1(end.x)},${f1(end.y)}`;
+    s += `<path d="${rd}" stroke="#4a2c0c" stroke-width="5" fill="none" stroke-linecap="round" stroke-opacity="0.75"/><path d="${rd}" stroke="#b07a3c" stroke-width="3.6" fill="none" stroke-linecap="round"/>`
+      + `<path d="${rd}" stroke="#e0b878" stroke-width="0.8" fill="none" stroke-dasharray="2 2.6" stroke-linecap="round"/>`;
   }
   // half sawmill (forest) / half quarry (mountain) spots on edges
   for (let i = 0; i < 6; i++) {
@@ -179,7 +187,7 @@ function tileArt(defId, rot, opts = {}) {
       s += `<polygon points="${f1(inner.x + p1.x * 0.9)},${f1(inner.y + p1.y * 0.9)} ${f1(inner.x + p2.x)},${f1(inner.y + p2.y)} ${f1(inner.x + p3.x)},${f1(inner.y + p3.y)}" fill="#1f1f1f"/>`;
     }
   }
-  s += `</g></g>`; // end turn + hex clip
+  s += `</g><polygon points="${hexPts(S + 1)}" fill="url(#tqShade)"/></g>`; // end turn, rim shading, end hex clip
 
   s += `<g${turn}>`;
   // coast markings: harbour docks on the coast at a corner of the water, bridge spots facing each ocean edge
@@ -194,6 +202,7 @@ function tileArt(defId, rot, opts = {}) {
   // centre building spot
   const sp = def.spot;
   if (sp) {
+    s += `<polygon points="${hexPts(S * 0.31)}" fill="#fff8e2" fill-opacity="0.55" stroke="#5a4a2a" stroke-opacity="0.35" stroke-width="0.7"/>`;
     s += `<polygon points="${hexPts(S * 0.25)}" fill="${SPOT_ART[sp].fill}" stroke="${sp === 'V' ? '#111' : '#222'}" stroke-width="${sp === 'V' ? 1.6 : 0.9}" ${sp === 'V' ? '' : 'stroke-dasharray="2.2 1.6"'}/>`;
     s += `<g${R ? ` transform="rotate(${-R})"` : ''}>${gSpotIcon(sp)}</g>`;
   }
@@ -293,7 +302,16 @@ function ensureArtDefs() {
   const div = document.createElement('div');
   div.innerHTML = `<svg id="tqArtDefs" width="0" height="0" style="position:absolute"><defs>
     <linearGradient id="tqSea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${ART.sea1}"/><stop offset="1" stop-color="${ART.sea2}"/></linearGradient>
-    <linearGradient id="tqMtn" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${ART.mtn1}"/><stop offset="1" stop-color="${ART.mtn2}"/></linearGradient>
+    <linearGradient id="tqMtn" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#cfc8ba"/><stop offset="0.55" stop-color="#aaa294"/><stop offset="1" stop-color="#857d70"/></linearGradient>
+    <radialGradient id="tqSeaR" cx="0.5" cy="0.5" r="0.62"><stop offset="0" stop-color="#b4e3f2"/><stop offset="0.55" stop-color="#86c6e2"/><stop offset="1" stop-color="#4e93c2"/></radialGradient>
+    <pattern id="tqSeaRip" width="22" height="16" patternUnits="userSpaceOnUse"><path d="M2,5 q3,-2.4 6,0 t6,0" fill="none" stroke="#fff" stroke-opacity="0.4" stroke-width="0.8" stroke-linecap="round"/><path d="M12,13 q2.5,-2 5,0" fill="none" stroke="#fff" stroke-opacity="0.3" stroke-width="0.7" stroke-linecap="round"/><path d="M4,12.5 q2,-1.4 4,0" fill="none" stroke="#2c6a9a" stroke-opacity="0.18" stroke-width="0.7" stroke-linecap="round"/></pattern>
+    <linearGradient id="tqSand" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fdebb8"/><stop offset="1" stop-color="#eec57a"/></linearGradient>
+    <pattern id="tqSandDots" width="7" height="6" patternUnits="userSpaceOnUse"><circle cx="1.5" cy="1.5" r="0.45" fill="#a87a30" opacity="0.4"/><circle cx="5" cy="4.2" r="0.35" fill="#fff" opacity="0.6"/></pattern>
+    <linearGradient id="tqGrass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9ccf62"/><stop offset="0.5" stop-color="#78b546"/><stop offset="1" stop-color="#5a9734"/></linearGradient>
+    <pattern id="tqGrassTex" width="15" height="13" patternUnits="userSpaceOnUse"><g stroke="#2f6a1c" stroke-opacity="0.4" stroke-width="0.6" stroke-linecap="round" fill="none"><path d="M2,6 l0.6,-2.2 M3.4,6 l-0.2,-2.6 M4.6,6 l-0.7,-2"/><path d="M10,12 l0.5,-1.9 M11.2,12 l-0.1,-2.3 M12.3,12 l-0.6,-1.7"/></g><circle cx="8.5" cy="3" r="0.6" fill="#d8f0a0" opacity="0.6"/><circle cx="1" cy="11" r="0.5" fill="#f4e27a" opacity="0.7"/></pattern>
+    <pattern id="tqMtnTex" width="19" height="17" patternUnits="userSpaceOnUse"><g fill="none" stroke-linecap="round"><path d="M2,4 l3,1.6 l2.2,-1 M12,12 l2.6,1.8 l2,-0.6 M7,14 l1.8,-1.2" stroke="#5d564a" stroke-opacity="0.45" stroke-width="0.7"/><path d="M2.4,3.2 l2.8,1.4 M12.3,11.2 l2.4,1.6" stroke="#fff" stroke-opacity="0.4" stroke-width="0.6"/></g><circle cx="15" cy="4" r="1" fill="#7d7568" opacity="0.4"/><circle cx="5" cy="10" r="0.7" fill="#f2ede4" opacity="0.5"/></pattern>
+    <linearGradient id="tqMarket" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4dc5a"/><stop offset="1" stop-color="#cfa41c"/></linearGradient>
+    <radialGradient id="tqShade" cx="0.42" cy="0.38" r="0.7"><stop offset="0.55" stop-color="#fff" stop-opacity="0.08"/><stop offset="0.8" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#1a1000" stop-opacity="0.28"/></radialGradient>
     <linearGradient id="tqFrame" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#145a72"/><stop offset="1" stop-color="#0b3344"/></linearGradient>
     <radialGradient id="tqInner" cx="0.5" cy="0.45" r="0.6"><stop offset="0" stop-color="#7fc3dc"/><stop offset="1" stop-color="#3f95b5"/></radialGradient>
     <pattern id="tqFog" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(30)"><rect width="12" height="12" fill="#e4d4a8"/><path d="M0,6 L12,6" stroke="#cfb97f" stroke-width="1"/></pattern>
