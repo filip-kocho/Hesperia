@@ -1,4 +1,4 @@
-// TerraQuest – tile artwork drawn in the style of the printed tiles (tiles.docx):
+// Hesperia – tile artwork drawn in the style of the printed tiles (tiles.docx):
 // light-blue sea, sandy coastline, green forest land, grey mountains with dark cave half-hexes,
 // brown roads to the sawmill half-hexes, yellow market corners, dashed building spots.
 'use strict';

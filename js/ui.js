@@ -1,4 +1,4 @@
-// TerraQuest – browser UI
+// Hesperia – browser UI
 'use strict';
 
 const S = 54;                 // hex radius in px
@@ -505,7 +505,7 @@ function sunMedal(col, n) {
 // ---------- setup / rules ----------
 function showSetup() {
   let saved = false; try { saved = !!localStorage.getItem('terraquest-save'); } catch (e) { /* storage unavailable */ }
-  openModal(`<div class="setup">${heroArt()}<div class="inner"><h1>TerraQuest</h1><p class="lead">The King sends 2–6 explorer groups into the Unknown World to find the mystical golden apples. Explore lands, gather resources, raise buildings and earn the most prestige.</p>
+  openModal(`<div class="setup">${heroArt()}<div class="inner"><h1>Hesperia</h1><p class="lead">The King sends 2–6 explorer groups into the Unknown World to find the mystical golden apples of Hesperia. Explore lands, gather resources, raise buildings and earn the most prestige.</p>
     <label>Number of expeditions <select id="np" onchange="setupNames()">${[2, 3, 4, 5, 6].map(n => `<option ${n === 3 ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
     <div id="names"></div>
     <div class="mbtns">${saved ? btn('Continue saved game', 'continueSaved()') : ''}${btn('Rules', 'showRules(true)')}${btn('Start expedition ▶', 'startNew()', { cls: 'primary' })}</div></div></div>`);
@@ -521,7 +521,7 @@ function startNew() {
 }
 function continueSaved() { if (loadGame()) { closeModal(); fitView(); render(); } }
 function showRules(fromSetup) {
-  openModal(`<h2>How to play TerraQuest</h2><div class="rules">
+  openModal(`<h2>How to play Hesperia</h2><div class="rules">
   <p><b>Goal.</b> Earn the most prestige. The expedition ends at the end of the season in which the tile bag runs empty.</p>
   <p><b>Year & seasons.</b> Each year starts with an <b>event</b> (nature, shaman prediction or royal challenge) that lasts the whole year. Each season every player takes one turn in order (☀️ sun medallion). After winter the order is reset from lowest to highest prestige.</p>
   <p><b>Your turn</b><br>

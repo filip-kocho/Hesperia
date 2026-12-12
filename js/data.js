@@ -1,4 +1,4 @@
-// TerraQuest – static game data transcribed from the design documents.
+// Hesperia – static game data transcribed from the design documents.
 'use strict';
 
 const RES = ['f', 'w', 's', 'm'];

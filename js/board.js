@@ -1,4 +1,4 @@
-// TerraQuest – player board drawn after the printed "Red Player Board" design:
+// Hesperia – player board drawn after the printed "Red Player Board" design:
 // four camp houses (camp + explorer) over the resource storage tracks, golden-apple scroll,
 // distant-discovery compasses and spyglass markers, the ship boat, markets, sawmills/quarries/forges and wonders.
 // A component still sitting on its spot = not built yet; an empty grey spot = that component is on the map.

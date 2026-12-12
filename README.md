@@ -1,8 +1,10 @@
-# TerraQuest
+# Hesperia
 
-A browser version of **TerraQuest**, a hex-tile exploration board game for 2–6 players.
+A browser version of **Hesperia**, a hex-tile exploration board game for 2–6 players.
 The King sends explorer groups into the Unknown World to find the mystical golden apples:
 explore lands, gather resources, raise buildings, sail ships and earn the most prestige.
+
+Named after the Garden of the Hesperides, where the golden apples grew at the edge of the known world. (Working title: TerraQuest.)
 
 ## Play
 

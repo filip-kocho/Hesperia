@@ -1,4 +1,4 @@
-// TerraQuest – rules engine (state + actions). UI lives in ui.js.
+// Hesperia – rules engine (state + actions). UI lives in ui.js.
 'use strict';
 
 let G = null; // the whole game state (JSON-serialisable)

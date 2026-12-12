@@ -1,4 +1,4 @@
-// TerraQuest – card pictures (cut from the designer's docx sheets) and the card catalog.
+// Hesperia – card pictures (cut from the designer's docx sheets) and the card catalog.
 'use strict';
 
 const CARD_ALT = {
