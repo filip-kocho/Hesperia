@@ -129,6 +129,19 @@
   .free { display:block; background:#fff3c4; padding:4px; border-radius:6px; margin:4px 0; }
   #toast { position:fixed; left:50%; top:70px; transform:translateX(-50%); background:var(--coral); color:#fff; padding:9px 16px; border-radius:10px; opacity:0; transition:opacity .25s; pointer-events:none; z-index:30; font-weight:700; box-shadow:0 6px 18px rgba(0,0,0,.35); }
   #toast.show { opacity:1; }
+  /* ---------- living world ---------- */
+  #weather { position:absolute; inset:0; pointer-events:none; overflow:hidden; }
+  #weather .tint { position:absolute; inset:0; }
+  #weather i { position:absolute; top:-20px; display:block; line-height:0; animation-name:tqFall; animation-timing-function:linear; animation-iteration-count:infinite; will-change:transform; }
+  @keyframes tqFall { from { transform:translate(0,-20px) rotate(0deg); } to { transform:translate(var(--dx), 1300px) rotate(var(--r)); } }
+  #weather .cloud { position:absolute; left:-60%; width:60%; height:46%; border-radius:50%; background:radial-gradient(closest-side, rgba(6,30,40,.16), rgba(6,30,40,0)); animation-name:tqDrift; animation-timing-function:linear; animation-iteration-count:infinite; }
+  @keyframes tqDrift { from { transform:translateX(0); } to { transform:translateX(270%); } }
+  #map .glow { animation:tqGlow 3.2s ease-in-out infinite; }
+  @keyframes tqGlow { 0%,100% { opacity:.55; } 50% { opacity:1; } }
+  #map .puff { opacity:0; transform-box:fill-box; transform-origin:center; animation:tqPuff 3.9s ease-out infinite; }
+  @keyframes tqPuff { 0% { opacity:0; transform:translate(0,0) scale(.5); } 20% { opacity:.75; } 100% { opacity:0; transform:translate(10px,-34px) scale(2.2); } }
+  #map .pcin.drop { animation:tqDrop .55s cubic-bezier(.3,1.6,.5,1) both; }
+  @keyframes tqDrop { from { transform:translateY(-34px); opacity:0; } 60% { opacity:1; } to { transform:translateY(0); opacity:1; } }
   @media (max-width: 900px) { main { flex-direction:column; } aside#side { width:100%; height:45%; border-left:none; border-top:2px solid var(--gold2); } .legend { display:none; } }
   @media (prefers-reduced-motion: reduce) { * { transition:none !important; animation:none !important; } }
 /* ---------- player board (after Red Player Board.docx), compact ---------- */

@@ -297,6 +297,7 @@ function ensureArtDefs() {
     <linearGradient id="tqFrame" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#145a72"/><stop offset="1" stop-color="#0b3344"/></linearGradient>
     <radialGradient id="tqInner" cx="0.5" cy="0.45" r="0.6"><stop offset="0" stop-color="#7fc3dc"/><stop offset="1" stop-color="#3f95b5"/></radialGradient>
     <pattern id="tqFog" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(30)"><rect width="12" height="12" fill="#e4d4a8"/><path d="M0,6 L12,6" stroke="#cfb97f" stroke-width="1"/></pattern>
+    <radialGradient id="tqAppleGlow"><stop offset="0" stop-color="#fff0a0" stop-opacity="0.95"/><stop offset="0.5" stop-color="#ffd34d" stop-opacity="0.45"/><stop offset="1" stop-color="#ffd34d" stop-opacity="0"/></radialGradient>
     <linearGradient id="tqTileSide" x1="0" y1="0" x2="0" y2="1"><stop offset="0.55" stop-color="#cbb487"/><stop offset="0.8" stop-color="#a68a5c"/><stop offset="1" stop-color="#6e5634"/></linearGradient>
     <pattern id="woodGrain" width="16" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(-8)"><path d="M0,2.5 q4,-1.4 8,0 t8,0" fill="none" stroke="#2a1405" stroke-opacity="0.16" stroke-width="0.55"/><path d="M3,4.6 q3,-0.8 6,0" fill="none" stroke="#fff" stroke-opacity="0.12" stroke-width="0.5"/></pattern>
     <linearGradient id="pcShine" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.55"/><stop offset="0.45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.22"/></linearGradient>

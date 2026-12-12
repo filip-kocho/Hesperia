@@ -111,13 +111,72 @@ function sailSprite(col) {
     <path d="M0,1 L0,-17" stroke="#4a2c0c" stroke-width="1.6"/><path d="M1,-16 Q10,-9 1,-2 Z" fill="#fbf3df" stroke="#8a7a5a" stroke-width="0.8"/><path d="M-1,-14 Q-8,-8 -1,-3 Z" fill="#efe2c2" stroke="#8a7a5a" stroke-width="0.8"/>
     <path d="M0,-17 L6,-15 L0,-13 Z" fill="${col}"/>`;
 }
+function seaSerpent() {
+  // "here be dragons": a friendly sea serpent drawn like the ink beasts on old sea charts
+  const body = 'M-80,2 c-14,-6 -10,-24 4,-20 c8,2 6,12 -2,10 M-56,2 a15,17 0 0 1 30,0 M-14,2 a17,22 0 0 1 34,0 M30,2 c0,-30 12,-46 30,-48';
+  const spikes = [[-41, -15], [3, -20], [36, -28], [44, -40]].map(([x, y]) => `<path d="M${x - 4},${y + 3} L${x},${y - 6} L${x + 4},${y + 3}Z" fill="#e0b84a" stroke="#0b3344" stroke-width="1"/>`).join('');
+  const waves = [-62, -20, 24, -86].map(x => `<path d="M${x},4 q6,-5 12,0 t12,0" fill="none" stroke="#e6f4f8" stroke-width="2" stroke-linecap="round"/>`).join('');
+  return `<g transform="translate(250,560) scale(1.45)" opacity="0.92">
+    <path d="${body}" fill="none" stroke="#0b3344" stroke-width="11" stroke-linecap="round"/><path d="${body}" fill="none" stroke="#3f9a7c" stroke-width="7.5" stroke-linecap="round"/>
+    <path d="${body}" fill="none" stroke="#8fd1b8" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="1 5" transform="translate(-1,-2)"/>
+    ${spikes}<path d="M54,-52 q16,-8 28,2 q-6,8 -26,8 z" fill="#3f9a7c" stroke="#0b3344" stroke-width="1.6"/><path d="M60,-44 q10,1 20,-2" fill="none" stroke="#0b3344" stroke-width="1"/>
+    <circle cx="64" cy="-49" r="2.6" fill="#fff" stroke="#0b3344" stroke-width="0.8"/><circle cx="64.6" cy="-49" r="1.2" fill="#0b3344"/>
+    <path d="M82,-48 q8,-4 10,2 M82,-46 q7,2 6,7" fill="none" stroke="#cf4a33" stroke-width="1.4" stroke-linecap="round"/>
+    ${waves}</g>`;
+}
+function cartouche() {
+  // the chart's title scroll in the open sea
+  return `<g transform="translate(-330,-548)">
+    <path d="M-128,-26 L128,-26 L128,26 L-128,26 Z" fill="#082b3a" opacity="0.35" transform="translate(4,6)"/>
+    <path d="M-150,-18 q-12,0 -12,-12 q0,-10 12,-8 L-128,-26 L-128,26 L-150,34 q-12,0 -12,-12 q0,-10 12,-8Z" fill="#d9c28c" stroke="#7a5310" stroke-width="2"/>
+    <path d="M150,-18 q12,0 12,-12 q0,-10 -12,-8 L128,-26 L128,26 L150,34 q12,0 12,-12 q0,-10 -12,-8Z" fill="#d9c28c" stroke="#7a5310" stroke-width="2"/>
+    <rect x="-128" y="-26" width="256" height="52" fill="#f3e5c0" stroke="#7a5310" stroke-width="2.5"/><rect x="-121" y="-19" width="242" height="38" fill="none" stroke="#b8964a" stroke-width="1"/>
+    <text y="-1" font-family="Cinzel, Georgia, serif" font-weight="800" font-size="25" letter-spacing="4" fill="#0b3344" text-anchor="middle" dominant-baseline="central">HESPERIA</text>
+    <text y="14" font-family="Georgia, serif" font-style="italic" font-size="10.5" fill="#6a5e48" text-anchor="middle" dominant-baseline="central">the Unknown World · terra incognita</text></g>`;
+}
 function seaDecor() {
   // static waves on a wide sea, a compass rose and a far ship outside the frame
-  let s = `<rect x="-1600" y="-1400" width="3200" height="2800" fill="url(#tqWaves)"/>`;
+  let s = `<rect x="-1600" y="-1400" width="3200" height="2800" fill="url(#tqWaves)"/>` + cartouche() + seaSerpent();
   s += `<g opacity="0.85">${compassRose(-470, 505, 62, '#e8c46a', '#0b3344')}</g>`;
   s += `<g transform="translate(470,-520) scale(2.2)" opacity="0.8">${sailSprite('#a33b2a')}</g>`;
-  s += `<g transform="translate(455,500)" opacity="0.55" fill="none" stroke="#cfe9f1" stroke-width="3" stroke-linecap="round"><path d="M-40,0 q20,-14 40,0 t40,0"/><path d="M-20,18 q20,-14 40,0 t40,0"/></g>`;
   return s;
+}
+
+// ---------- the season you can see: light, weather and drifting cloud shadows over the world ----------
+const WEATHER = [
+  { tint: 'rgba(190,255,170,0.07)', n: 16, dur: [14, 22], part: () => `<svg width="11" height="8" viewBox="0 0 11 8"><ellipse cx="5.5" cy="4" rx="5" ry="2.8" fill="${['#f7b6c8', '#fbd3df', '#ffffff'][rnd(3)]}" opacity="0.9"/></svg>` },
+  { tint: 'rgba(255,214,120,0.09)', n: 12, dur: [18, 28], part: () => `<svg width="6" height="6" viewBox="0 0 6 6"><circle cx="3" cy="3" r="2.2" fill="#fff3b0" opacity="0.8"/></svg>` },
+  { tint: 'rgba(235,130,50,0.10)', n: 14, dur: [12, 20], part: () => `<svg width="14" height="12" viewBox="-7 -6 14 12"><path d="M-6,4 C-6,-2 -1,-5 6,-5 C6,1 1,5 -6,4Z" fill="${['#d9772b', '#c9541f', '#e8a63a'][rnd(3)]}"/><path d="M-6,4 L3,-2" stroke="#7a3a0a" stroke-width="0.7"/></svg>` },
+  { tint: 'rgba(205,228,255,0.16)', n: 28, dur: [10, 18], part: () => { const r = 1.5 + Math.random() * 2; return `<svg width="${2 * r + 2}" height="${2 * r + 2}"><circle cx="${r + 1}" cy="${r + 1}" r="${r}" fill="#fff" opacity="0.9"/></svg>`; } },
+];
+function weatherUpdate() {
+  let box = $('#weather');
+  if (!box) { box = document.createElement('div'); box.id = 'weather'; box.setAttribute('aria-hidden', 'true'); $('#map').after(box); }
+  const season = G.gameOver ? 1 : G.season;
+  if (box.dataset.season === String(season)) return;
+  box.dataset.season = season; const W = WEATHER[season];
+  let h = `<div class="tint" style="background:${W.tint}"></div>`;
+  for (let i = 0; i < 3; i++) h += `<div class="cloud" style="top:${10 + i * 30}%;animation-duration:${140 + i * 50}s;animation-delay:-${i * 60}s"></div>`;
+  for (let i = 0; i < W.n; i++) {
+    const d = W.dur[0] + Math.random() * (W.dur[1] - W.dur[0]);
+    h += `<i style="left:${(Math.random() * 100).toFixed(1)}%;animation-duration:${d.toFixed(1)}s;animation-delay:-${(Math.random() * d).toFixed(1)}s;--dx:${(Math.random() * 160 - 80).toFixed(0)}px;--r:${(Math.random() * 720 - 360).toFixed(0)}deg">${W.part()}</i>`;
+  }
+  box.innerHTML = h;
+}
+
+// ---------- the living Volcano Island: a glow around the golden apples and smoke from the crater ----------
+function volcanoFX() {
+  if (!G.cells[hkey(0, 0)]) return '';
+  let s = `<g pointer-events="none"><circle r="${f1(S * 0.82)}" fill="url(#tqAppleGlow)" class="glow"/>`;
+  for (let i = 0; i < 3; i++) s += `<circle cx="${-4 + i * 3}" cy="-16" r="${6.5 + i * 1.5}" fill="#d6cfc4" stroke="#8f877c" stroke-width="0.8" class="puff" style="animation-delay:${i * 1.3}s"/>`;
+  return s + `</g>`;
+}
+
+// pieces that arrive since the last picture drop onto the table with a small bounce
+function dropClass(id) {
+  if (ui.seenG !== G) { ui.seenG = G; ui.seen = new Set([...G.buildings.map(b => 'b' + b.id), ...G.units.map(u => 'u' + u.id)]); }
+  if (ui.seen.has(id)) return '';
+  ui.seen.add(id); return ' drop';
 }
 
 // ---------- map ----------
@@ -171,12 +230,15 @@ function renderMap() {
     if (optCells.has(k)) s += `<polygon points="${hexPts(S - 3)}" class="hl-opt"/>`;
     s += `</g>`;
   }
+  s += volcanoFX();
   // links
   G.links.forEach(l => { s += bridgeSVG(l.key, l.mat); });
   if (ui.hoverOpt && ui.hoverOpt.type === 'bridge') s += bridgeSVG(ui.hoverOpt.key, 'wood', true);
   // buildings: the same shapes as on the player board, in the owner's colour
-  const piece = (type, x, y, col, sc, title) => `<g transform="translate(${f1(x)},${f1(y)}) scale(${sc})" class="bpiece"><title>${title}</title>${wood3D(type, col)}</g>`;
+  let dropC = '';
+  const piece = (type, x, y, col, sc, title) => `<g transform="translate(${f1(x)},${f1(y)}) scale(${sc})" class="bpiece"><title>${title}</title><g class="pcin${dropC}">${wood3D(type, col)}</g></g>`;
   G.buildings.forEach(b => {
+    dropC = dropClass('b' + b.id);
     const col = pcol(b.owner); const B = BOARD[b.type]; const who = esc(G.players[b.owner].name);
     if (b.loc.kind === 'center') {
       const { x, y } = cellPx(b.loc.cell);
@@ -209,7 +271,7 @@ function renderMap() {
         const w = waterPoint(cell.def, cell.rot, cellRuns(cell)[run] || [0], slot - 1); px = x + w.x; py = y + w.y;
       }
       s += `<g data-unit="${u.id}" class="unit${sel ? ' sel' : ''}${moved ? ' moved' : ''}" transform="translate(${px.toFixed(1)},${py.toFixed(1)})">`;
-      s += unitSprite(u.type, pcol(u.owner), sel);
+      s += `<g class="pcin${dropClass('u' + u.id)}">${unitSprite(u.type, pcol(u.owner), sel)}</g>`;
       s += `</g>`;
     });
   });
@@ -637,7 +699,7 @@ function newGameAsk() { openModal(`<h2>Start a new expedition?</h2><p>The curren
 
 function render() {
   if (!G) return;
-  trackUpdate(); renderHeader(); renderSide(); renderMap();
+  trackUpdate(); renderHeader(); renderSide(); renderMap(); weatherUpdate();
   const dock = $('#boardDock'); dock.innerHTML = ui.showBoard && !G.gameOver ? boardHTML(cur()) + '<button class="dockx" onclick="ui.showBoard=false;render()" title="Hide board">✕</button>' : ''; dock.classList.toggle('open', !!(ui.showBoard && !G.gameOver));
   fitBoards();
   saveGame();
