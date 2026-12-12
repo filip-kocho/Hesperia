@@ -292,7 +292,53 @@
   /* player chips in the header as small medallions */
   .pchip { border-left:none; padding:3px 10px 3px 6px; display:flex; gap:6px; align-items:center; }
   .pchip::before { content:''; width:14px; height:14px; border-radius:50%; flex:none; background:radial-gradient(circle at 35% 30%, #fff8, transparent 60%), var(--pc); box-shadow:0 0 0 2px #f3e5c0, 0 0 0 3px #7a5310; }
-    /* ---------- player board: labelled panels on the painted card ---------- */
+    /* ---------- rule book ---------- */
+  .mbox.rules-modal { width:min(1060px,96vw); max-width:none; }
+  .rulesbook { display:flex; gap:18px; max-height:calc(86vh - 70px); }
+  .rtoc { flex:none; width:210px; overflow:auto; display:flex; flex-direction:column; gap:2px; padding:10px; border-radius:12px; background:linear-gradient(#3a2614,#2a1a0c); }
+  .rtoc-h { font-family:var(--title); font-weight:800; color:#f6dfae; letter-spacing:.08em; padding:4px 6px 8px; border-bottom:1px solid rgba(246,223,174,.3); margin-bottom:4px; }
+  .rtoc a { display:flex; gap:8px; align-items:center; color:#f6e3b4; text-decoration:none; padding:5px 6px; border-radius:7px; font-size:14px; }
+  .rtoc a:hover { background:rgba(255,255,255,.1); }
+  .rtoc a span, .rbody h3 span { display:inline-grid; place-items:center; flex:none; width:22px; height:22px; border-radius:50%; background:linear-gradient(#ffe48a,#c48a16); color:#3a2400; font-weight:800; font-size:12px; }
+  .rtoc .rtut { margin-top:auto; }
+  .rbody { flex:1; overflow:auto; padding-right:8px; line-height:1.55; }
+  .rbody h2 { font-family:var(--title); margin:0 0 6px; }
+  .rbody section { padding:10px 0 14px; border-bottom:1px solid rgba(90,58,26,.2); }
+  .rbody h3 { display:flex; align-items:center; gap:10px; font-family:var(--title); color:var(--deep); margin:4px 0 8px; font-size:21px; }
+  .rbody h4 { font-family:var(--title); color:#6b3a12; margin:12px 0 4px; font-size:15px; letter-spacing:.04em; }
+  .rlead { font-size:17px; font-style:italic; }
+  .rbox { margin:10px 0; padding:9px 13px; border-radius:10px; background:#fff4d6; border:1px solid #d9b45a; border-left:5px solid #c48a16; }
+  .rlist { margin:6px 0; padding-left:22px; } .rlist li { margin:3px 0; }
+  .rtab { border-collapse:collapse; margin:8px 0; font-size:14px; width:100%; background:#fffdf6; border-radius:8px; overflow:hidden; box-shadow:0 1px 3px rgba(0,0,0,.15); }
+  .rtab th { background:#45290f; color:#f6e3b4; text-align:left; padding:6px 8px; font-family:var(--title); font-size:13px; letter-spacing:.03em; }
+  .rtab td { padding:6px 8px; border-top:1px solid #eadfc4; vertical-align:top; }
+  .rtab tr:nth-child(even) td { background:#fbf4e2; }
+  .rtab.small { font-size:12.5px; } .rtab.center td, .rtab.center th { text-align:center; }
+  .rphases { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0; }
+  .rphases span { padding:5px 12px; border-radius:16px; background:linear-gradient(#6b4422,#45290f); color:#f6e3b4; font-weight:700; font-size:14px; }
+  .tag { padding:0 7px; border-radius:8px; font-weight:700; } .tag.sea { background:#bfe3f2; } .tag.forest { background:#bfe3a0; } .tag.mtn { background:#ddd7cc; }
+  @media (max-width:760px) { .rulesbook { flex-direction:column; } .rtoc { width:auto; max-height:150px; } }
+  /* ---------- tutorial coach ---------- */
+  #coach { position:fixed; left:14px; bottom:14px; width:min(370px, calc(100vw - 28px)); z-index:30; padding:10px 14px 12px; border-radius:14px;
+    background:linear-gradient(#fffaf0,#f6e7c4); border:2px solid #c48a16; box-shadow:0 10px 30px rgba(0,0,0,.45), inset 0 0 0 3px rgba(255,255,255,.5); color:#2b1d0e; font-size:14.5px; line-height:1.45; }
+  #coach.top { bottom:auto; top:84px; }
+  #coach.min { width:auto; padding:0; background:none; border:none; box-shadow:none; }
+  .coach-pill { font:inherit; font-weight:800; padding:8px 14px; border-radius:20px; border:2px solid #c48a16; background:linear-gradient(#ffe48a,#e8b02a); color:#3a2400; cursor:pointer; box-shadow:0 4px 12px rgba(0,0,0,.4); }
+  .coach-h { display:flex; align-items:center; gap:4px; font-size:12px; font-weight:800; color:#8a5a0a; text-transform:uppercase; letter-spacing:.06em; }
+  .coach-h span { margin-right:auto; }
+  .coach-h button { border:none; background:none; font-size:16px; cursor:pointer; color:#6b4a1a; padding:0 6px; }
+  .coach-bar { height:4px; border-radius:2px; background:#e8d6a6; margin:5px 0 8px; overflow:hidden; } .coach-bar i { display:block; height:100%; background:linear-gradient(90deg,#e8b02a,#c4651a); }
+  #coach h3 { margin:0 0 4px; font-family:var(--title); color:var(--deep); font-size:19px; }
+  .coach-b p { margin:5px 0; }
+  .coach-do { margin:8px 0 2px; padding:7px 10px; border-radius:9px; background:#e6f4dc; border:1px solid #7ab35a; font-weight:700; color:#24501a; }
+  .coach-f { display:flex; justify-content:flex-end; align-items:center; gap:8px; margin-top:8px; flex-wrap:wrap; }
+  .linkish { border:none; background:none; color:#7a5a2a; text-decoration:underline; cursor:pointer; font:inherit; font-size:13px; }
+  .tred { color:#d33; } .tblue { color:#2f6fd6; }
+  .tut-hl { outline:3px solid #f6c445 !important; outline-offset:2px; animation:tutPulse 1.4s ease-in-out infinite; border-radius:8px; }
+  #maparea.tut-hl { outline-offset:-4px; }
+  @keyframes tutPulse { 0%,100% { box-shadow:0 0 0 3px rgba(246,196,69,.25); } 50% { box-shadow:0 0 0 9px rgba(246,196,69,.55); } }
+  .tutbtn { background:linear-gradient(#e6f4dc,#bfe0a8); border-color:#7ab35a; }
+  /* ---------- player board: labelled panels on the painted card ---------- */
   .bgrid { display:grid; gap:7px; grid-template-columns:auto auto auto;
     grid-template-areas:"camps store basket" "harbor dist dist" "shops shops shops" "wonders wonders stats"; align-items:stretch; }
   .p-camps { grid-area:camps; } .p-store { grid-area:store; } .p-basket { grid-area:basket; } .p-harbor { grid-area:harbor; }
@@ -449,5 +495,7 @@
 <script src="js/ui.js"></script>
 <script src="js/board.js"></script>
 <script src="js/catalog.js"></script>
+<script src="js/rules.js"></script>
+<script src="js/tutorial.js"></script>
 </body>
 </html>

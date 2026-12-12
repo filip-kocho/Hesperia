@@ -1,0 +1,150 @@
+// Hesperia – the rule book: a chaptered, illustrated reference. Tables are built from the game data (data.js),
+// so costs and prestige always match what the game actually does.
+'use strict';
+
+function rulesTable(head, rows, cls = '') {
+  return `<table class="rtab ${cls}"><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+}
+const RULE_WHERE = {
+  camp: 'centre spot with the green camp sign', harbor: 'a blue harbour dock on the coast', sawmill: 'a forest edge shared by two lands (two brown half-spots)',
+  quarry: 'a mountain edge shared by two lands (two dark half-spots)', forge: 'centre spot with the yellow forge sign', market: 'a corner where three yellow market thirds meet',
+  lighthouse: 'centre spot with the orange lighthouse sign', temple: 'centre spot with the purple temple sign', monument: 'centre spot with the blue monument sign',
+};
+function rulesChapters() {
+  const c = o => costStr(o) || 'free';
+  const buildRows = BUILDING_TYPES.map(t => {
+    const B = BOARD[t];
+    return [`<b>${B.icon} ${B.name}</b>`, RULE_WHERE[t], B.cost.map((x, i) => `${i + 1}. ${c(x)}`).join('<br>'), (B.pp || []).map((x, i) => `${i + 1}. +${x}`).join('<br>'), B.bonus ? `+${B.bonus}` : '–', B.benefit];
+  });
+  const unitRows = ['explorer', 'ship'].map(t => { const B = BOARD[t]; return [`<b>${B.icon} ${B.name}</b>`, B.cost.map((x, i) => `${i + 1}. ${c(x)}`).join('<br>'), B.feed.map((x, i) => `${i + 1}. ${x}${t === 'explorer' ? '🐟' : '🪵'}`).join('<br>'), B.benefit]; });
+  const apples = [1, 2, 3, 4, 5, 6, 7, 8].map(n => [n, applePP(n)]);
+  const markers = [...MARKERS, -10].map(m => [`<b>${m}</b>`, `${m} ⭐ at the end while the land stays on your board`, c(MARKER_COST[String(m)])]);
+  return [
+    ['story', 'The expedition', `
+      <p class="rlead">The King sends 2–6 explorer groups into the Unknown World. Somewhere at its heart a volcano rises from the sea, and on its slopes grow the <b>golden apples of Hesperia</b>.</p>
+      <p>Each player leads one expedition. You explore the unknown by laying land tiles, gather fish, wood, stone and metal, raise camps, harbours, workshops and wonders, sail and march across the map, and win the favour of the court.</p>
+      <div class="rbox"><b>Goal:</b> have the most <b>prestige ⭐</b> when the expedition ends. The expedition ends at the end of the season in which the bag of lands runs empty.</div>`],
+    ['parts', 'What is in the game', `
+      <h4>The map</h4>
+      <p>The world grows from seven fixed lands: <b>Volcano Island</b> in the centre and six <b>start lands</b> around it, one for each possible expedition. All other lands (${Object.keys(TILES).filter(k => k !== 'start' && k !== 'center').reduce((a, k) => a + TILES[k].count, 0)} tiles) are drawn from the bag during play. A golden <b>prestige track</b> frames the map; your wooden disc on it shows your prestige at every moment.</p>
+      <h4>Reading a land tile</h4>
+      <ul class="rlist">
+        <li><b>Edges</b> – each of the six edges is <span class="tag sea">ocean</span>, <span class="tag forest">forest</span> (with a road) or <span class="tag mtn">mountain</span>. Touching edges must always match.</li>
+        <li><b>Centre spot</b> – the dashed hexagon in the middle. Its sign tells which building may stand there: camp, forge, lighthouse, temple or monument.</li>
+        <li><b>Edge half-spots</b> – brown halves on forest edges (sawmill) and dark halves on mountain edges (quarry). When two lands meet, the two halves form one spot.</li>
+        <li><b>Market thirds</b> – yellow corners. Where three of them meet, a market can be built.</li>
+        <li><b>Harbour docks</b> – blue docks on the coastline.</li>
+        <li><b>Bridge spots</b> – small grey squares facing the water. Two facing spots on neighbouring lands can carry a bridge.</li>
+        <li><b>Resources</b> – pictured fish 🐟, trees 🪵, rocks 🪨 and ore 🔩 are what the land yields.</li>
+        <li><b>Treasure chests</b> – a ★ token is placed on each when the land is explored.</li>
+      </ul>
+      <h4>Your player board</h4>
+      <p>Every piece starts on your board and goes to the map when you build or invoke it. The board shows what the next piece costs, how much prestige it brings, its benefit and how much it eats. Your storage tracks, golden apple basket, distant discoveries and spyglass markers live here too. Open it with <b>Board</b> or click a player's name.</p>
+      <h4>Cards</h4>
+      <p><b>Events</b> (one per year), <b>Royal Decrees</b> (secret goals), <b>Skills</b> (rewards of Royal Challenges) and <b>Treasures</b> (found on ★ tokens). Browse all of them under <b>Cards</b>.</p>`],
+    ['setup', 'Setting up', `
+      <ul class="rlist">
+        <li>Each expedition gets a start land with its <b>base camp</b> and one <b>explorer</b> on it.</li>
+        <li>Starting supplies: <b>4🐟 4🪵 2🪨 1🔩</b>.</li>
+        <li>One <b>secret Royal Decree</b>, and the five spyglass markers (−1 … −5).</li>
+        <li>The order of play follows the sun medallions 1, 2, 3 … The first year's event is revealed.</li>
+      </ul>`],
+    ['res', 'Resources & storage', `
+      ${rulesTable(['Resource', 'From', 'Market value'], [
+        ['🐟 Fish', 'ocean lands, harbours, ships, base camp', '4 = 1 MV'], ['🪵 Wood', 'forests, sawmills, base camp', '4 = 1 MV'],
+        ['🪨 Stone', 'mountains, quarries', '2 = 1 MV'], ['🔩 Metal', 'ore on lands, forges', '1 = 1 MV']])}
+      <p><b>MV (Market Value)</b> is how cards pay you: when told to take MV, mix resources freely at these rates.</p>
+      <div class="rbox"><b>Storage:</b> you may keep <b>${CAPACITY_PER_CAMP} of each resource for every camp</b> on the map (base camp included: 5, then 10, 15, 20). Anything above the limit is lost at once.</div>`],
+    ['round', 'Years, seasons and turns', `
+      <ol class="rlist">
+        <li><b>A new year</b> begins with an <b>Event</b> card that lasts the whole year: a nature event, a shaman prediction, or a Royal Challenge.</li>
+        <li>Each year has four <b>seasons</b> – 🌱 spring, ☀️ summer, 🍂 autumn, ❄️ winter. In every season each player takes <b>one turn</b>, in sun-medallion order.</li>
+        <li>After winter the order is set again <b>from lowest to highest prestige</b> – whoever is behind goes first.</li>
+      </ol>
+      <p>Every turn has five phases, always in this order:</p>
+      <div class="rphases"><span>I. Collect</span><span>II. Explore</span><span>III. Conquer</span><span>IV. Build</span><span>V. Feed</span></div>`],
+    ['collect', 'I. Collect', `
+      <p>Gather from everything you have on the map:</p>
+      ${rulesTable(['Piece', 'Gathers'], [
+        ['Base camp', '+1🐟 +1🪵'], ['Other camps', 'all resources pictured on their land'], ['Explorers', 'the land resources (🪵🪨🔩) of the land they stand on'],
+        ['Ships', 'the fish of the water they are in'], ['Harbour', '+2🐟'], ['Sawmill / Quarry / Forge', '+1🪵 / +1🪨 / +1🔩'], ['Temple', '+1 of each resource'],
+        ['Explorer or ship on Volcano Island', '+1 🍏 golden apple into your basket']])}
+      <p><b>Markets:</b> after collecting, each of your markets allows one exchange at 4🐟 = 4🪵 = 2🪨 = 1🔩.</p>`],
+    ['explore', 'II. Explore', `
+      <ol class="rlist">
+        <li><b>Draw</b> a land from the bag.</li>
+        <li><b>Place</b> it on an empty space next to a land where one of your <b>explorers or ships</b> stands. Rotate it as you like; every edge that touches a land must match it, and edges facing the open sea around the map must be ocean. The game shows the fitting spaces in green.</li>
+        <li>Put a ★ token on every treasure chest of the new land.</li>
+      </ol>
+      <p><b>Does not fit?</b> The land becomes a <b>Distant Discovery</b>: it goes to your board under your next spyglass marker, which costs prestige at the end. In a later Explore phase, instead of drawing, you may pay the marker's cost to place a stored land and take the marker back.</p>
+      ${rulesTable(['Marker', 'Penalty', 'Cost to explore it later'], markers)}`],
+    ['conquer', 'III. Conquer', `
+      <h4>Moving</h4>
+      <ul class="rlist">
+        <li>Each unit may move once. <b>Explorers</b> walk 1 land, plus 2 extra steps along roads (forest edges and bridges) for each Monument you own.</li>
+        <li><b>Ships</b> sail 1 water step through connected water, plus 2 per Lighthouse. A ship leaves its bay only through one of that bay's ocean edges, and cannot pass under a bridge.</li>
+        <li>Moving onto a ★ token takes it: draw a <b>Treasure</b> card.</li>
+      </ul>
+      <h4>Invoking new units</h4>
+      <p>Pay the cost of the next explorer or ship on your board and place it on one of your camps (explorers) or harbours (ships).</p>
+      ${rulesTable(['Unit', 'Cost', 'Feed each turn', 'Does'], unitRows)}
+      <h4>Conflicts</h4>
+      <p>Where your unit stands with an enemy piece, you may remove that piece (base camps too) by paying <b>1🔩 + the cost of your own last placed piece of that type</b>. The piece returns to its owner's board and you take a <b>conquering token</b> (+${CONQUEST_PP} ⭐ at the end).</p>`],
+    ['build', 'IV. Build', `
+      <p>You may build on every land where one of your <b>explorers or ships</b> stands. Pay the cost of the <b>next</b> piece of that type on your board; its prestige counts at once.</p>
+      ${rulesTable(['Building', 'Where', 'Cost (1st, 2nd…)', 'Prestige', 'Row bonus', 'Benefit'], buildRows, 'small')}
+      <ul class="rlist">
+        <li><b>Pairs:</b> the prestige of a camp counts only while the explorer of the same number is on the map too; the same for harbours and ships.</li>
+        <li><b>Row bonus (pentagon):</b> when every piece of a row is on the map, its pentagon bonus counts. One Lighthouse, Temple and Monument together earn the big pentagon: <b>+${WONDERS_ALL_BONUS}</b>.</li>
+        <li><b>Wonders</b> each cost ${costStr(WONDER_COST)}.</li>
+        <li><b>Bridges</b> join two facing bridge spots across water: ${costStr(BRIDGE_COST.wood)}, ${costStr(BRIDGE_COST.stone)} or ${costStr(BRIDGE_COST.metal)}. They belong to nobody: the builder gains <b>+${BRIDGE_PP} ⭐</b> at once, and every explorer may walk over them. A ship in that water blocks the bridge, and a bridge blocks ships.</li>
+        <li>You may also dismantle one of your buildings for a refund.</li>
+      </ul>`],
+    ['feed', 'V. Feed', `
+      <p>Feeding is <b>accumulative</b>: the 1st explorer eats 1🐟, the 2nd 2🐟, the 3rd 3🐟, the 4th 4🐟 (four explorers eat 10🐟). Ships need 1🪵, 2🪵, 3🪵 for repairs.</p>
+      <p>If you cannot pay, the unit on the last place returns to your board until you can afford it again.</p>`],
+    ['apples', 'Golden apples', `
+      <p>Every explorer or ship on Volcano Island picks one golden apple each Collect phase. Apples grow more valuable the more you have – they score <b>1 + 2 + 3 + …</b> at the end:</p>
+      ${rulesTable(['Apples', ...apples.map(a => a[0])], [['Prestige', ...apples.map(a => a[1])]], 'center')}`],
+    ['cards', 'Cards', `
+      <h4>Events</h4>
+      <ul class="rlist"><li><b>Nature</b> – a change in the world that affects everyone this year.</li>
+        <li><b>Shaman prediction</b> – a good or ill omen for one kind of building or resource this year.</li>
+        <li><b>Royal Challenge</b> – the King rewards whoever leads in something by the end of the year (MV, a decree to choose, prestige and Skill cards).</li></ul>
+      <h4>Royal Decrees</h4>
+      <p>Decrees are goals. You start with one <b>secret</b> decree. At any time you may raise a flag and make one <b>public</b> (at most 3 flags): you take its public reward at once, and at the end it scores its public value (+ if completed, − if not). A decree kept secret scores more if completed – and costs more if failed.</p>
+      <h4>Skills</h4><p>Permanent abilities won in Royal Challenges.</p>
+      <h4>Treasures</h4>
+      <ul class="rlist"><li><b>Gemstones</b> – trade for MV at any time, or keep them for prestige at the end.</li>
+        <li><b>Relics</b> – special powers and prestige.</li>
+        <li><b>Treasure maps</b> – collect parts of the same place: 1/2/3/4 parts score 5/15/25/35 ⭐.</li></ul>`],
+    ['end', 'End of the expedition', `
+      <p>When the bag of lands is empty, the current season is played to its end. Then add to the prestige track:</p>
+      <ul class="rlist">
+        <li>Royal Decrees (public and secret, won or failed)</li>
+        <li>Gemstones and relics kept, and treasure map sets</li>
+        <li>+${CONQUEST_PP} for each conquering token</li>
+        <li>Golden apples (1 + 2 + 3 …)</li>
+        <li>Spyglass markers still covering distant discoveries (negative)</li>
+      </ul>
+      <div class="rbox">The expedition with the most prestige wins the King's favour.</div>`],
+    ['tips', 'Tips for a first expedition', `
+      <ul class="rlist">
+        <li>Your second camp doubles your storage – build it early.</li>
+        <li>A camp counts only together with its explorer: invoke explorers as you build camps, but remember they must be fed.</li>
+        <li>Explore toward the centre: Volcano Island's apples score more and more.</li>
+        <li>Keep at least one explorer or ship near the frontier – you can only place lands next to them.</li>
+        <li>Make a decree public when you are sure; the instant reward helps a lot early.</li>
+      </ul>
+      <p>New to the game? Try the <a href="#" onclick="startTutorial();return false;">interactive tutorial</a>.</p>`],
+    ['notes', "Designer's notes", `
+      <p class="small">Interpretations used in this digital edition: MV = Market Value (1 MV = 4🐟 = 4🪵 = 2🪨 = 1🔩, mixed freely); "Shipyards" = harbours; "Base / Volcano Island" = the centre island; islands = all-ocean lands; mountains = lands with 3+ mountain edges; lakes = fully enclosed waters; the big ⭐${WONDERS_ALL_BONUS} pentagon = one Lighthouse, Temple and Monument. These are easy to tune in <code>js/data.js</code>.</p>`],
+  ];
+}
+function showRules(fromSetup) {
+  const ch = rulesChapters();
+  openModal(`<div class="rulesbook"><nav class="rtoc"><div class="rtoc-h">Rule book</div>${ch.map(([id, t], i) => `<a href="#" onclick="document.getElementById('r-${id}').scrollIntoView({behavior:'smooth'});return false;"><span>${i + 1}</span>${t}</a>`).join('')}
+      <button class="primary rtut" onclick="startTutorial()">▶ Play the tutorial</button></nav>
+    <div class="rbody"><h2>How to play Hesperia</h2>${ch.map(([id, t, html], i) => `<section id="r-${id}"><h3><span>${i + 1}</span>${t}</h3>${html}</section>`).join('')}</div></div>
+    <div class="mbtns">${btn(fromSetup ? 'Back' : 'Close', fromSetup ? 'showSetup()' : 'closeModal()', { cls: 'primary' })}</div>`, 'wide rules-modal');
+}

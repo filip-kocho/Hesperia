@@ -43,6 +43,17 @@ function trackUpdate() {
     G.track[p.id] = sc;
   });
 }
+// a turned wooden disc seen from slightly above: cast shadow, its rim (thickness), the painted top with grain and shine
+function woodDisc(col, r, h) {
+  const side = shadeHex(col, 0.55), edge = shadeHex(col, 0.38);
+  let s = `<ellipse cx="2.4" cy="${f1(h + 2.4)}" rx="${f1(r + 0.6)}" ry="${f1(r * 0.92)}" fill="#04141c" opacity="0.4"/>`;
+  s += `<path d="M${-r},0 L${-r},${f1(h)} A${r},${r} 0 0 0 ${r},${f1(h)} L${r},0 Z" fill="${side}" stroke="${edge}" stroke-width="0.8"/>`;
+  s += `<path d="M${f1(-r + 1.5)},${f1(h * 0.55)} A${r},${r} 0 0 0 ${f1(r - 1.5)},${f1(h * 0.55)}" fill="none" stroke="#000" stroke-opacity="0.18" stroke-width="0.6"/>`;
+  s += `<circle r="${r}" fill="${col}" stroke="${edge}" stroke-width="0.8"/><circle r="${r}" fill="url(#woodGrain)"/>`;
+  s += `<circle r="${f1(r * 0.62)}" fill="none" stroke="${edge}" stroke-opacity="0.35" stroke-width="0.7"/>`;
+  s += `<circle r="${r}" fill="url(#pcShine)"/><path d="M${f1(-r * 0.8)},${f1(-r * 0.45)} A${r},${r} 0 0 1 ${f1(r * 0.3)},${f1(-r * 0.93)}" fill="none" stroke="#fff" stroke-opacity="0.55" stroke-width="1.1" stroke-linecap="round"/>`;
+  return s;
+}
 function trackSVG() {
   let s = '';
   const band = off => [0, 1, 2, 3, 4, 5].map(i => { const a = (-90 + 60 * i) * Math.PI / 180; const R = TRACK_RC + off / Math.cos(Math.PI / 6); return `${f1(R * Math.cos(a))},${f1(R * Math.sin(a))}`; }).join(' ');
@@ -66,14 +77,14 @@ function trackSVG() {
     s += `<polyline points="${pts.join(' ')}" fill="none" stroke="${col}" stroke-width="${fresh ? 6 : 4}" stroke-linecap="round" stroke-linejoin="round" opacity="${fresh ? 0.85 : 0.3}"${b < a ? ' stroke-dasharray="6 5"' : ''}><title>${esc(G.players[m.pid].name)}: ${m.from} → ${m.to} (${esc(m.why)})</title></polyline>`;
     if (fresh) { const q = trackPt(b, -52); const d = m.to - m.from; s += `<g transform="translate(${f1(q.x)},${f1(q.y)})"><rect x="-17" y="-10" width="34" height="20" rx="10" fill="${col}" stroke="#fff" stroke-width="1.5"/><text font-size="12" font-weight="700" fill="#fff" text-anchor="middle" dominant-baseline="central">${d > 0 ? '+' : ''}${d}</text></g>`; }
   });
-  // player markers (stacked outward when they share a space)
+  // player markers: wooden discs, stacked outward when they share a space
   const at = {};
   G.order.forEach(pid => {
     const p = G.players[pid]; const sc = liveScore(p); const v = Math.max(0, sc); const n = v % TRACK_N; const lap = Math.floor(v / TRACK_N);
     const k = at[n] = (at[n] || 0) + 1; const q = trackPt(n, 2 + (k - 1) * 13);
     const hist = (G.ppMoves || []).filter(m => m.pid === pid).slice(-6).reverse().map(m => `${m.t}: ${m.from} → ${m.to} – ${m.why}`).join('\n');
-    s += `<g transform="translate(${f1(q.x)},${f1(q.y)})" class="trackmk"><title>${esc(p.name)}: ${sc} prestige${hist ? '\n' + esc(hist) : ''}</title><circle r="10.5" fill="${pcol(pid)}" stroke="#fff" stroke-width="2.5"/>`
-      + (lap ? `<text font-size="8.5" font-weight="700" fill="#fff" text-anchor="middle" dominant-baseline="central">+${lap * TRACK_N}</text>` : '') + `</g>`;
+    s += `<g transform="translate(${f1(q.x)},${f1(q.y)})" class="trackmk"><title>${esc(p.name)}: ${sc} prestige${hist ? '\n' + esc(hist) : ''}</title>${woodDisc(pcol(pid), 10.5, 4.2)}`
+      + (lap ? `<text y="-1" font-size="8.5" font-weight="800" fill="#fff" stroke="#000" stroke-opacity="0.45" stroke-width="2" paint-order="stroke" text-anchor="middle" dominant-baseline="central">+${lap * TRACK_N}</text>` : '') + `</g>`;
   });
   return s;
 }
@@ -598,7 +609,7 @@ function showSetup() {
   openModal(`<div class="setup"><div class="hero-wrap">${heroArt()}<div class="hero-title"><h1>Hesperia</h1><p>The golden apples of the Unknown World</p></div></div><div class="inner"><div class="orn" aria-hidden="true"><span></span><i></i><span></span></div><p class="lead">The King sends 2–6 explorer groups into the Unknown World to find the mystical golden apples of Hesperia. Explore lands, gather resources, raise buildings and earn the most prestige.</p>
     <label>Number of expeditions <select id="np" onchange="setupNames()">${[2, 3, 4, 5, 6].map(n => `<option ${n === 3 ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
     <div id="names"></div>
-    <div class="mbtns">${saved ? btn('Continue saved game', 'continueSaved()') : ''}${btn('Rules', 'showRules(true)')}${btn('Start expedition ▶', 'startNew()', { cls: 'primary' })}</div></div></div>`);
+    <div class="mbtns">${saved ? btn('Continue saved game', 'continueSaved()') : ''}${btn('Rules', 'showRules(true)')}${btn('🎓 Tutorial', 'startTutorial()', { cls: 'tutbtn', title: 'Learn the game step by step in a guided first game' })}${btn('Start expedition ▶', 'startNew()', { cls: 'primary' })}</div></div></div>`);
   setupNames();
 }
 function setupNames() {
@@ -610,21 +621,7 @@ function startNew() {
   closeModal(); newGame(names); view.x = 0; view.y = 0; fitView(); render();
 }
 function continueSaved() { if (loadGame()) { closeModal(); fitView(); render(); } }
-function showRules(fromSetup) {
-  openModal(`<h2>How to play Hesperia</h2><div class="rules">
-  <p><b>Goal.</b> Earn the most prestige. The expedition ends at the end of the season in which the tile bag runs empty.</p>
-  <p><b>Year & seasons.</b> Each year starts with an <b>event</b> (nature, shaman prediction or royal challenge) that lasts the whole year. Each season every player takes one turn in order (☀️ sun medallion). After winter the order is reset from lowest to highest prestige.</p>
-  <p><b>Your turn</b><br>
-  <b>I. Collect</b> – base camp +1🐟 +1🪵; other camps gather all resources of their land; explorers gather the land resources (🌲🪨🔩) of their land; ships gather the fish; harbours +2🐟; sawmill +1🪵; quarry +1🪨; forge +1🔩; temple +1 of each. Each market allows one exchange (4🪵 = 4🐟 = 2🪨 = 1🔩). Every explorer/ship on Volcano Island picks a 🍏 golden apple for your basket. Storage is 5 per resource per camp.<br>
-  <b>II. Explore</b> – draw a land and place it next to one of your explorers/ships; touching edges must match, and edges on the border of the map count as ocean. Treasure icons place ★ tokens. Lands you cannot place become Distant Discoveries with a negative spyglass marker (−1…−5, then −10); later pay the marker cost to explore one instead of drawing.<br>
-  <b>III. Conquer</b> – move each unit once: explorers 1 land step (+2 road steps per Monument along forest roads/bridges), ships 1 water step (+2 per Lighthouse) – only through connected water: a ship leaves its bay through one of that bay's ocean edges. Entering ★ tokens draws treasure cards. Invoke new explorers at your camps and ships at your harbours. Remove an enemy piece where you stand (base camps too) for 1🔩 + the cost of your own last placed piece of that type → conquering token.<br>
-  <b>IV. Build</b> – on lands with your explorer or ship: the centre spot of a land, harbour spots, sawmills on shared forest edges, quarries on shared mountain edges, markets where three yellow corners meet, bridges between the two facing grey bridge spots where two lands meet across water (4🪵 / 2🪨 / 1🔩). A bridge blocks ships from passing under it, and a ship in that water blocks building the bridge. Bridges are neutral: the builder gains ${BRIDGE_PP} prestige at once and every explorer crosses them like a road; Shaman predictions don't apply to bridges. Building prestige (yellow numbers) is gained when you place a piece and lost if it goes back to your board; camps count together with an explorer and harbours with a ship.<br>
-  <b>V. Feed</b> – accumulative: the 1st explorer eats 1🐟, the 2nd 2🐟, the 3rd 3🐟, the 4th 4🐟 (4 explorers = 10🐟); ships need 1+2+3🪵 for repairs. If you can't pay, the explorer/ship on the last place returns to your board until you can.</p>
-  <p><b>Decrees.</b> You start with one secret Royal Decree. Make it public (max 3 flags) for an instant reward; it then scores its public value. Secret decrees score more at the end, but fail with a penalty.</p>
-  <p><b>Final scoring.</b> During the game the prestige track shows prestige gained so far plus buildings on the map and their pentagon bonuses (a pentagon counts once its whole row is on the map). At the end add decrees, gemstones, map sets (5/15/25/35), 1 per conquering token, golden apples in the basket (1+2+3…: 4 apples = 10) and the distant discovery markers.</p>
-  <p class="small"><b>Designer's interpretations in this digital prototype:</b> MV = Market Value (1 MV = 4🐟 = 4🪵 = 2🪨 = 1🔩, mixed freely); "Shipyards" = harbours; "Base / Volcano Island" = the centre island; islands = all-ocean lands; mountains = lands with 3+ mountain edges; lakes = fully enclosed waters; the big ⭐12 pentagon = one Lighthouse, Temple and Monument. These are easy to tune in <code>js/data.js</code>.</p>
-  </div><div class="mbtns">${btn(fromSetup ? 'Back' : 'Close', fromSetup ? 'showSetup()' : 'closeModal()', { cls: 'primary' })}</div>`);
-}
+// showRules lives in rules.js
 
 // ---------- interaction ----------
 function act(fn) {
