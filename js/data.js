@@ -133,14 +133,15 @@ const BOARD = {
   sawmill: { name: 'Sawmill', icon: '🪚', max: 3, cost: [{ w: 4, m: 1 }, { w: 4, m: 2 }, { w: 4, m: 3 }], pp: [4, 7, 10], bonus: 7, benefit: '+1🪵' },
   quarry: { name: 'Quarry', icon: '⛏️', max: 3, cost: [{ s: 2, m: 1 }, { s: 2, m: 2 }, { s: 2, m: 3 }], pp: [4, 7, 10], bonus: 7, benefit: '+1🪨' },
   forge: { name: 'Forge', icon: '⚒️', max: 3, cost: [{ w: 4, s: 2 }, { w: 6, s: 3 }, { w: 8, s: 4 }], pp: [4, 7, 10], bonus: 7, benefit: '+1🔩' },
-  market: { name: 'Market', icon: '🏪', max: 3, cost: [{ w: 4, s: 2, m: 1 }, { w: 6, s: 3, m: 1 }, { w: 8, s: 4, m: 1 }], pp: [5, 8, 11], bonus: 8, benefit: '1 exchange per turn (4🪵=4🐟=2🪨=1🔩)' },
-  lighthouse: { name: 'Lighthouse', icon: '🗼', max: 2, cost: [WONDER_COST, WONDER_COST], pp: [12, 14], bonus: 14, benefit: '+2 sail for ships' },
-  temple: { name: 'Temple', icon: '🛕', max: 2, cost: [WONDER_COST, WONDER_COST], pp: [10, 12], bonus: 12, benefit: '+1🐟 +1🪵 +1🪨 +1🔩' },
-  monument: { name: 'Monument', icon: '🗿', max: 2, cost: [WONDER_COST, WONDER_COST], pp: [8, 10], bonus: 10, benefit: '+2 road moves for explorers' },
+  market: { name: 'Market', icon: '🏪', max: 2, cost: [{ w: 4, s: 2, m: 1 }, { w: 6, s: 3, m: 1 }], pp: [5, 8], bonus: 8, benefit: 'gathers all 3 lands + 1 exchange per turn (4🪵=4🐟=2🪨=1🔩)' },
+  // Wonders: one of each per player, no row pentagon; the big pentagon rewards all three.
+  lighthouse: { name: 'Lighthouse', icon: '🗼', max: 1, cost: [WONDER_COST], pp: [12], bonus: 0, benefit: '+2 sail for ships' },
+  temple: { name: 'Temple', icon: '🛕', max: 1, cost: [WONDER_COST], pp: [10], bonus: 0, benefit: '+1🐟 +1🪵 +1🪨 +1🔩' },
+  monument: { name: 'Monument', icon: '🗿', max: 1, cost: [WONDER_COST], pp: [8], bonus: 0, benefit: '+2 road moves for explorers' },
 };
 const BUILDING_TYPES = ['camp', 'harbor', 'sawmill', 'quarry', 'forge', 'market', 'lighthouse', 'temple', 'monument'];
 const WONDERS_ALL_BONUS = 12; // big pentagon: one Lighthouse, Temple and Monument
-// Wonders: two of each (the third slot was removed to keep wonders from dominating the score).
+// Wonders: one of each per player (user decision); markets: two per player, gathering their three lands.
 const CAPACITY_PER_CAMP = 5;
 
 // Distant discoveries (spyglass markers): taken from the top (-1) down to -5, then -10 extras.
@@ -199,7 +200,7 @@ const DECREE_ROWS = [
   [36, 'Have Quarry and Market on same area', 'quarryMarket', 1, '3MV', 4, -2, 8, -3, 0, 0],
 ];
 // Decrees kept out of the deck (none at the moment). Decree 12 was 'Control 3+ Canals'; now bridges touching your lands.
-const DECREES_OUT = [];
+const DECREES_OUT = [10]; // "Have 3 Markets" – impossible with two markets per player
 const DECREE_EXTRA_TEXT = {
   23: '+5 if you also control Volcano Island',
   34: '+2 for a Sawmill and/or +2 for a Quarry on a market area',

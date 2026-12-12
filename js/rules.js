@@ -68,9 +68,9 @@ function rulesChapters() {
       <p>Gather from everything you have on the map:</p>
       ${rulesTable(['Piece', 'Gathers'], [
         ['Base camp', '+1🐟 +1🪵'], ['Other camps', 'all resources pictured on their land'], ['Explorers', 'the land resources (🪵🪨🔩) of the land they stand on'],
-        ['Ships', 'the fish of the water they are in'], ['Harbour', '+2🐟'], ['Sawmill / Quarry / Forge', '+1🪵 / +1🪨 / +1🔩'], ['Temple', '+1 of each resource'],
+        ['Ships', 'the fish of the water they are in'], ['Harbour', '+2🐟'], ['Sawmill / Quarry / Forge', '+1🪵 / +1🪨 / +1🔩'], ['Market', 'all resources pictured on its three lands'], ['Temple', '+1 of each resource'],
         ['Explorer or ship on Volcano Island', '+1 🍏 golden apple into your basket']])}
-      <p><b>Markets:</b> after collecting, each of your markets allows one exchange at 4🐟 = 4🪵 = 2🪨 = 1🔩.</p>`],
+      <p><b>Markets</b> (at most 2 per player) gather like a camp on all three lands they touch, and after collecting each of your markets allows one exchange at 4🐟 = 4🪵 = 2🪨 = 1🔩.</p>`],
     ['explore', 'II. Explore', `
       <ol class="rlist">
         <li><b>Draw</b> a land from the bag.</li>
@@ -97,7 +97,7 @@ function rulesChapters() {
       <ul class="rlist">
         <li><b>Pairs:</b> the prestige of a camp counts only while the explorer of the same number is on the map too; the same for harbours and ships.</li>
         <li><b>Row bonus (pentagon):</b> when every piece of a row is on the map, its pentagon bonus counts. One Lighthouse, Temple and Monument together earn the big pentagon: <b>+${WONDERS_ALL_BONUS}</b>.</li>
-        <li><b>Wonders</b> each cost ${costStr(WONDER_COST)}.</li>
+        <li><b>Wonders</b>: each player may build only <b>one</b> Lighthouse, one Temple and one Monument; each costs ${costStr(WONDER_COST)}.</li>
         <li><b>Bridges</b> join two facing bridge spots across water: ${costStr(BRIDGE_COST.wood)}, ${costStr(BRIDGE_COST.stone)} or ${costStr(BRIDGE_COST.metal)}. They belong to nobody: the builder gains <b>+${BRIDGE_PP} ⭐</b> at once, and every explorer may walk over them. A ship in that water blocks the bridge, and a bridge blocks ships.</li>
         <li>You may also dismantle one of your buildings for a refund.</li>
       </ul>`],

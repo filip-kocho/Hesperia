@@ -361,6 +361,7 @@ function collectPreview(p) {
     else if (b.type === 'sawmill') add({ w: 1 + (hasSkill(p, 29) ? 1 : 0) }, '🪚 Sawmill');
     else if (b.type === 'quarry') add({ s: 1 + (hasSkill(p, 30) ? 1 : 0) }, '⛏️ Quarry');
     else if (b.type === 'forge') add({ m: 1 }, '⚒️ Forge');
+    else if (b.type === 'market') { const c = { f: 0, w: 0, s: 0, m: 0 }; locCells(b.loc).forEach(k => { const r = tdef(cellAt(k)).res; RES.forEach(x => { c[x] += r[x] || 0; }); }); add(c, '🏪 Market (3 lands)'); }
     else if (b.type === 'temple') add({ f: 1, w: 1, s: 1, m: 1 }, '🛕 Temple');
   });
   unitsOf(p).forEach(u => {
@@ -833,7 +834,7 @@ function buildingParts(p) {
   BUILDING_TYPES.forEach(type => {
     const n = PAIRED[type] ? Math.min(countOf(p, type), countOf(p, PAIRED[type])) : countOf(p, type);
     for (let i = 0; i < n; i++) slots += BOARD[type].pp[i] || 0;
-    if (n >= BOARD[type].max) pents.push([plural(BOARD[type].name) + (PAIRED[type] ? ' + ' + plural(BOARD[PAIRED[type]].name) : ''), BOARD[type].bonus]);
+    if (n >= BOARD[type].max && BOARD[type].bonus) pents.push([plural(BOARD[type].name) + (PAIRED[type] ? ' + ' + plural(BOARD[PAIRED[type]].name) : ''), BOARD[type].bonus]);
   });
   if (countOf(p, 'lighthouse') && countOf(p, 'temple') && countOf(p, 'monument')) pents.push(['Lighthouse + Temple + Monument', WONDERS_ALL_BONUS]);
   return { slots, pents, pentTotal: pents.reduce((a, x) => a + x[1], 0) };

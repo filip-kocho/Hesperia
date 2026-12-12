@@ -148,7 +148,7 @@ function boardHTML(p) {
   const ships = [...Array(max('harbor')).keys()].map(i => `<div class="pair">${bSlot(p, 'harbor', i)}${bSlot(p, 'ship', i)}</div>`).join('');
   const slotsOf = type => [...Array(max(type)).keys()];
   const shop = (type, cls) => `<div class="shop ${cls}"><div class="shop-h">${BOARD[type].name}${prog(type)}${setBonus(type, BOARD[type].bonus)}</div><div class="bgroup ${cls}">${slotsOf(type).map(i => bSlot(p, type, i)).join('')}</div></div>`;
-  const wonder = type => `<div class="shop"><div class="shop-h">${BOARD[type].name}${prog(type)}${setBonus(type, BOARD[type].bonus)}</div><div class="bgroup wonders">${slotsOf(type).map(i => bSlot(p, type, i)).join('')}</div></div>`;
+  const wonder = type => `<div class="shop"><div class="shop-h">${BOARD[type].name}${prog(type)}${BOARD[type].bonus ? setBonus(type, BOARD[type].bonus) : ''}</div><div class="bgroup wonders">${slotsOf(type).map(i => bSlot(p, type, i)).join('')}</div></div>`;
   const allW = ['lighthouse', 'temple', 'monument'].every(t => built(t) >= 1);
 
   const phases = PHASES.map(ph => `<li class="${G && G.phase === ph && cur().id === p.id ? 'on' : ''}">${PHASE_LABEL[ph].split('. ')[1]}</li>`).join('');
