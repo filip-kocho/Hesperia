@@ -8,7 +8,11 @@ Named after the Garden of the Hesperides, where the golden apples grew at the ed
 
 ## Play
 
-Open `index.html` in a browser, or serve the folder locally:
+Play online: https://filip-kocho.github.io/Hesperia/
+
+Or run it locally:
+
+open `index.html` in a browser, or serve the folder:
 
 ```
 py -m http.server 8765
