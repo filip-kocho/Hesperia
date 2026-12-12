@@ -1,0 +1,138 @@
+// TerraQuest – player board drawn after the printed "Red Player Board" design:
+// four camp houses (camp + explorer) over the resource storage tracks, golden-apple scroll,
+// distant-discovery compasses and spyglass markers, the ship boat, markets, sawmills/quarries/forges and wonders.
+// A component still sitting on its spot = not built yet; an empty grey spot = that component is on the map.
+'use strict';
+
+function pieceSVG(type, fill, size = 24, ghost = false) {
+  return `<svg class="pc" viewBox="-10.5 -10.5 21 21" width="${size}" height="${size}">${pieceShape(type, fill, ghost)}</svg>`;
+}
+// Pieces look like painted wooden tokens: a cast shadow, the body in the player's colour, a soft shine from the top left.
+// An empty spot (piece on the map) is an engraved hollow in the board.
+function pieceGeom(type) {
+  switch (type) {
+    case 'camp': return '<path d="M-8,8 L8,8 L8,-1 L0,-8.5 L-8,-1 Z"/>';
+    case 'explorer': return '<circle cy="-5.2" r="3.3"/><path d="M-7.5,9 L-5,0 L-8,-0.5 L-3.5,-2.8 L3.5,-2.8 L8,-0.5 L5,0 L7.5,9 L2,9 L0,4 L-2,9 Z"/>';
+    case 'harbor': return '<path d="M-9.5,-5 L-5,-5 L-5,0 L5,0 L5,-5 L9.5,-5 L7,5 L-7,5 Z"/>';
+    case 'ship': return '<path d="M-9,-4.5 L4,-4.5 L9.5,0 L4,4.5 L-9,4.5 Z"/>';
+    case 'sawmill': { const pts = []; for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8; const r = i % 2 ? 6.6 : 9; pts.push(`${(r * Math.cos(a)).toFixed(1)},${(r * Math.sin(a)).toFixed(1)}`); } return `<polygon points="${pts.join(' ')}"/>`; }
+    case 'quarry': return '<path d="M0,-9 L9,0 L0,9 L-9,0 Z"/>';
+    case 'forge': return '<path d="M-8.5,6 L8.5,6 L5,-6 L-5,-6 Z"/>';
+    case 'market': return '<rect x="-8" y="-8" width="16" height="16" rx="1.2"/>';
+    case 'lighthouse': return '<path d="M-4.5,9 L4.5,9 L2.2,-7 L-2.2,-7 Z"/><path d="M-3.2,-7 L3.2,-7 L0,-10 Z"/>';
+    case 'temple': return '<path d="M-7.5,8 L-7.5,-1 A7.5,7.5 0 0 1 7.5,-1 L7.5,8 Z"/>';
+    case 'monument': return '<path d="M-8,5 L0,-2.5 L8,5 L8,-0.5 L0,-8 L-8,-0.5 Z"/>';
+  }
+  return '';
+}
+const PIECE_DETAIL = { // small carved details drawn on top of the body
+  camp: '<rect x="-2.2" y="2" width="4.4" height="6" fill="rgba(0,0,0,.35)"/>',
+  market: '<rect x="-4" y="-4" width="8" height="8" fill="rgba(255,255,255,.28)" stroke="rgba(0,0,0,.45)" stroke-width="0.8"/>',
+  temple: '<path d="M-2.6,8 L-2.6,3 A2.6,2.6 0 0 1 2.6,3 L2.6,8 Z" fill="rgba(0,0,0,.3)"/>',
+  lighthouse: '<rect x="-1.6" y="-5" width="3.2" height="2.2" fill="#ffe680"/>',
+  forge: '<rect x="-2" y="0" width="4" height="6" fill="rgba(0,0,0,.3)"/>',
+};
+function pieceShape(type, fill, ghost = false) {
+  if (type === 'apple') return '<circle r="6.5" fill="#f5c518" stroke="#8a6500" stroke-width="0.9"/><path d="M0,-6 Q3,-10 6,-9" stroke="#2e7d32" stroke-width="1.6" fill="none"/>';
+  const g = pieceGeom(type);
+  if (ghost) return `<g fill="#cdbf9f" stroke="#8f7f5c" stroke-width="0.8">${g}</g><g transform="translate(0.8,1)" fill="none" stroke="#fff7e0" stroke-width="0.8" opacity="0.7">${g}</g>`;
+  return `<g transform="translate(1.1,1.5)" fill="#1b1208" opacity="0.3">${g}</g><g fill="${fill}" stroke="#1a1a1a" stroke-width="0.9">${g}</g>${PIECE_DETAIL[type] || ''}<g fill="url(#pcShine)">${g}</g>`;
+}
+// a small drawn compass rose (board placeholders and the map's sea decoration)
+function compassRose(x, y, r, dark, light) {
+  const pts = (a, R, w) => { const p = k => { const t = (a + k) * Math.PI / 180; return k === 0 ? [R * Math.cos(t), R * Math.sin(t)] : [w * Math.cos(t), w * Math.sin(t)]; };
+    const [x1, y1] = p(0), [x2, y2] = p(90), [x3, y3] = p(-90); return [`0,0 ${f1(x1)},${f1(y1)} ${f1(x2)},${f1(y2)}`, `0,0 ${f1(x1)},${f1(y1)} ${f1(x3)},${f1(y3)}`]; };
+  let s = `<g transform="translate(${f1(x)},${f1(y)})"><circle r="${f1(r * 0.78)}" fill="none" stroke="${dark}" stroke-width="${f1(r * 0.05)}"/><circle r="${f1(r * 0.66)}" fill="none" stroke="${dark}" stroke-width="${f1(r * 0.02)}"/>`;
+  [45, 135, 225, 315].forEach(a => { const [h1, h2] = pts(a, r * 0.6, r * 0.12); s += `<polygon points="${h1}" fill="${light}"/><polygon points="${h2}" fill="${dark}"/>`; });
+  [-90, 0, 90, 180].forEach(a => { const [h1, h2] = pts(a, r, r * 0.16); s += `<polygon points="${h1}" fill="${dark}"/><polygon points="${h2}" fill="${light}"/>`; });
+  return s + `<circle r="${f1(r * 0.08)}" fill="${dark}"/></g>`;
+}
+const QHEX = '<span class="qhex">?</span>';
+const BEN = {
+  campBase: '🐟1 🪵1', camp: QHEX, explorer: '👣' + QHEX, harbor: '🐟2', ship: '☸️' + QHEX, market: '⇄' + QHEX,
+  sawmill: '🪵1', quarry: '🪨1', forge: '🔩1', lighthouse: '☸️☸️', temple: '🐟🪵🪨🔩', monument: '👣👣',
+};
+function bCost(c) { return RES.filter(r => c[r]).map(r => `<span class="bc">${c[r]}${RES_ICON[r]}</span>`).join('') || '&nbsp;'; }
+function pent(n, small) { return `<div class="pent${small ? ' sm' : ''}">${n}</div>`; }
+
+// one component spot: pale-yellow prestige (left, bright when it counts), green benefits (top), piece / grey shape, grey cost (bottom), red feed (right)
+function bSlot(p, type, i, opts = {}) {
+  const B = BOARD[type]; const n = countOf(p, type);
+  const onBoard = i >= n;                // piece still on its spot = not yet built / invoked
+  const next = i === n && i < B.max;
+  const col = pcol(p.id);
+  const pair = PAIRED[type]; const got = i < n && (!pair || i < countOf(p, pair));
+  const ppTitle = pair ? `counts while ${B.name} ${i + 1} and ${BOARD[pair].name} ${i + 1} are both on the map` : 'gained when built, lost if it returns to the board';
+  const pp = B.pp && B.pp[i] ? `<div class="s-pp${got ? ' got' : ''}" title="${ppTitle}">${B.pp[i]}</div>` : (opts.ppSpace ? '<div class="s-pp empty"></div>' : '');
+  const feed = B.feed ? `<div class="s-feed">${B.feed[i]}${type === 'explorer' ? '🐟' : '🪵'}</div>` : '';
+  const ben = opts.ben || BEN[type];
+  return `<div class="slot${onBoard ? '' : ' out'}${next ? ' next' : ''}" title="${esc(B.name)} ${i + 1}: ${onBoard ? (next ? 'next to build/invoke' : 'still on the board') : 'on the map'}">
+    ${pp}<div class="s-main"><div class="s-ben">${ben}</div><div class="s-mid">${pieceSVG(type, col, 18, !onBoard)}</div><div class="s-cost">${bCost(B.cost[i])}</div></div>${feed}</div>`;
+}
+
+function boardHTML(p) {
+  const col = pcol(p.id); const light = PLAYER_COLORS[p.color].light;
+  const cap = capacity(p);
+  // ----- houses with storage tracks -----
+  const resRow = r => ({ f: 'rf', w: 'rw', s: 'rs', m: 'rm' }[r]);
+  let houses = '';
+  for (let h = 0; h < 4; h++) {
+    const campOpts = h === 0 ? { ben: BEN.campBase } : {};
+    let grid = '';
+    RES.forEach(r => {
+      for (let c = 0; c < 5; c++) {
+        const v = h * 5 + c + 1; const locked = v > cap; const here = p.res[r] === v;
+        grid += `<div class="cell ${resRow(r)}${c === 4 ? ' num' : ''}${locked ? ' locked' : ''}">${c === 4 ? v : ''}${here ? `<span class="rmark" style="background:${col}">${RES_ICON[r]}</span>` : ''}</div>`;
+      }
+    });
+    houses += `<div class="house"><div class="roof">${h === 3 ? pent(BOARD.camp.bonus, true) : ''}<div class="pair">${bSlot(p, 'camp', h, campOpts)}${bSlot(p, 'explorer', h)}</div></div><div class="store">${grid}</div></div>`;
+  }
+  const zeroCol = RES.map(r => `<div class="cell ${resRow(r)} zero" title="${RES_NAME[r]}">${p.res[r] === 0 ? `<span class="rmark" style="background:${col}">${RES_ICON[r]}</span>` : RES_ICON[r]}</div>`).join('');
+  // ----- golden apple basket (scores 1+2+3+... at the end) -----
+  const na = p.apples; const shown = Math.min(na, 21);
+  // a heap above the rim: bottom row of 7, then 6, 5, ... centred
+  let pile = ''; let left = shown, row = 0;
+  while (left > 0) { const inRow = Math.min(left, 7 - row); for (let k = 0; k < inRow; k++) pile += `<circle cx="${f1(50 + (k - (inRow - 1) / 2) * 11)}" cy="${f1(45 - row * 9)}" r="5.6" fill="url(#apShine)" stroke="#8a6500" stroke-width="0.9"/>`; left -= inRow; row++; }
+  const scroll = `<div class="basket" title="Golden apples score 1+2+3+… at the end of the expedition"><svg viewBox="0 0 100 86" width="96" height="82">
+      <defs><radialGradient id="apShine" cx="0.35" cy="0.3" r="0.75"><stop offset="0" stop-color="#fff6c0"/><stop offset="0.35" stop-color="#f7c932"/><stop offset="1" stop-color="#c98a0c"/></radialGradient>
+        <linearGradient id="bkWood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c98a45"/><stop offset="1" stop-color="#8a5020"/></linearGradient></defs>
+      <path d="M22,50 Q50,8 78,50" fill="none" stroke="#5a3512" stroke-width="4.5"/><path d="M22,50 Q50,8 78,50" fill="none" stroke="#b07a3a" stroke-width="2.2"/>
+      ${pile}
+      <path d="M8,50 L92,50 L82,82 L18,82 Z" fill="url(#bkWood)" stroke="#5a3512" stroke-width="1.4"/>
+      <path d="M14,60 L86,60 M17,70 L83,70 M30,50 L33,82 M50,50 L50,82 M70,50 L67,82" stroke="#7a4818" stroke-width="1.3"/>
+      <path d="M8,50 L92,50" stroke="#e2b06a" stroke-width="2"/></svg>
+    <div class="aseal">🍏 ${na} apple${na === 1 ? '' : 's'} = <b>${applePP(na)}</b>⭐</div><div class="asub">1+2+3+…</div></div>`;
+  // ----- distant discoveries -----
+  let comp = '';
+  for (let i = 0; i < 5; i++) {
+    const d = p.distant[i];
+    comp += `<div class="compass">${d ? `<svg viewBox="-56 -50 112 100" width="44" height="40">${tileArt(d.def, 0, { tr: TILES[d.def].tr })}</svg><div class="mk">${d.marker}</div>` : `<svg viewBox="-30 -30 60 60" width="34" height="34" class="rose">${compassRose(0, 0, 26, '#8a8fa6', '#c9cbd6')}</svg>`}</div>`;
+  }
+  const extras = p.distant.slice(5);
+  const spy = `<div class="spybox"><div class="s-pp">−10</div><div class="spyin">${extras.length ? extras.map(d => `<svg viewBox="-56 -50 112 100" width="34" height="30">${tileArt(d.def, 0, {})}</svg>`).join('') : `<svg viewBox="-30 -30 60 60" width="26" height="26" class="rose">${compassRose(0, 0, 26, '#4f6fa8', '#9fb7dd')}</svg>`}<div class="s-cost">${bCost(MARKER_COST['-10'])}</div></div></div>`;
+  const markers = MARKERS.map(m => {
+    const avail = p.markers.includes(m);
+    return `<div class="marker${avail ? '' : ' used'}" title="${avail ? 'next Distant Discovery gets this marker' : 'covering a stored land'}"><span class="mv">${m}</span><div class="mcost">${bCost(MARKER_COST[String(m)])}</div></div>`;
+  }).join('');
+  // ----- rows of buildings -----
+  const ships = [...Array(BOARD.harbor.max).keys()].map(i => `<div class="pair">${bSlot(p, 'harbor', i)}${bSlot(p, 'ship', i)}</div>`).join('');
+  const slotsOf = type => [...Array(BOARD[type].max).keys()];
+  const group = (type, cls) => `<div class="bgroup ${cls}">${slotsOf(type).map(i => bSlot(p, type, i)).join('')}${pent(BOARD[type].bonus)}</div>`;
+  const wonders = ['lighthouse', 'temple', 'monument'].map(type => slotsOf(type).map(i => bSlot(p, type, i)).join('') + pent(BOARD[type].bonus, true)).join('<div class="sep"></div>');
+
+  const crest = `<svg viewBox="-12 -13 24 26" width="26" height="28" aria-hidden="true"><path d="M-10,-11 L10,-11 L10,1 Q10,9 0,13 Q-10,9 -10,1 Z" fill="${col}" stroke="#2a1a08" stroke-width="1.3"/><path d="M-10,-11 L10,-11 L10,-6 L-10,-6Z" fill="#f2c94c" stroke="#2a1a08" stroke-width="1"/><g transform="translate(0,2) scale(0.42)"><use href="#i-apple" x="-12" y="-14" width="24" height="26"/></g></svg>`;
+  return `<div class="pboard" style="--pc:${col};--pl:${light}">
+    <div class="bhead">${crest}<span class="bname">${esc(p.name)}'s expedition</span><span class="bscore" title="prestige now (track + buildings on the map)">⭐ ${p.pp + buildingPP(p)}</span><span class="bapples">🍏 ${p.apples}</span><span class="btok">⚔️ ${p.conquest}</span></div>
+    <div class="brow top">
+      <div class="lcol"><div class="meeples">${[0, 1, 2, 3].map(i => pieceSVG('explorer', i < countOf(p, 'explorer') ? col : '#e0b48a', 18)).join('')}</div>
+        <ol class="phl">${PHASES.map(ph => `<li class="${G && G.phase === ph && cur().id === p.id ? 'on' : ''}">${PHASE_LABEL[ph].split('. ')[1]}</li>`).join('')}</ol>
+        <div class="zero-col">${zeroCol}</div></div>
+      <div class="houses">${houses}</div>
+      ${scroll}
+    </div>
+    <div class="brow mid"><div class="compasses">${comp}${spy}</div><div class="markers">${markers}</div><div class="boat">${ships}${pent(BOARD.harbor.bonus)}</div></div>
+    <div class="brow">${group('market', 'mk')}${group('sawmill', 'cloud')}${group('quarry', 'cloud')}${group('forge', 'cloud')}</div>
+    <div class="brow"><div class="bgroup wonders">${wonders}${pent(WONDERS_ALL_BONUS)}</div>
+      <div class="bfoot"><span><b>${p.conquest}</b> conquering token${p.conquest === 1 ? '' : 's'} <small>(${p.conquest * CONQUEST_PP} at the end)</small></span><span><b>${buildingPP(p)}</b> building prestige now</span><span>storage <b>${cap}</b> each</span>${p.freeBuild ? `<span>free building ×${p.freeBuild}</span>` : ''}</div></div>
+  </div>`;
+}

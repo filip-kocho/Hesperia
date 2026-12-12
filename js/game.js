@@ -1,0 +1,911 @@
+// TerraQuest – rules engine (state + actions). UI lives in ui.js.
+'use strict';
+
+let G = null; // the whole game state (JSON-serialisable)
+
+// ---------- small helpers ----------
+const rnd = n => Math.floor(Math.random() * n);
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+const hkey = (q, r) => q + ',' + r;
+function hparse(k) { const [q, r] = k.split(',').map(Number); return { q, r }; }
+function nbKey(k, i) { const { q, r } = hparse(k); return hkey(q + DIRS[i][0], r + DIRS[i][1]); }
+function inMap(k) { const { q, r } = hparse(k); return Math.max(Math.abs(q), Math.abs(r), Math.abs(q + r)) <= RADIUS; }
+function allMapKeys() { const out = []; for (let q = -RADIUS; q <= RADIUS; q++) for (let r = -RADIUS; r <= RADIUS; r++) { const k = hkey(q, r); if (inMap(k)) out.push(k); } return out; }
+const edgeKey = (a, b) => (a < b ? a + '|' + b : b + '|' + a);
+const vertexCells = (k, i) => [k, nbKey(k, i), nbKey(k, (i + 1) % 6)];
+const vertexKey = (k, i) => vertexCells(k, i).slice().sort().join('|');
+const costStr = c => { const parts = RES.filter(r => c[r]).map(r => c[r] + RES_ICON[r]); return parts.length ? parts.join(' ') : 'free'; };
+const resSum = c => RES.reduce((a, r) => a + (c[r] || 0), 0);
+
+function log(msg, cls) { G.log.unshift({ t: `Y${G.year} ${SEASONS[G.season]}`, msg, cls: cls || '' }); if (G.log.length > 300) G.log.length = 300; }
+function P(id) { return G.players[id]; }
+function cur() { return G.players[G.order[G.turnIdx]]; }
+function hasSkill(p, id) { return p.skills.includes(id); }
+function ev() { return G.event ? EVENTS[G.event] : null; }
+function evFx(p, key) {
+  const e = ev(); if (!e || !e.fx || e.fx[key] === undefined) return null;
+  if (e.kind === 'shaman-' && p && hasSkill(p, 31)) return null; // Occultists
+  return e.fx[key];
+}
+
+// ---------- tiles ----------
+function cellAt(k) { return G.cells[k] || null; }
+function tdef(cell) { return TILES[cell.def]; }
+function edgeOf(cell, i) { return tdef(cell).edges[((i - cell.rot) % 6 + 6) % 6]; }
+function edgesOfDefRot(def, rot) { const out = []; for (let i = 0; i < 6; i++) out.push(TILES[def].edges[((i - rot) % 6 + 6) % 6]); return out; }
+function marketAt(cell, v) { return tdef(cell).mk.includes(((v - cell.rot) % 6 + 6) % 6); }
+// Water inside one land: runs of consecutive ocean edges. A land edge splits the water into separate bays.
+function waterRunsE(e) {
+  if (e.every(x => x === 'O')) return [[0, 1, 2, 3, 4, 5]];
+  const start = e.findIndex(x => x !== 'O'); if (start < 0) return [];
+  const runs = []; let r = null;
+  for (let j = 1; j <= 6; j++) { const i = (start + j) % 6; if (e[i] === 'O') { if (!r) runs.push(r = []); r.push(i); } else r = null; }
+  return runs;
+}
+function cellRuns(cell) { return waterRunsE(edgesOfDefRot(cell.def, cell.rot)); }
+function runIndexAt(cell, edge) { return cellRuns(cell).findIndex(r => r.includes(edge)); }
+// Harbour spots of a land: on the coast at a corner between two ocean edges (else facing an ocean edge).
+// th = angle (deg) in the rotated tile, edge = an ocean edge of that water.
+function harborSpots(defId, rot = 0) {
+  const def = TILES[defId]; const e = def.edges; if (!def.hb) return [];
+  const pref = [5, 0, 4, 1, 3, 2];
+  const cand = pref.filter(v => e[v] === 'O' && e[(v + 1) % 6] === 'O').map(v => ({ th: -60 + 60 * v, edge: v }));
+  pref.filter(i => e[i] === 'O').forEach(i => cand.push({ th: -90 + 60 * i, edge: i }));
+  if (!cand.length) return [];
+  const ad = (a, b) => { const d = Math.abs(((a - b) % 360 + 360) % 360); return Math.min(d, 360 - d); };
+  const out = [cand[0]];
+  while (out.length < def.hb && out.length < cand.length) {
+    let best = null, bd = -1;
+    cand.forEach(c => { if (out.includes(c)) return; const d = Math.min(...out.map(o => ad(o.th, c.th))); if (d > bd) { bd = d; best = c; } });
+    out.push(best);
+  }
+  return out.map(s => ({ th: s.th + 60 * rot, edge: (s.edge + rot) % 6 }));
+}
+function harborRun(b) {
+  const cell = G.cells[b.loc.cell]; const sp = harborSpots(cell.def, cell.rot);
+  const j = b.loc.spot !== undefined ? b.loc.spot : harborsAt(b.loc.cell).indexOf(b);
+  const s = sp[j] || sp[0]; return s ? Math.max(0, runIndexAt(cell, s.edge)) : 0;
+}
+function shipRun(u) { const n = cellRuns(G.cells[u.cell]).length; return u.run !== undefined && u.run < n ? u.run : 0; }
+// Water inside one land: runs of consecutive ocean edges. A land edge splits the water into separate bays.
+function waterRunsE(e) {
+  if (e.every(x => x === 'O')) return [[0, 1, 2, 3, 4, 5]];
+  const start = e.findIndex(x => x !== 'O'); if (start < 0) return [];
+  const runs = []; let r = null;
+  for (let j = 1; j <= 6; j++) { const i = (start + j) % 6; if (e[i] === 'O') { if (!r) runs.push(r = []); r.push(i); } else r = null; }
+  return runs;
+}
+function cellRuns(cell) { return waterRunsE(edgesOfDefRot(cell.def, cell.rot)); }
+function runIndexAt(cell, edge) { return cellRuns(cell).findIndex(r => r.includes(edge)); }
+// Harbour spots of a land: on the coast at a corner between two ocean edges (else facing an ocean edge).
+// th = angle (deg) in the rotated tile, edge = an ocean edge of that water.
+function harborSpots(defId, rot = 0) {
+  const def = TILES[defId]; const e = def.edges; if (!def.hb) return [];
+  const pref = [5, 0, 4, 1, 3, 2];
+  const cand = pref.filter(v => e[v] === 'O' && e[(v + 1) % 6] === 'O').map(v => ({ th: -60 + 60 * v, edge: v }));
+  pref.filter(i => e[i] === 'O').forEach(i => cand.push({ th: -90 + 60 * i, edge: i }));
+  if (!cand.length) return [];
+  const ad = (a, b) => { const d = Math.abs(((a - b) % 360 + 360) % 360); return Math.min(d, 360 - d); };
+  const out = [cand[0]];
+  while (out.length < def.hb && out.length < cand.length) {
+    let best = null, bd = -1;
+    cand.forEach(c => { if (out.includes(c)) return; const d = Math.min(...out.map(o => ad(o.th, c.th))); if (d > bd) { bd = d; best = c; } });
+    out.push(best);
+  }
+  return out.map(s => ({ th: s.th + 60 * rot, edge: (s.edge + rot) % 6 }));
+}
+function harborRun(b) {
+  const cell = G.cells[b.loc.cell]; const sp = harborSpots(cell.def, cell.rot);
+  const j = b.loc.spot !== undefined ? b.loc.spot : harborsAt(b.loc.cell).indexOf(b);
+  const s = sp[j] || sp[0]; return s ? Math.max(0, runIndexAt(cell, s.edge)) : 0;
+}
+function shipRun(u) { const n = cellRuns(G.cells[u.cell]).length; return u.run !== undefined && u.run < n ? u.run : 0; }
+function isIsland(cell) { return tdef(cell).edges.every(e => e === 'O'); }
+function hasOcean(cell) { return tdef(cell).edges.includes('O') || isIsland(cell); }
+
+// ---------- new game ----------
+function newGame(names) {
+  const n = names.length;
+  G = {
+    version: 1, year: 1, season: 0, turnIdx: 0, phase: 'collect', gameOver: false, nextId: 1,
+    players: [], order: [], cells: {}, bag: [], units: [], buildings: [], links: [], log: [], pending: [],
+    decks: {}, event: null, eventHistory: [], turn: null, endReason: null, handoff: true,
+  };
+  // bag
+  for (const id in TILES) { if (id === 'start' || id === 'center') continue; for (let i = 0; i < TILES[id].count; i++) G.bag.push(id); }
+  shuffle(G.bag);
+  // decks
+  G.decks.decree = shuffle(Object.keys(DECREES).map(Number).filter(id => !DECREES_OUT.includes(id)));
+  G.decks.event = shuffle(Object.keys(EVENTS).map(Number));
+  G.decks.skill = shuffle(Object.keys(SKILLS).map(Number));
+  G.decks.treasure = shuffle(Object.keys(TREASURES).map(Number));
+  // fixed tiles
+  G.cells[hkey(0, 0)] = { def: 'center', rot: 0, tokens: 0 };
+  const seats = SEATS[n];
+  for (let c = 0; c < 6; c++) {
+    const k = hkey(DIRS[c][0] * RADIUS, DIRS[c][1] * RADIUS);
+    G.cells[k] = { def: 'start', rot: c, tokens: 0 };
+  }
+  names.forEach((name, i) => {
+    const corner = seats[i];
+    const startCell = hkey(DIRS[corner][0] * RADIUS, DIRS[corner][1] * RADIUS);
+    const p = {
+      id: i, name: name || PLAYER_COLORS[i].name, color: i, sun: i + 1,
+      res: { f: 4, w: 4, s: 2, m: 1 }, pp: 0, apples: 0, conquest: 0,
+      decrees: [], skills: [], treasures: [], distant: [], markers: MARKERS.slice(),
+      startCell, freeBuild: 0,
+    };
+    G.players.push(p);
+    G.order.push(i);
+    addBuilding(p, 'camp', { kind: 'center', cell: startCell }, true);
+    addUnit(p, 'explorer', startCell);
+    p.decrees.push({ id: G.decks.decree.pop(), pub: false });
+  });
+  log(`A new expedition begins! ${n} explorer groups set out from the King's court.`, 'big');
+  startYear();
+  startTurn();
+}
+
+// ---------- pieces ----------
+function addUnit(p, type, cell, run) { const u = { id: G.nextId++, owner: p.id, type, cell }; if (type === 'ship') u.run = run || 0; G.units.push(u); return u; }
+function addBuilding(p, type, loc, base) { const b = { id: G.nextId++, owner: p.id, type, loc, base: !!base }; G.buildings.push(b); return b; }
+function unitsOf(p, type) { return G.units.filter(u => u.owner === p.id && (!type || u.type === type)); }
+function buildingsOf(p, type) { return G.buildings.filter(b => b.owner === p.id && (!type || b.type === type)); }
+function countOf(p, type) { return (type === 'explorer' || type === 'ship') ? unitsOf(p, type).length : buildingsOf(p, type).length; }
+function capacity(p) { return CAPACITY_PER_CAMP * Math.max(1, countOf(p, 'camp')); }
+function locCells(loc) {
+  if (loc.kind === 'center' || loc.kind === 'harbor') return [loc.cell];
+  if (loc.kind === 'edge') return loc.key.split('|');
+  if (loc.kind === 'vertex') return loc.key.split('|');
+  return [];
+}
+function buildingAtCenter(k) { return G.buildings.find(b => b.loc.kind === 'center' && b.loc.cell === k); }
+function harborsAt(k) { return G.buildings.filter(b => b.loc.kind === 'harbor' && b.loc.cell === k); }
+function buildingAtKey(kind, key) { return G.buildings.find(b => b.loc.kind === kind && b.loc.key === key); }
+function linkAt(key) { return G.links.find(l => l.key === key); }
+
+function presenceCells(p, unitsOnly) {
+  const s = new Set();
+  unitsOf(p).forEach(u => s.add(u.cell));
+  if (!unitsOnly) buildingsOf(p).forEach(b => locCells(b.loc).forEach(c => { if (G.cells[c]) s.add(c); }));
+  return s;
+}
+function enemiesAt(p, k) {
+  const out = [];
+  G.units.forEach(u => { if (u.owner !== p.id && u.cell === k) out.push({ kind: 'unit', obj: u }); });
+  G.buildings.forEach(b => { if (b.owner !== p.id && locCells(b.loc).includes(k)) out.push({ kind: 'building', obj: b }); }); // the base camp can be conquered too
+  return out;
+}
+
+// ---------- resources ----------
+function gain(p, c, mult = 1) { RES.forEach(r => { if (c[r]) p.res[r] = Math.max(0, p.res[r] + c[r] * mult); }); }
+function capRes(p) {
+  const cap = capacity(p); const lost = {};
+  RES.forEach(r => { if (p.res[r] > cap) { lost[r] = p.res[r] - cap; p.res[r] = cap; } });
+  return lost;
+}
+function reduceCost(cost, n) {
+  const c = { ...cost };
+  for (let i = 0; i < n; i++) { const r = ['m', 's', 'w', 'f'].find(x => c[x] > 0); if (!r) break; c[r]--; }
+  return c;
+}
+function effectiveCost(p, base, kind) {
+  let c = { ...base };
+  if (kind === 'build') {
+    if (hasSkill(p, 11)) c = reduceCost(c, 1);
+    if (evFx(p, 'buildDiscount')) c = reduceCost(c, evFx(p, 'buildDiscount'));
+  } else if (kind === 'destroy') {
+    if (hasSkill(p, 10)) c = reduceCost(c, 1);
+  } else if (kind === 'distant') {
+    if (hasSkill(p, 7)) c = reduceCost(c, 1);
+  } else if (kind === 'link') {
+    if (hasSkill(p, 15)) c = { w: 2 };
+    if (hasSkill(p, 11)) c = reduceCost(c, 1);
+  }
+  return c;
+}
+// returns a payment plan {pay:{...}} or null. Inventors may swap one missing unit for any other resource.
+function payPlan(p, cost, kind) {
+  const pay = { ...cost }; let short = 0, shortRes = null;
+  RES.forEach(r => { const need = pay[r] || 0; if (p.res[r] < need) { short += need - p.res[r]; shortRes = r; } });
+  if (short === 0) return { pay };
+  if (short === 1 && (kind === 'build' || kind === 'link') && hasSkill(p, 27)) {
+    const sub = RES.find(r => r !== shortRes && p.res[r] - (pay[r] || 0) >= 1);
+    if (sub) { pay[shortRes]--; pay[sub] = (pay[sub] || 0) + 1; return { pay, swapped: `${RES_ICON[shortRes]}→${RES_ICON[sub]}` }; }
+  }
+  return null;
+}
+function canPay(p, cost, kind) { return !!payPlan(p, cost, kind); }
+function doPay(p, cost, kind) { const plan = payPlan(p, cost, kind); if (!plan) return false; gain(p, plan.pay, -1); return true; }
+
+// ---------- year / season / turn ----------
+function startYear() {
+  if (!G.decks.event.length) G.decks.event = shuffle(Object.keys(EVENTS).map(Number).filter(id => !G.eventHistory.includes(id)));
+  if (!G.decks.event.length) G.decks.event = shuffle(Object.keys(EVENTS).map(Number));
+  G.event = G.decks.event.pop();
+  G.eventHistory.push(G.event);
+  const e = EVENTS[G.event];
+  log(`📜 Year ${G.year} event: <b>${e.name}</b> — ${e.text}`, 'big');
+  G.pending.push({ t: 'info', title: `Year ${G.year} – ${e.name}`, html: eventCardHTML(G.event), event: G.event });
+  applyYearEvent(e);
+}
+
+function applyYearEvent(e) {
+  const fx = e.fx || {};
+  G.players.forEach(p => {
+    const protectedP = e.kind === 'nature' && hasSkill(p, 14);
+    if (protectedP && (fx.half || fx.quake || fx.plague)) { log(`🛡️ ${p.name}'s Guardians protect the expedition from ${e.name}.`); return; }
+    if (fx.half) { const lost = Math.ceil(p.res[fx.half] / 2); p.res[fx.half] -= lost; if (lost) log(`${p.name} loses ${lost}${RES_ICON[fx.half]}.`); }
+    if (fx.gain) { gain(p, fx.gain); capRes(p); }
+    if (fx.freeBuild) p.freeBuild = (p.freeBuild || 0) + fx.freeBuild;
+    if (fx.plague) { const n = unitsOf(p).length; G.units = G.units.filter(u => u.owner !== p.id); if (n) log(`☠️ ${p.name}'s ${n} explorers/ships return home.`); }
+    if (fx.inspire) {
+      let made = 0;
+      while (countOf(p, 'explorer') < Math.min(BOARD.explorer.max, countOf(p, 'camp'))) { const camp = buildingsOf(p, 'camp')[0]; addUnit(p, 'explorer', camp.loc.cell); made++; }
+      while (countOf(p, 'ship') < Math.min(BOARD.ship.max, countOf(p, 'harbor'))) { const h = buildingsOf(p, 'harbor')[0]; addUnit(p, 'ship', h.loc.cell, harborRun(h)); made++; }
+      if (made) log(`✨ ${p.name} invokes ${made} explorers/ships for free.`);
+    }
+  });
+  if (fx.quake) {
+    const ring = DIRS.map((d, i) => nbKey(hkey(0, 0), i));
+    const before = G.buildings.length;
+    G.buildings = G.buildings.filter(b => {
+      if (b.base) return true;
+      const hit = locCells(b.loc).some(c => ring.includes(c) || c === hkey(0, 0));
+      if (!hit) return true;
+      return hasSkill(P(b.owner), 14);
+    });
+    const lost = before - G.buildings.length;
+    if (lost) log(`🌋 The earthquake destroys ${lost} buildings around the centre.`);
+  }
+}
+
+function startTurn() {
+  const p = cur();
+  G.phase = 'collect';
+  G.turn = { pid: p.id, collected: false, collectReport: null, explored: false, draw: null, rot: 0, source: null, moved: [], tradesLeft: 0, builds: 0, invokes: 0, sel: null, deploy: null };
+  G.handoff = true;
+}
+
+const PHASES = ['collect', 'explore', 'conquer', 'build', 'feed'];
+const PHASE_LABEL = { collect: 'I. Collect', explore: 'II. Explore', conquer: 'III. Conquer', build: 'IV. Build', feed: 'V. Feed' };
+
+function nextPhase() {
+  const t = G.turn;
+  if (G.phase === 'collect' && !t.collected) doCollect();
+  if (G.phase === 'explore' && t.draw) return 'Place the drawn land first.';
+  if (G.phase === 'explore' && !t.explored && G.bag.length) return 'Exploring is mandatory: draw a land (or explore a distant one) first.';
+  const i = PHASES.indexOf(G.phase);
+  if (G.phase === 'feed') { endTurn(); return null; }
+  G.phase = PHASES[i + 1];
+  t.sel = null; t.deploy = null;
+  if (G.phase === 'feed') doFeed();
+  return null;
+}
+
+function endTurn() {
+  G.turnIdx++;
+  if (G.turnIdx >= G.order.length) { endSeason(); G.turnIdx = 0; if (G.gameOver) return; }
+  startTurn();
+}
+
+function endSeason() {
+  const s = G.season;
+  log(`⏳ End of ${SEASONS[s]}, year ${G.year}.`, 'big');
+  // relics
+  G.players.forEach(p => p.treasures.forEach(tid => {
+    const t = TREASURES[tid];
+    if (t.kind === 'relic' && t.seasons.includes(s)) { p.pp += t.pp; log(`🏺 ${p.name}'s ${t.name} gives +${t.pp} prestige.`); }
+  }));
+  // challenges
+  const e = ev();
+  if (e && e.kind === 'challenge' && e.when.includes(s)) resolveChallenge(e);
+  // end of year
+  if (s === 3) {
+    const scoreNow = p => p.pp + buildingPP(p);
+    const prev = G.order.slice();
+    G.order.sort((a, b) => (scoreNow(P(a)) - scoreNow(P(b))) || (prev.indexOf(a) - prev.indexOf(b)));
+    G.order.forEach((pid, i) => { P(pid).sun = i + 1; });
+    log(`👑 The merciful King sets the new expedition order: ${G.order.map(id => P(id).name).join(' → ')}.`);
+  }
+  // advance sandglass
+  G.season = (s + 1) % 4;
+  if (G.season === 0) G.year++;
+  // end check
+  if (G.bag.length === 0) {
+    G.endReason = 'The Unknown World is fully explored – the tile bag is empty.';
+    finishGame();
+    return;
+  }
+  if (G.season === 0) startYear();
+}
+
+function resolveChallenge(e) {
+  const vals = G.players.map(p => metrics(p)[e.metric]);
+  const target = e.best === 'min' ? Math.min(...vals) : Math.max(...vals);
+  if (e.best === 'max' && target <= 0) { log(`👑 Royal Challenge "${e.name}": nobody qualifies.`); return; }
+  const winners = G.players.filter((p, i) => vals[i] === target);
+  const [mv, dec, pp, sk] = e.reward;
+  winners.forEach(p => {
+    let mvN = mv, ppN = pp;
+    if (hasSkill(p, 25)) { mvN++; ppN++; }
+    p.pp += ppN;
+    log(`👑 ${p.name} wins the Royal Challenge "${e.name}" (+${ppN} prestige, ${mvN} MV, ${sk} skill${sk > 1 ? 's' : ''}).`, 'good');
+    queueMV(p, mvN, `Royal Challenge: ${e.name}`);
+    const opts = drawN('decree', dec);
+    if (opts.length) G.pending.push({ t: 'decreePick', pid: p.id, options: opts, why: `Royal Challenge: choose 1 of ${opts.length} decrees` });
+    for (let i = 0; i < sk; i++) gainSkill(p);
+  });
+}
+
+function drawN(deck, n) { const out = []; for (let i = 0; i < n && G.decks[deck].length; i++) out.push(G.decks[deck].pop()); return out; }
+function gainSkill(p) {
+  const id = G.decks.skill.pop(); if (!id) return;
+  p.skills.push(id); log(`🎓 ${p.name} gains the skill <b>${SKILLS[id].name}</b>.`, 'good');
+  G.pending.push({ t: 'info', pid: p.id, title: `New skill: ${SKILLS[id].name}`, html: cardImg('skill', id, 'big') });
+}
+function queueMV(p, n, why) { if (n > 0) G.pending.push({ t: 'mv', pid: p.id, n, why }); }
+
+// ---------- I. Collect ----------
+function collectPreview(p) {
+  const tot = { f: 0, w: 0, s: 0, m: 0 }; const lines = []; let apples = 0;
+  const add = (c, label) => { RES.forEach(r => { tot[r] += c[r] || 0; }); const s = costStr(c); if (s !== 'free') lines.push(`${label}: ${s}`); };
+  buildingsOf(p).forEach(b => {
+    if (b.type === 'camp') {
+      if (b.base) add({ f: 1, w: 1 }, '⛺ Base camp');
+      else add(tdef(cellAt(b.loc.cell)).res, '⛺ Camp');
+    } else if (b.type === 'harbor') add({ f: 2 }, '⚓ Harbour');
+    else if (b.type === 'sawmill') add({ w: 1 + (hasSkill(p, 29) ? 1 : 0) }, '🪚 Sawmill');
+    else if (b.type === 'quarry') add({ s: 1 + (hasSkill(p, 30) ? 1 : 0) }, '⛏️ Quarry');
+    else if (b.type === 'forge') add({ m: 1 }, '⚒️ Forge');
+    else if (b.type === 'temple') add({ f: 1, w: 1, s: 1, m: 1 }, '🛕 Temple');
+  });
+  unitsOf(p).forEach(u => {
+    const cell = cellAt(u.cell); const r = tdef(cell).res;
+    if (cell.def === 'center') apples++;
+    if (u.type === 'explorer') {
+      const c = { w: r.w + (hasSkill(p, 3) ? 1 : 0), s: r.s + (hasSkill(p, 2) ? 1 : 0), m: r.m + (hasSkill(p, 4) ? 1 : 0), f: hasSkill(p, 5) ? r.f : 0 };
+      add(c, '🚶 Explorer');
+    } else {
+      add({ f: r.f + (hasSkill(p, 23) ? 1 : 0) }, '⛵ Ship');
+    }
+  });
+  const mod = evFx(p, 'collect');
+  if (mod) { RES.forEach(r => { if (mod[r]) { tot[r] = Math.max(0, tot[r] + mod[r]); } }); lines.push(`🔮 Shaman: ${RES.filter(r => mod[r]).map(r => (mod[r] > 0 ? '+' : '') + mod[r] + RES_ICON[r]).join(' ')}`); }
+  return { tot, lines, apples };
+}
+
+function doCollect() {
+  const p = cur(); const t = G.turn; if (t.collected) return;
+  const pr = collectPreview(p);
+  gain(p, pr.tot);
+  if (pr.apples) { p.apples += pr.apples; log(`🍏 ${p.name} puts ${pr.apples} golden apple${pr.apples > 1 ? 's' : ''} from Volcano Island in the basket (${p.apples} = ${applePP(p.apples)} prestige).`, 'good'); }
+  const lost = capRes(p);
+  t.collected = true; t.tradesLeft = countOf(p, 'market');
+  t.collectReport = { ...pr, lost };
+  log(`${p.name} collects ${costStr(pr.tot)}${resSum(lost) ? ` (storage full, lost ${costStr(lost)})` : ''}.`);
+}
+
+function marketTrade(give, recv) {
+  const p = cur(); const t = G.turn;
+  if (t.tradesLeft <= 0 || give === recv) return 'No market exchange available.';
+  if (p.res[give] < MARKET_RATE[give]) return `You need ${MARKET_RATE[give]}${RES_ICON[give]}.`;
+  p.res[give] -= MARKET_RATE[give];
+  let got = MARKET_RATE[recv] + (hasSkill(p, 8) ? 1 : 0);
+  p.res[recv] += got; t.tradesLeft--;
+  capRes(p);
+  log(`🏪 ${p.name} trades ${MARKET_RATE[give]}${RES_ICON[give]} for ${got}${RES_ICON[recv]}.`);
+  return null;
+}
+
+// ---------- II. Explore ----------
+function exploreAnchors(p) {
+  const s = new Set();
+  unitsOf(p).forEach(u => { for (let i = 0; i < 6; i++) { const k = nbKey(u.cell, i); if (inMap(k) && !G.cells[k]) s.add(k); } });
+  return s;
+}
+function fits(def, rot, k) {
+  if (!inMap(k) || G.cells[k]) return false;
+  const edges = edgesOfDefRot(def, rot); let touching = 0;
+  for (let i = 0; i < 6; i++) {
+    const nk = nbKey(k, i);
+    if (!inMap(nk)) { if (edges[i] !== 'O') return false; continue; } // the sea around the Unknown World
+    const nc = G.cells[nk]; if (!nc) continue;
+    touching++;
+    if (edgeOf(nc, (i + 3) % 6) !== edges[i]) return false;
+  }
+  return touching > 0;
+}
+function placements(p, def) {
+  const out = []; const anchors = exploreAnchors(p);
+  anchors.forEach(k => { for (let rot = 0; rot < 6; rot++) if (fits(def, rot, k)) out.push({ k, rot }); });
+  return out;
+}
+function drawTile() {
+  const p = cur(); const t = G.turn;
+  if (t.explored || t.draw) return 'Already explored this turn.';
+  if (!G.bag.length) return 'The bag is empty.';
+  if (hasSkill(p, 28) && G.bag.length >= 2) {
+    const opts = [G.bag.pop(), G.bag.pop()];
+    G.pending.push({ t: 'tilePick', pid: p.id, options: opts, why: 'Historians: choose one land, the other returns to the bag' });
+    return null;
+  }
+  setDraw(G.bag.pop(), 'bag');
+  return null;
+}
+function setDraw(def, source, distantIdx) {
+  const p = cur(); const t = G.turn;
+  t.draw = def; t.source = source; t.distantIdx = distantIdx; t.rot = 0;
+  const pl = placements(p, def);
+  if (pl.length) t.rot = pl[0].rot;
+  t.noFit = !pl.length;
+}
+function storeDistant() {
+  const p = cur(); const t = G.turn;
+  const marker = p.markers.length ? p.markers.shift() : -10;
+  p.distant.push({ def: t.draw, marker });
+  log(`🔭 ${p.name} cannot place the land and keeps it as a Distant Discovery (${marker} prestige marker).`, 'warn');
+  t.lastExplore = { def: t.draw, result: 'distant', marker };
+  t.draw = null; t.noFit = false; t.explored = true;
+}
+function rotateDraw(dir) { const t = G.turn; if (t.draw) t.rot = (t.rot + dir + 6) % 6; }
+function placeDraw(k) {
+  const p = cur(); const t = G.turn;
+  if (!t.draw) return 'No tile drawn.';
+  if (!exploreAnchors(p).has(k)) return 'You may only explore next to your Explorers or Ships.';
+  if (!fits(t.draw, t.rot, k)) return 'Edges do not match the neighbouring lands. Rotate the tile.';
+  const def = TILES[t.draw];
+  G.cells[k] = { def: t.draw, rot: t.rot, tokens: def.tr };
+  log(`🗺️ ${p.name} explores a new land${def.tr ? ` with ${def.tr} treasure${def.tr > 1 ? 's' : ''}` : ''}.`);
+  if (t.source === 'distant') {
+    const d = p.distant.splice(t.distantIdx, 1)[0];
+    if (d.marker !== -10) { p.markers.push(d.marker); p.markers.sort((a, b) => b - a); }
+  }
+  t.lastExplore = { def: t.draw, result: 'placed', k, rot: t.rot };
+  t.draw = null; t.explored = true;
+  return null;
+}
+function startDistant(idx) {
+  const p = cur(); const t = G.turn;
+  if (t.explored || t.draw) return 'Already explored this turn.';
+  const d = p.distant[idx]; if (!d) return 'No such discovery.';
+  if (!placements(p, d.def).length) return 'That land cannot be placed next to your Explorers or Ships yet.';
+  const cost = effectiveCost(p, MARKER_COST[String(d.marker)], 'distant');
+  if (!doPay(p, cost, 'distant')) return `Distant exploration costs ${costStr(cost)}.`;
+  log(`🔭 ${p.name} pays ${costStr(cost)} for a distant exploration.`);
+  setDraw(d.def, 'distant', idx);
+  return null;
+}
+function cancelDistant() { const t = G.turn; if (t.source === 'distant' && t.draw) { /* refund not possible once paid; keep */ } }
+
+// ---------- III. Conquer ----------
+function moveBudget(p, u) {
+  if (u.type === 'explorer') return { base: hasSkill(p, 6) ? 2 : 1, road: 2 * countOf(p, 'monument') };
+  return { base: (hasSkill(p, 1) ? 2 : 1) + 2 * countOf(p, 'lighthouse'), road: 0 };
+}
+// Ships sail from water to water: only out through an ocean edge of the bay they are in,
+// arriving in the bay of the next land that touches that edge. Returns Map cell -> bay index.
+function shipReach(u) {
+  const p = P(u.owner); const b = moveBudget(p, u);
+  const out = new Map(); const r0 = shipRun(u); const best = { [u.cell + '#' + r0]: b.base };
+  const q = [{ k: u.cell, run: r0, n: b.base }];
+  while (q.length) {
+    const s = q.shift(); if (s.n <= 0) continue;
+    (cellRuns(G.cells[s.k])[s.run] || []).forEach(i => {
+      const nk = nbKey(s.k, i); const nc = G.cells[nk]; if (!nc) return;
+      if (linkAt(edgeKey(s.k, nk))) return; // a bridge blocks the passage for ships
+      const nrun = runIndexAt(nc, (i + 3) % 6); if (nrun < 0) return;
+      const key = nk + '#' + nrun; const n = s.n - 1;
+      if (best[key] !== undefined && best[key] >= n) return;
+      best[key] = n;
+      if (!out.has(nk) && !(nk === u.cell && nrun === r0)) out.set(nk, nrun);
+      q.push({ k: nk, run: nrun, n });
+    });
+  }
+  return out;
+}
+function reachable(u) {
+  if (u.type === 'ship') return new Set(shipReach(u).keys());
+  const p = P(u.owner); const b = moveBudget(p, u);
+  const best = {}; const res = new Set();
+  const q = [{ k: u.cell, b: b.base, r: b.road }];
+  best[u.cell] = b.base + b.road + 0.5;
+  while (q.length) {
+    const s = q.shift();
+    const cell = G.cells[s.k];
+    for (let i = 0; i < 6; i++) {
+      const nk = nbKey(s.k, i); const nc = G.cells[nk]; if (!nc) continue;
+      const e = edgeOf(cell, i); const link = linkAt(edgeKey(s.k, nk));
+      let ok = false, road = false;
+      if (u.type === 'explorer') {
+        if (e !== 'O') { ok = true; road = e === 'F'; }
+        else if (link && link.kind === 'bridge') { ok = true; road = true; }
+      } else if (e === 'O') ok = true;
+      if (!ok) continue;
+      let nb = s.b, nr = s.r;
+      if (road && nr > 0) nr--; else if (nb > 0) nb--; else continue;
+      const score = nb + nr + (nb > 0 ? 0.25 : 0);
+      if (best[nk] !== undefined && best[nk] >= score) continue;
+      best[nk] = score; res.add(nk); q.push({ k: nk, b: nb, r: nr });
+    }
+  }
+  res.delete(u.cell);
+  return res;
+}
+function moveUnit(uid, k) {
+  const p = cur(); const t = G.turn;
+  const u = G.units.find(x => x.id === uid);
+  if (!u || u.owner !== p.id) return 'Not your unit.';
+  if (t.moved.includes(uid)) return 'This unit already moved this turn.';
+  if (u.type === 'ship') {
+    const m = shipReach(u); if (!m.has(k)) return 'Out of reach – ships only sail through connected water.';
+    u.run = m.get(k);
+  } else if (!reachable(u).has(k)) return 'Out of reach.';
+  u.cell = k; t.moved.push(uid);
+  const cell = G.cells[k];
+  log(`${u.type === 'ship' ? '⛵' : '🚶'} ${p.name} moves ${u.type === 'ship' ? 'a ship' : 'an explorer'}${cell.def === 'center' ? ' to Volcano Island 🍏' : ''}.`);
+  if (cell.tokens > 0) {
+    const n = cell.tokens; cell.tokens = 0;
+    log(`💰 ${p.name} finds ${n} treasure${n > 1 ? 's' : ''}!`, 'good');
+    for (let i = 0; i < n; i++) gainTreasure(p);
+  }
+  return null;
+}
+function gainTreasure(p, noScholar) {
+  if (!G.decks.treasure.length) { log('The treasure deck is empty.'); return; }
+  if (hasSkill(p, 13) && G.decks.treasure.length >= 2) {
+    G.pending.push({ t: 'treasurePick', pid: p.id, options: drawN('treasure', 2), why: 'Treasure Hunters: choose 1 of 2 treasures', noScholar });
+    return;
+  }
+  receiveTreasure(p, G.decks.treasure.pop(), noScholar);
+}
+function receiveTreasure(p, tid, noScholar) {
+  const t = TREASURES[tid];
+  p.treasures.push(tid);
+  log(`${t.icon} ${p.name} discovers <b>${t.name}</b>.`, 'good');
+  G.pending.push({ t: 'info', pid: p.id, title: `Treasure found: ${t.name}`, html: cardImg('treasure', tid, 'big') });
+  if (t.kind === 'relic' && hasSkill(p, 18)) { p.pp += 5; log(`⚗️ Alchemists: +5 prestige.`); }
+  if (hasSkill(p, 22)) queueMV(p, 1, 'Archaeologists: treasure discovered');
+  if (t.kind === 'map' && hasSkill(p, 17) && !noScholar) { log('📚 Scholars discover another treasure.'); gainTreasure(p, true); }
+}
+function deployCost(p, type) {
+  const n = countOf(p, type); return BOARD[type].cost[n];
+}
+function canDeploy(p, type) {
+  const t = G.turn; const n = countOf(p, type);
+  if (n >= BOARD[type].max) return `All ${BOARD[type].name}s are out.`;
+  const homes = type === 'explorer' ? countOf(p, 'camp') : countOf(p, 'harbor');
+  if (n >= homes) return type === 'explorer' ? 'Build another Camp to invoke more Explorers.' : 'Build a Harbour to launch a Ship.';
+  const lim = evFx(p, 'invokeLimit'); if (lim && t.invokes >= lim) return 'Depression: only 1 invoke per turn this year.';
+  if (!canPay(p, deployCost(p, type), 'deploy')) return `Costs ${costStr(deployCost(p, type))}.`;
+  return null;
+}
+function deployHomes(p, type) {
+  if (type === 'explorer') return buildingsOf(p, 'camp').map(b => b.loc.cell);
+  return [...new Set(buildingsOf(p, 'harbor').map(b => b.loc.cell))];
+}
+function deploy(type, k) {
+  const p = cur(); const t = G.turn;
+  const err = canDeploy(p, type); if (err) return err;
+  if (!deployHomes(p, type).includes(k)) return 'Choose one of your ' + (type === 'explorer' ? 'camps.' : 'harbours.');
+  doPay(p, deployCost(p, type), 'deploy');
+  const before = buildingPP(p);
+  const h = type === 'ship' ? buildingsOf(p, 'harbor').find(b => b.loc.cell === k) : null;
+  const u = addUnit(p, type, k, h ? harborRun(h) : 0); t.moved.push(u.id); t.invokes++;
+  const gainPP = buildingPP(p) - before;
+  log(`${type === 'ship' ? '⛵' : '🚶'} ${p.name} invokes a new ${BOARD[type].name}${gainPP ? ` (+${gainPP} prestige)` : ''}.`);
+  return null;
+}
+// Conflict: 1 Metal + cost of the "last free spot" of that type on the attacker's own board.
+function conquerCost(p, target) {
+  const type = target.kind === 'unit' ? target.obj.type : target.obj.type;
+  const n = countOf(p, type);
+  const slot = Math.max(0, Math.min(BOARD[type].max - 1, n - 1));
+  const base = { ...BOARD[type].cost[n === 0 ? 0 : slot] };
+  if (hasSkill(p, 9)) {
+    const alt = { ...base };
+    if (p.res.w >= (alt.w || 0) + 2) alt.w = (alt.w || 0) + 2; else alt.f = (alt.f || 0) + 2;
+    return effectiveCost(p, alt, 'destroy');
+  }
+  base.m = (base.m || 0) + 1;
+  return effectiveCost(p, base, 'destroy');
+}
+function conflicts(p) {
+  const out = [];
+  presenceCells(p, true).forEach(k => enemiesAt(p, k).forEach(e => out.push({ cell: k, ...e })));
+  // dedupe buildings seen from 2 cells
+  const seen = new Set();
+  return out.filter(x => { const id = x.obj.id; if (seen.has(id)) return false; seen.add(id); return true; });
+}
+function attack(targetId) {
+  const p = cur();
+  const c = conflicts(p).find(x => x.obj.id === targetId);
+  if (!c) return 'No such conflict.';
+  const cost = conquerCost(p, c);
+  if (!doPay(p, cost, 'destroy')) return `Conflict costs ${costStr(cost)}.`;
+  const victim = P(c.obj.owner); const vBefore = buildingPP(victim);
+  if (c.kind === 'unit') G.units = G.units.filter(u => u.id !== c.obj.id);
+  else G.buildings = G.buildings.filter(b => b.id !== c.obj.id);
+  p.conquest++;
+  log(`⚔️ ${p.name} conquers ${victim.name}'s ${BOARD[c.obj.type].name} (paid ${costStr(cost)}) and takes a conquering token.${buildingPP(victim) < vBefore ? ` ${victim.name} loses ${vBefore - buildingPP(victim)} prestige.` : ''}`, 'warn');
+  return null;
+}
+
+// ---------- IV. Build ----------
+function buildOptions(p) {
+  const opts = []; const seen = new Set();
+  const pres = presenceCells(p, true);
+  const push = o => { if (!seen.has(o.id)) { seen.add(o.id); opts.push(o); } };
+  pres.forEach(k => {
+    const cell = G.cells[k]; const def = tdef(cell);
+    // centre spot
+    const sp = SPOT[def.spot];
+    if (sp && sp.type !== 'volcano' && !buildingAtCenter(k)) push({ id: 'c:' + k, type: sp.type, loc: { kind: 'center', cell: k }, cells: [k] });
+    // harbour spots
+    if (def.hb > 0 && harborsAt(k).length < def.hb) {
+      const used = harborsAt(k).map((b, j) => b.loc.spot !== undefined ? b.loc.spot : j);
+      const spot = [...Array(def.hb).keys()].find(j => !used.includes(j));
+      push({ id: 'h:' + k, type: 'harbor', loc: { kind: 'harbor', cell: k, spot }, cells: [k] });
+    }
+    for (let i = 0; i < 6; i++) {
+      const nk = nbKey(k, i); const nc = G.cells[nk]; if (!nc) continue;
+      const e = edgeOf(cell, i); const ek = edgeKey(k, nk);
+      if (e === 'F' && !buildingAtKey('edge', ek)) push({ id: 'e:' + ek, type: 'sawmill', loc: { kind: 'edge', key: ek }, cells: [k, nk] });
+      if (e === 'M' && !buildingAtKey('edge', ek)) push({ id: 'e:' + ek, type: 'quarry', loc: { kind: 'edge', key: ek }, cells: [k, nk] });
+      // bridge: between the two facing bridge spots across a shared ocean edge
+      if (e === 'O' && !linkAt(ek) && !shipsAtEdge(k, i)) push({ id: 'b:' + ek, type: 'bridge', key: ek, cells: [k, nk], edge: { k, i } });
+      // market corner
+      const vc = vertexCells(k, i);
+      if (vc.every(c => G.cells[c])) {
+        const okM = marketAt(cell, i) && marketAt(G.cells[vc[1]], (i + 2) % 6) && marketAt(G.cells[vc[2]], (i + 4) % 6);
+        const vk = vertexKey(k, i);
+        if (okM && !buildingAtKey('vertex', vk)) push({ id: 'v:' + vk, type: 'market', loc: { kind: 'vertex', key: vk }, cells: vc, v: { k, i } });
+      }
+    }
+  });
+  return opts;
+}
+// A ship in the water on either side of an ocean edge is in the way of a bridge across it.
+function shipsAtEdge(k, i) {
+  const nk = nbKey(k, i);
+  return G.units.some(u => u.type === 'ship' && ((u.cell === k && (cellRuns(G.cells[k])[shipRun(u)] || []).includes(i))
+    || (u.cell === nk && G.cells[nk] && (cellRuns(G.cells[nk])[shipRun(u)] || []).includes((i + 3) % 6))));
+}
+function buildCheck(p, o, useFree) {
+  const t = G.turn;
+  const lim = evFx(p, 'buildLimit'); if (lim && t.builds >= lim) return { err: 'Tremble Earth: only 1 building per turn this year.' };
+  if (o.type === 'bridge') return { err: null };
+  const n = countOf(p, o.type);
+  if (n >= BOARD[o.type].max) return { err: `All your ${BOARD[o.type].name}s are built.` };
+  const cost = useFree ? {} : effectiveCost(p, BOARD[o.type].cost[n], 'build');
+  if (!canPay(p, cost, 'build')) return { err: `Needs ${costStr(cost)}.`, cost };
+  return { err: null, cost };
+}
+function build(optId, opt2) {
+  const p = cur(); const t = G.turn;
+  const o = buildOptions(p).find(x => x.id === optId); if (!o) return 'That spot is not available.';
+  if (o.type === 'bridge') { // neutral; Shaman predictions do not apply to bridges
+    const mat = opt2 || 'wood';
+    const cost = effectiveCost(p, BRIDGE_COST[mat], 'link');
+    if (!doPay(p, cost, 'link')) return `Needs ${costStr(cost)}.`;
+    G.links.push({ id: G.nextId++, key: o.key, kind: o.type, mat: hasSkill(p, 15) ? 'wood' : mat, by: p.id });
+    p.pp += BRIDGE_PP;
+    log(`🌉 ${p.name} builds a neutral ${hasSkill(p, 15) ? 'wooden' : mat} bridge (+${BRIDGE_PP} prestige).`);
+    return null;
+  }
+  const useFree = opt2 === 'free' && p.freeBuild > 0;
+  const chk = buildCheck(p, o, useFree); if (chk.err) return chk.err;
+  doPay(p, chk.cost, 'build');
+  if (useFree) p.freeBuild--;
+  const before = buildingPP(p);
+  addBuilding(p, o.type, o.loc);
+  t.builds++;
+  const gainPP = buildingPP(p) - before;
+  log(`🏗️ ${p.name} builds a ${BOARD[o.type].name}${useFree ? ' (Royal Help – free)' : ''}${gainPP ? ` (+${gainPP} prestige)` : ''}.`);
+  return null;
+}
+function demolishOptions(p) {
+  const pres = presenceCells(p, true);
+  return buildingsOf(p).filter(b => !b.base && locCells(b.loc).some(c => pres.has(c)));
+}
+function demolish(bid) {
+  const p = cur();
+  const b = demolishOptions(p).find(x => x.id === bid); if (!b) return 'Cannot demolish that.';
+  const n = countOf(p, b.type);
+  const refund = BOARD[b.type].cost[n - 1];
+  G.buildings = G.buildings.filter(x => x.id !== bid);
+  gain(p, refund); capRes(p);
+  log(`🔨 ${p.name} dismantles a ${BOARD[b.type].name} and recovers ${costStr(refund)}.`);
+  return null;
+}
+
+// ---------- V. Feed ----------
+function feedNeed(p) {
+  const ne = countOf(p, 'explorer'), ns = countOf(p, 'ship');
+  // accumulative: the 1st explorer eats 1, the 2nd 2, the 3rd 3, the 4th 4 (4 explorers = 10 fish); ships alike in wood
+  const disc = evFx(p, 'feedDiscount') || 0; const surv = hasSkill(p, 24) ? 1 : 0;
+  let fish = 0, wood = 0;
+  for (let i = 0; i < ne; i++) fish += Math.max(0, BOARD.explorer.feed[i] - surv - disc);
+  for (let i = 0; i < ns; i++) wood += Math.max(0, BOARD.ship.feed[i] - disc);
+  return { f: fish, w: wood };
+}
+function doFeed() {
+  const p = cur(); const t = G.turn; const report = [];
+  const ppBefore = buildingPP(p);
+  let medics = false;
+  if (p.res.f < feedNeed(p).f && hasSkill(p, 16)) {
+    unitsOf(p, 'explorer').forEach(u => { u.cell = p.startCell; });
+    report.push(`🩺 Medics: hungry explorers return to the base camp (no fish paid).`);
+    medics = true;
+  }
+  const need = () => { const n = feedNeed(p); if (medics) n.f = 0; return n; };
+  // cannot pay in full: the explorer/ship on the last (most expensive) place goes back to the board, then recount
+  while (p.res.f < need().f && countOf(p, 'explorer') > 0) {
+    const ex = unitsOf(p, 'explorer'); const u = ex[ex.length - 1];
+    G.units = G.units.filter(x => x.id !== u.id);
+    report.push(`💀 An explorer starves and returns to its place on the player board.`);
+  }
+  while (p.res.w < need().w && countOf(p, 'ship') > 0) {
+    const sh = unitsOf(p, 'ship'); const u = sh[sh.length - 1];
+    G.units = G.units.filter(x => x.id !== u.id);
+    report.push(`🪵 A ship cannot be repaired and returns to its place on the player board.`);
+  }
+  const n = need();
+  p.res.f -= n.f; p.res.w -= n.w;
+  const ne = countOf(p, 'explorer'), ns = countOf(p, 'ship');
+  report.unshift(`Paid ${costStr(n)} to feed ${ne} explorer${ne === 1 ? '' : 's'}${ne > 1 ? ` (${Array.from({ length: ne }, (_, i) => i + 1).join('+')}🐟)` : ''} and repair ${ns} ship${ns === 1 ? '' : 's'}.`);
+  const lost = ppBefore - buildingPP(p);
+  if (lost > 0) report.push(`⭐ −${lost} prestige: a camp or harbour lost its explorer/ship.`);
+  t.feedReport = report;
+  report.forEach(r => log(`${p.name}: ${r}`, r.startsWith('💀') || r.startsWith('🪵 A') || r.startsWith('⭐') ? 'warn' : ''));
+}
+
+// ---------- decrees ----------
+function makePublic(idx) {
+  const p = cur(); const d = p.decrees[idx];
+  if (!d || d.pub) return 'Already public.';
+  if (p.decrees.filter(x => x.pub).length >= 3) return 'You have only 3 flags.';
+  d.pub = true;
+  const D = DECREES[d.id];
+  log(`🚩 ${p.name} proclaims Royal Decree ${D.id} publicly: "${D.goal}".`);
+  D.gain.split(' ').forEach(tok => {
+    if (tok === 'D') { const id = G.decks.decree.pop(); if (id) { p.decrees.push({ id, pub: false }); log(`${p.name} receives another secret decree.`); } return; }
+    const m = tok.match(/^(\d+)(MV|W|S|M|F)$/); if (!m) return;
+    const n = +m[1];
+    if (m[2] === 'MV') queueMV(p, n, `Public decree ${D.id}`);
+    else gain(p, { [m[2].toLowerCase()]: n });
+  });
+  capRes(p);
+  return null;
+}
+
+// ---------- metrics & scoring ----------
+function waterLakes() {
+  // ocean runs per tile (contiguous ocean edges), joined across shared ocean edges; closed bodies are lakes.
+  const parent = {}; const find = x => (parent[x] === x ? x : (parent[x] = find(parent[x]))); const uni = (a, b) => { parent[find(a)] = find(b); };
+  const runOf = {}; const open = {};
+  Object.keys(G.cells).forEach(k => {
+    const cell = G.cells[k]; const e = [0, 1, 2, 3, 4, 5].map(i => edgeOf(cell, i));
+    if (!e.includes('O')) return;
+    let start = e.findIndex((x, i) => x !== 'O' && e[(i + 1) % 6] === 'O');
+    if (e.every(x => x === 'O')) start = -1;
+    let run = 0;
+    for (let j = 1; j <= 6; j++) {
+      const i = ((start + j) % 6 + 6) % 6;
+      if (e[i] !== 'O') { run++; continue; }
+      const id = k + '#' + (start === -1 ? 0 : run);
+      runOf[k + ':' + i] = id; if (!parent[id]) parent[id] = id;
+    }
+  });
+  Object.keys(runOf).forEach(ke => {
+    const [k, iS] = ke.split(':'); const i = +iS; const nk = nbKey(k, i);
+    const other = runOf[nk + ':' + ((i + 3) % 6)];
+    if (other) uni(runOf[ke], other); else open[runOf[ke]] = true;
+  });
+  const comps = {};
+  Object.keys(parent).forEach(id => { const r = find(id); (comps[r] = comps[r] || { cells: new Set(), open: false }); comps[r].cells.add(id.split('#')[0]); if (open[id]) comps[r].open = true; });
+  return Object.values(comps).filter(c => !c.open);
+}
+
+// Building prestige is live: gained when placed, lost when the piece goes back to the board.
+// Camps pair with explorers and harbours with ships: a pair's points count only while both are on the map.
+const PAIRED = { camp: 'explorer', harbor: 'ship' };
+const plural = n => (n.endsWith('y') ? n.slice(0, -1) + 'ies' : n + 's');
+// split: points of the placed pieces, and the pentagon bonuses for complete rows
+function buildingParts(p) {
+  let slots = 0; const pents = [];
+  BUILDING_TYPES.forEach(type => {
+    const n = PAIRED[type] ? Math.min(countOf(p, type), countOf(p, PAIRED[type])) : countOf(p, type);
+    for (let i = 0; i < n; i++) slots += BOARD[type].pp[i] || 0;
+    if (n >= BOARD[type].max) pents.push([plural(BOARD[type].name) + (PAIRED[type] ? ' + ' + plural(BOARD[PAIRED[type]].name) : ''), BOARD[type].bonus]);
+  });
+  if (countOf(p, 'lighthouse') && countOf(p, 'temple') && countOf(p, 'monument')) pents.push(['Lighthouse + Temple + Monument', WONDERS_ALL_BONUS]);
+  return { slots, pents, pentTotal: pents.reduce((a, x) => a + x[1], 0) };
+}
+function buildingPP(p) {
+  let pp = 0;
+  BUILDING_TYPES.forEach(type => {
+    const n = PAIRED[type] ? Math.min(countOf(p, type), countOf(p, PAIRED[type])) : countOf(p, type);
+    for (let i = 0; i < n; i++) pp += BOARD[type].pp[i] || 0;
+    if (n >= BOARD[type].max) pp += BOARD[type].bonus;
+  });
+  if (countOf(p, 'lighthouse') && countOf(p, 'temple') && countOf(p, 'monument')) pp += WONDERS_ALL_BONUS;
+  return pp;
+}
+
+function metrics(p) {
+  const pres = presenceCells(p);
+  const cells = [...pres].map(k => G.cells[k]).filter(Boolean);
+  const marketCells = new Set(); buildingsOf(p, 'market').forEach(b => locCells(b.loc).forEach(c => marketCells.add(c)));
+  const campOnMarket = buildingsOf(p, 'camp').some(b => marketCells.has(b.loc.cell));
+  const sawOnMarket = buildingsOf(p, 'sawmill').some(b => locCells(b.loc).some(c => marketCells.has(c)));
+  const quaOnMarket = buildingsOf(p, 'quarry').some(b => locCells(b.loc).some(c => marketCells.has(c)));
+  const lakes = waterLakes().filter(l => [...l.cells].some(c => pres.has(c))).length;
+  const m = {
+    harbors: countOf(p, 'harbor'), camps: buildingsOf(p, 'camp').filter(b => !b.base).length,
+    sawmills: countOf(p, 'sawmill'), quarries: countOf(p, 'quarry'), markets: countOf(p, 'market'),
+    bridges: G.links.filter(l => l.key.split('|').some(c => pres.has(c))).length, // neutral: bridges touching your areas
+    explorers: countOf(p, 'explorer'), ships: countOf(p, 'ship'),
+    wonders: countOf(p, 'lighthouse') + countOf(p, 'temple') + countOf(p, 'monument'),
+    skills: p.skills.length, treasures: p.treasures.length, spyglasses: p.distant.length,
+    fishing: cells.filter(c => tdef(c).res.f > 0).length, foresting: cells.filter(c => tdef(c).res.w > 0).length,
+    islands: cells.filter(isIsland).length, volcano: pres.has(hkey(0, 0)) ? 1 : 0,
+    mountains: cells.filter(c => tdef(c).edges.filter(e => e === 'M').length >= 3).length,
+    lakes, apples: p.apples,
+    metal: p.res.m, stone: p.res.s, wood: p.res.w, fish: p.res.f,
+    campMarket: campOnMarket ? 1 : 0, sawMarket: sawOnMarket ? 1 : 0, quarryMarket: quaOnMarket ? 1 : 0,
+    buildingPP: buildingPP(p), units: countOf(p, 'explorer') + countOf(p, 'ship'),
+    buildingsLinks: buildingsOf(p).length + G.links.filter(l => l.key.split('|').some(c => pres.has(c))).length,
+    areas: pres.size,
+  };
+  m.publicDone = 0;
+  return m;
+}
+function decreeResult(p, d, m) {
+  const D = DECREES[d.id]; const val = m[D.metric];
+  const done = val >= D.thr;
+  let pts;
+  if (d.pub) pts = done ? D.pubWin : D.pubLose;
+  else {
+    pts = done ? D.secWin : D.secLose;
+    if (done && D.extraPP && D.extraStep) pts += Math.floor((val - D.thr) / D.extraStep) * D.extraPP;
+    if (done && D.id === 23 && m.volcano) pts += 5;
+    if (done && D.id === 34) pts += (m.sawMarket ? 2 : 0) + (m.quarryMarket ? 2 : 0);
+    if (done && (D.id === 35 || D.id === 36) && m.campMarket) pts += 3;
+  }
+  if (done && hasSkill(p, 26)) pts += 2;
+  return { done, pts };
+}
+function computeScore(p) {
+  const m = metrics(p);
+  // public decrees completed (needed for decree 29)
+  m.publicDone = p.decrees.filter(d => d.pub && d.id !== 29 && m[DECREES[d.id].metric] >= DECREES[d.id].thr).length;
+  const rows = [];
+  const bp = buildingParts(p);
+  rows.push(['Prestige track (events, challenges, relics, bridges)', p.pp]);
+  rows.push(['Buildings on the map', bp.slots]);
+  rows.push([`Pentagon bonuses${bp.pents.length ? ' – ' + bp.pents.map(x => `${x[0]} ${x[1]}`).join(', ') : ' (no complete row)'}`, bp.pentTotal]);
+  let dec = 0; p.decrees.forEach(d => { dec += decreeResult(p, d, m).pts; });
+  rows.push(['Royal Decrees', dec]);
+  let gems = 0, maps = 0;
+  p.treasures.forEach(tid => { const t = TREASURES[tid]; if (t.kind === 'gem') gems += t.value + (hasSkill(p, 21) ? 3 : 0); });
+  ['Lost Ruins', 'Secret Garden', 'Monolith'].forEach(set => { const c = p.treasures.filter(t => TREASURES[t].set === set).length; maps += MAP_SET_PP[c]; });
+  if (hasSkill(p, 12)) maps += 3 * p.treasures.filter(t => TREASURES[t].kind === 'map').length;
+  rows.push(['Gemstones', gems]);
+  rows.push(['Treasure maps', maps]);
+  rows.push([`Conquering tokens – end of game (${p.conquest} × ${CONQUEST_PP})`, p.conquest * CONQUEST_PP]);
+  rows.push([`Golden apples – end of game (${p.apples}: 1+2+3…)`, applePP(p.apples)]);
+  rows.push(['Distant discoveries', p.distant.reduce((a, d) => a + d.marker + (hasSkill(p, 32) ? 2 : 0), 0)]);
+  const total = rows.reduce((a, r) => a + r[1], 0);
+  return { rows, total };
+}
+function finishGame() {
+  G.gameOver = true;
+  const scores = G.players.map(p => ({ p, s: computeScore(p) })).sort((a, b) => b.s.total - a.s.total);
+  G.final = scores.map(x => ({ pid: x.p.id, total: x.s.total, rows: x.s.rows }));
+  log(`🏆 The expedition ends: ${G.endReason} ${scores[0].p.name} wins with ${scores[0].s.total} prestige!`, 'big');
+}
+
+// ---------- persistence ----------
+function saveGame() { try { localStorage.setItem('terraquest-save', JSON.stringify(G)); } catch (e) { /* ignore */ } }
+function loadGame() { try { const s = localStorage.getItem('terraquest-save'); if (s) { G = JSON.parse(s); return true; } } catch (e) { /* ignore */ } return false; }

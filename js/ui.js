@@ -1,0 +1,636 @@
+// TerraQuest – browser UI
+'use strict';
+
+const S = 54;                 // hex radius in px
+const SQ3 = Math.sqrt(3);
+const AP = S * SQ3 / 2;       // apothem
+const TERRAIN = { O: '#8dbde8', F: '#6dab4c', M: '#a9a59c' };
+const view = { x: 0, y: 0, k: 1 };
+let ui = { hover: null, hoverOpt: null, toast: null, showLog: true, viewPlayer: null, showBoard: true };
+
+const $ = sel => document.querySelector(sel);
+function cellPx(k) { const { q, r } = hparse(k); return { x: S * 1.5 * q, y: S * SQ3 * (r + q / 2) }; }
+function vPt(i, sz = S) { const a = (i - 1) * Math.PI / 3; return { x: sz * Math.cos(a), y: sz * Math.sin(a) }; }
+function ePt(i, d = AP) { const a = (-90 + 60 * i) * Math.PI / 180; return { x: d * Math.cos(a), y: d * Math.sin(a) }; }
+function hexPts(sz = S, cx = 0, cy = 0) { return [0, 1, 2, 3, 4, 5].map(i => { const p = vPt(i, sz); return `${(cx + p.x).toFixed(1)},${(cy + p.y).toFixed(1)}`; }).join(' '); }
+function pcol(pid) { return PLAYER_COLORS[G.players[pid].color].hex; }
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+function emo(x, y, ch, size = 12, extra = '') { return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${size}" text-anchor="middle" dominant-baseline="central" ${extra}>${ch}</text>`; }
+
+
+// ---------- prestige track (120 spaces around the world, 0 at the top corner, clockwise) ----------
+const TRACK_N = 120, TRACK_SIDE = 20, TRACK_D = 505;      // TRACK_D = distance of the track line from the centre at a side's middle
+const TRACK_RC = TRACK_D / Math.cos(Math.PI / 6);         // ... and at a corner
+function trackPt(n, off = 0) {
+  n = ((n % TRACK_N) + TRACK_N) % TRACK_N;
+  const s = Math.floor(n / TRACK_SIDE), t = (n % TRACK_SIDE) / TRACK_SIDE;
+  const a0 = (-90 + 60 * s) * Math.PI / 180, a1 = (-90 + 60 * (s + 1)) * Math.PI / 180;
+  const R = TRACK_RC + off;
+  return { x: R * Math.cos(a0) * (1 - t) + R * Math.cos(a1) * t, y: R * Math.sin(a0) * (1 - t) + R * Math.sin(a1) * t };
+}
+function liveScore(p) { if (G.gameOver && G.final) { const f = G.final.find(x => x.pid === p.id); if (f) return f.total; } return p.pp + buildingPP(p); }
+function turnStamp() { return `${G.year}.${G.season}.${G.turnIdx}`; }
+// notice every change of a player's prestige and remember it as a move on the track
+function trackUpdate() {
+  if (!G.track) G.track = {}; if (!G.ppMoves) G.ppMoves = [];
+  G.players.forEach(p => {
+    const sc = liveScore(p); const old = G.track[p.id];
+    if (old === undefined) { G.track[p.id] = sc; return; }
+    if (sc === old) return;
+    const why = (G.log[0] ? G.log[0].msg : '').replace(/<[^>]+>/g, '');
+    G.ppMoves.push({ pid: p.id, from: old, to: sc, why: G.gameOver ? 'Final scoring' : why, stamp: turnStamp(), t: `Y${G.year} ${SEASONS[G.season]}` });
+    if (G.ppMoves.length > 200) G.ppMoves.shift();
+    G.track[p.id] = sc;
+  });
+}
+function trackSVG() {
+  let s = '';
+  const band = off => [0, 1, 2, 3, 4, 5].map(i => { const a = (-90 + 60 * i) * Math.PI / 180; const R = TRACK_RC + off / Math.cos(Math.PI / 6); return `${f1(R * Math.cos(a))},${f1(R * Math.sin(a))}`; }).join(' ');
+  // a gilded frame of deep sea around the known world
+  s += `<polygon points="${band(34)}" fill="#082b3a" transform="translate(4,8)" opacity="0.45"/>`;
+  s += `<polygon points="${band(30)}" fill="url(#tqFrame)" stroke="#e8c46a" stroke-width="3"/><polygon points="${band(-25)}" fill="url(#tqInner)" stroke="#e8c46a" stroke-width="2"/>`;
+  for (let n = 0; n < TRACK_N; n++) {
+    const p = trackPt(n); const big = n % 5 === 0, corner = n % TRACK_SIDE === 0;
+    s += `<polygon points="${hexPts(corner ? 19 : big ? 15.5 : 12.5, p.x, p.y)}" fill="${corner ? '#f2c94c' : big ? '#f6e7bf' : '#e9d6a6'}" stroke="${corner ? '#8a5a0a' : '#b8964a'}" stroke-width="${corner ? 1.6 : 1}"/>`;
+    if (big) s += `<text x="${f1(p.x)}" y="${f1(p.y + 0.5)}" font-size="${corner ? 15 : 11.5}" font-weight="800" font-family="Cinzel, Georgia, serif" fill="${corner ? '#4a2c02' : '#0b3344'}" text-anchor="middle" dominant-baseline="central">${n}</text>`;
+  }
+  // movement trails: this turn's moves bright, each player's earlier last move faint
+  const now = turnStamp(); const moves = G.ppMoves || [];
+  const lastOf = {}; moves.forEach(m => { lastOf[m.pid] = m; });
+  const shown = moves.filter(m => m.stamp === now).concat(Object.values(lastOf).filter(m => m.stamp !== now));
+  shown.forEach(m => {
+    const a = Math.max(0, m.from), b = Math.max(0, m.to); if (a === b) return;
+    const lo = Math.min(a, b), hi = Math.min(Math.max(a, b), lo + TRACK_N);
+    const pts = []; for (let n = lo; n <= hi; n++) { const q = trackPt(n, -30); pts.push(`${f1(q.x)},${f1(q.y)}`); }
+    const fresh = m.stamp === now; const col = pcol(m.pid);
+    s += `<polyline points="${pts.join(' ')}" fill="none" stroke="${col}" stroke-width="${fresh ? 6 : 4}" stroke-linecap="round" stroke-linejoin="round" opacity="${fresh ? 0.85 : 0.3}"${b < a ? ' stroke-dasharray="6 5"' : ''}><title>${esc(G.players[m.pid].name)}: ${m.from} → ${m.to} (${esc(m.why)})</title></polyline>`;
+    if (fresh) { const q = trackPt(b, -52); const d = m.to - m.from; s += `<g transform="translate(${f1(q.x)},${f1(q.y)})"><rect x="-17" y="-10" width="34" height="20" rx="10" fill="${col}" stroke="#fff" stroke-width="1.5"/><text font-size="12" font-weight="700" fill="#fff" text-anchor="middle" dominant-baseline="central">${d > 0 ? '+' : ''}${d}</text></g>`; }
+  });
+  // player markers (stacked outward when they share a space)
+  const at = {};
+  G.order.forEach(pid => {
+    const p = G.players[pid]; const sc = liveScore(p); const v = Math.max(0, sc); const n = v % TRACK_N; const lap = Math.floor(v / TRACK_N);
+    const k = at[n] = (at[n] || 0) + 1; const q = trackPt(n, 2 + (k - 1) * 13);
+    const hist = (G.ppMoves || []).filter(m => m.pid === pid).slice(-6).reverse().map(m => `${m.t}: ${m.from} → ${m.to} – ${m.why}`).join('\n');
+    s += `<g transform="translate(${f1(q.x)},${f1(q.y)})" class="trackmk"><title>${esc(p.name)}: ${sc} prestige${hist ? '\n' + esc(hist) : ''}</title><circle r="10.5" fill="${pcol(pid)}" stroke="#fff" stroke-width="2.5"/>`
+      + (lap ? `<text font-size="8.5" font-weight="700" fill="#fff" text-anchor="middle" dominant-baseline="central">+${lap * TRACK_N}</text>` : '') + `</g>`;
+  });
+  return s;
+}
+
+// ---------- drawn icons in place of emoji ----------
+// Every emoji below that appears in the page's text (outside SVG pictures) is swapped for a drawn icon.
+const ICON_OF = { '🐟': 'f', '🪵': 'w', '🪨': 's', '🔩': 'm', '⭐': 'star', '🍏': 'apple', '⚔': 'swords', '🃏': 'cards', '🎒': 'bag', '📜': 'scroll',
+  '🎁': 'chest', '👣': 'step', '☸': 'wheel', '🌱': 'sprout', '☀': 'sun', '🍂': 'leaf', '❄': 'snow' };
+const ICON_RE = new RegExp('(' + Object.keys(ICON_OF).join('|') + ')\uFE0F?', 'g');
+function iconSVG(id, cls = '') { return `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${id}"/></svg>`; }
+function iconizeNode(root) {
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => (ICON_RE.lastIndex = 0, ICON_RE.test(n.nodeValue) && !n.parentElement.closest('svg, script, style, option, textarea, title')) ? 1 : 2 });
+  const list = []; while (w.nextNode()) list.push(w.currentNode);
+  for (const n of list) {
+    const span = document.createElement('span'); span.className = 'icx';
+    span.innerHTML = esc(n.nodeValue).replace(ICON_RE, (m, e) => iconSVG(ICON_OF[e], 'r-' + ICON_OF[e]));
+    n.replaceWith(...span.childNodes);
+  }
+}
+new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) { if (n.nodeType === 1) iconizeNode(n); else if (n.nodeType === 3 && n.parentElement) iconizeNode(n.parentElement); } })
+  .observe(document.documentElement, { childList: true, subtree: true });
+document.addEventListener('DOMContentLoaded', () => { ensureArtDefs(); iconizeNode(document.body); });
+
+// ---------- map art: units, sea and decorations ----------
+function unitSprite(type, col, sel) {
+  const ring = sel ? `<ellipse cy="9" rx="15" ry="6" fill="none" stroke="#ffe24a" stroke-width="3"/>` : '';
+  if (type === 'explorer') {
+    return `<ellipse cx="2" cy="10" rx="11" ry="4" fill="#06232f" opacity="0.35"/>${ring}
+      <g transform="translate(0,-2) scale(1.15)"><circle cy="-5.2" r="3.6" fill="${col}" stroke="#1a1a1a" stroke-width="1"/>
+      <path d="M-7.5,9 L-5,0 L-8,-0.5 L-3.5,-2.8 L3.5,-2.8 L8,-0.5 L5,0 L7.5,9 L2,9 L0,4 L-2,9 Z" fill="${col}" stroke="#1a1a1a" stroke-width="1"/>
+      <path d="M-4.5,-1.5 L-3,6" stroke="#fff" stroke-opacity="0.45" stroke-width="1.4" fill="none"/><circle cx="-1.3" cy="-6.4" r="1.1" fill="#fff" opacity="0.5"/></g>`;
+  }
+  return `<ellipse cx="2" cy="9" rx="15" ry="3.5" fill="#06232f" opacity="0.35"/>${ring}
+    <path d="M-14,1 L14,1 L10,8 L-10,8 Z" fill="${col}" stroke="#1a1a1a" stroke-width="1"/><path d="M-12,3 L12,3" stroke="#fff" stroke-opacity="0.4" stroke-width="1.2"/>
+    <path d="M0,1 L0,-17" stroke="#4a2c0c" stroke-width="1.6"/><path d="M1,-16 Q10,-9 1,-2 Z" fill="#fbf3df" stroke="#8a7a5a" stroke-width="0.8"/><path d="M-1,-14 Q-8,-8 -1,-3 Z" fill="#efe2c2" stroke="#8a7a5a" stroke-width="0.8"/>
+    <path d="M0,-17 L6,-15 L0,-13 Z" fill="${col}"/>`;
+}
+function seaDecor() {
+  // static waves on a wide sea, a compass rose and a far ship outside the frame
+  let s = `<rect x="-1600" y="-1400" width="3200" height="2800" fill="url(#tqWaves)"/>`;
+  s += `<g opacity="0.85">${compassRose(-470, 505, 62, '#e8c46a', '#0b3344')}</g>`;
+  s += `<g transform="translate(470,-520) scale(2.2)" opacity="0.8">${unitSprite('ship', '#a33b2a', false)}</g>`;
+  s += `<g transform="translate(455,500)" opacity="0.55" fill="none" stroke="#cfe9f1" stroke-width="3" stroke-linecap="round"><path d="M-40,0 q20,-14 40,0 t40,0"/><path d="M-20,18 q20,-14 40,0 t40,0"/></g>`;
+  return s;
+}
+
+// ---------- map ----------
+function renderMap() {
+  const svg = $('#map');
+  const W = svg.clientWidth || 800, H = svg.clientHeight || 600;
+  const p = cur(); const t = G.turn;
+  let s = `<g id="world" transform="translate(${W / 2 + view.x},${H / 2 + view.y}) scale(${view.k})">`;
+  // highlights
+  let valid = new Set(), valid2 = new Set(), reach = new Set(), homes = new Set(), optCells = new Set();
+  if (!G.gameOver && G.phase === 'explore' && t.draw) {
+    placements(p, t.draw).forEach(pl => { if (pl.rot === t.rot) valid.add(pl.k); else valid2.add(pl.k); });
+  }
+  if (!G.gameOver && G.phase === 'conquer') {
+    if (t.sel) { const u = G.units.find(x => x.id === t.sel); if (u) reach = reachable(u); }
+    if (t.deploy) homes = new Set(deployHomes(p, t.deploy));
+  }
+  if (ui.hoverOpt) ui.hoverOpt.cells.forEach(c => optCells.add(c));
+  s += seaDecor();
+  s += trackSVG();
+  // shadows of the explored lands (one light from the top left)
+  let sh = ''; for (const k of Object.keys(G.cells)) { const { x, y } = cellPx(k); sh += `<polygon points="${hexPts(S, x + 4, y + 7)}"/>`; }
+  s += `<g fill="#06232f" opacity="0.32">${sh}</g>`;
+  for (const k of allMapKeys()) {
+    const { x, y } = cellPx(k); const cell = G.cells[k];
+    s += `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)})" data-cell="${k}" class="cell">`;
+    if (cell) {
+      s += tileArt(cell.def, cell.rot, { tr: cell.tokens });
+      s += `<polygon points="${hexPts()}" fill="none" stroke="#2c4a6b" stroke-width="1" opacity="0.6"/>`;
+    } else {
+      s += `<polygon points="${hexPts(S - 2)}" fill="url(#tqFog)" fill-opacity="0.78" stroke="#e9dcb4" stroke-width="1.2" stroke-opacity="0.5"/>`;
+    }
+    if (valid.has(k)) s += `<polygon points="${hexPts(S - 3)}" class="hl-valid"/>`;
+    else if (valid2.has(k)) s += `<polygon points="${hexPts(S - 3)}" class="hl-valid2"/>`;
+    if (reach.has(k)) s += `<polygon points="${hexPts(S - 3)}" class="hl-reach"/>`;
+    if (homes.has(k)) s += `<polygon points="${hexPts(S - 3)}" class="hl-home"/>`;
+    if (optCells.has(k)) s += `<polygon points="${hexPts(S - 3)}" class="hl-opt"/>`;
+    s += `</g>`;
+  }
+  // links
+  G.links.forEach(l => { s += bridgeSVG(l.key, l.mat); });
+  if (ui.hoverOpt && ui.hoverOpt.type === 'bridge') s += bridgeSVG(ui.hoverOpt.key, 'wood', true);
+  // buildings: the same shapes as on the player board, in the owner's colour
+  const piece = (type, x, y, col, sc, title) => `<g transform="translate(${f1(x)},${f1(y)}) scale(${sc})" class="bpiece"><title>${title}</title><circle r="11.5" fill="rgba(255,255,255,0.85)"/>${pieceShape(type, col)}</g>`;
+  G.buildings.forEach(b => {
+    const col = pcol(b.owner); const B = BOARD[b.type]; const who = esc(G.players[b.owner].name);
+    if (b.loc.kind === 'center') {
+      const { x, y } = cellPx(b.loc.cell);
+      s += piece(b.type, x, y, col, 1.35, `${who}: ${b.base ? 'base camp' : B.name}`);
+    } else if (b.loc.kind === 'harbor') {
+      const { x, y } = cellPx(b.loc.cell); const cell = G.cells[b.loc.cell];
+      const j = b.loc.spot !== undefined ? b.loc.spot : harborsAt(b.loc.cell).indexOf(b);
+      const d = harborDock(cell.def, cell.rot, j);
+      s += piece('harbor', x + d.x, y + d.y, col, 0.95, `${who}: Harbour`);
+    } else if (b.loc.kind === 'edge') {
+      const [a, c] = b.loc.key.split('|'); const A = cellPx(a), C = cellPx(c);
+      s += piece(b.type, (A.x + C.x) / 2, (A.y + C.y) / 2, col, 1.05, `${who}: ${B.name}`);
+    } else if (b.loc.kind === 'vertex') {
+      const cs = b.loc.key.split('|').map(cellPx);
+      s += piece('market', (cs[0].x + cs[1].x + cs[2].x) / 3, (cs[0].y + cs[1].y + cs[2].y) / 3, col, 1.05, `${who}: Market`);
+    }
+  });
+  // units: explorers above the centre, ships in the water (bay) they sail in
+  const byCell = {};
+  G.units.forEach(u => { (byCell[u.cell] = byCell[u.cell] || []).push(u); });
+  Object.entries(byCell).forEach(([k, us]) => {
+    const { x, y } = cellPx(k); const cell = G.cells[k];
+    const ex = us.filter(u => u.type === 'explorer'); const shipSlots = {};
+    us.forEach(u => {
+      const sel = t && t.sel === u.id; const moved = t && t.moved.includes(u.id) && u.owner === p.id;
+      let px, py;
+      if (u.type === 'explorer') { px = x + (ex.indexOf(u) - (ex.length - 1) / 2) * 17; py = y - S * 0.48; }
+      else {
+        const run = shipRun(u); const slot = shipSlots[run] = (shipSlots[run] || 0) + 1;
+        const w = waterPoint(cell.def, cell.rot, cellRuns(cell)[run] || [0], slot - 1); px = x + w.x; py = y + w.y;
+      }
+      s += `<g data-unit="${u.id}" class="unit${sel ? ' sel' : ''}${moved ? ' moved' : ''}" transform="translate(${px.toFixed(1)},${py.toFixed(1)})">`;
+      s += unitSprite(u.type, pcol(u.owner), sel);
+      s += `</g>`;
+    });
+  });
+  // ghost preview
+  if (!G.gameOver && G.phase === 'explore' && t.draw && ui.hover && !G.cells[ui.hover] && inMap(ui.hover)) {
+    const { x, y } = cellPx(ui.hover); const ok = valid.has(ui.hover);
+    s += `<g transform="translate(${x},${y})" opacity="${ok ? 0.92 : 0.45}" pointer-events="none">${tileArt(t.draw, t.rot, { tr: TILES[t.draw].tr })}<polygon points="${hexPts()}" fill="none" stroke="${ok ? '#19c419' : '#e33'}" stroke-width="3"/></g>`;
+  }
+  s += `</g>`;
+  svg.innerHTML = s;
+}
+
+// ---------- header / players ----------
+function renderHeader() {
+  $('#yearbox').innerHTML = `Year <b>${G.year}</b>` + SEASONS.map((n, i) => `<span class="season${i === G.season ? ' on' : ''}" title="${n}">${SEASON_ICON[i]} ${i === G.season ? n : ''}</span>`).join('');
+  const e = ev();
+  $('#eventbox').innerHTML = e ? `<button class="chip ev-${e.kind.replace(/[+-]/g, '')}" onclick="showEvent()">📜 ${esc(e.name)}</button>` : '';
+  $('#bagbox').innerHTML = `🎒 ${G.bag.length} tiles`;
+  const me = cur();
+  $('#players').innerHTML = G.order.map((pid, i) => {
+    const p = G.players[pid]; const isCur = pid === me.id && !G.gameOver;
+    return `<div class="pchip${isCur ? ' cur' : ''}" style="--pc:${pcol(pid)}" onclick="showPlayer(${pid})" title="Click for details">
+      <div class="pname">${i === 0 ? '🌙' : ''}☀️${i + 1} ${esc(p.name)}</div>
+      <div class="pstats">⭐${p.pp + buildingPP(p)} 🍏${p.apples} ⚔️${p.conquest} 🃏${p.decrees.length}</div></div>`;
+  }).join('');
+}
+
+// ---------- side panel ----------
+function resBar(p) {
+  const cap = capacity(p);
+  return `<div class="resbar">${RES.map(r => `<div class="res" title="${RES_NAME[r]} (max ${cap})"><span class="ri">${RES_ICON[r]}</span><b>${p.res[r]}</b><small>/${cap}</small></div>`).join('')}</div>`;
+}
+function btn(label, onclick, opts = {}) {
+  return `<button class="${opts.cls || ''}" onclick="${onclick}" ${opts.disabled ? 'disabled' : ''} ${opts.title ? `title="${esc(opts.title)}"` : ''} ${opts.attrs || ''}>${label}</button>`;
+}
+
+function renderSide() {
+  const p = cur(); const t = G.turn;
+  let s = '';
+  if (G.gameOver) { $('#side').innerHTML = finalHTML() + logHTML(); return; }
+  s += `<div class="turnhead" style="--pc:${pcol(p.id)}"><div><span class="dot"></span><b>${esc(p.name)}</b>'s expedition</div><small>${SEASON_ICON[G.season]} ${SEASONS[G.season]}, year ${G.year}</small></div>`;
+  s += `<div class="phases">${PHASES.map(ph => `<div class="ph${ph === G.phase ? ' on' : ''}${PHASES.indexOf(ph) < PHASES.indexOf(G.phase) ? ' done' : ''}">${PHASE_LABEL[ph]}</div>`).join('')}</div>`;
+  s += resBar(p);
+  s += `<div class="phasebox">${phaseHTML(p, t)}</div>`;
+  s += `<button class="boardbtn" onclick="ui.showBoard=!ui.showBoard;render()">📋 ${ui.showBoard ? 'Hide' : 'Show'} player board (under the map)</button>`;
+  s += cardsHTML(p);
+  s += logHTML();
+  $('#side').innerHTML = s;
+}
+
+function phaseHTML(p, t) {
+  let s = '';
+  if (G.phase === 'collect') {
+    if (!t.collected) {
+      const pr = collectPreview(p);
+      s += `<p class="hint">Collect resources from the territories you control.</p><ul class="mini">${pr.lines.map(l => `<li>${l}</li>`).join('') || '<li>Nothing to collect.</li>'}${pr.apples ? `<li>🍏 Volcano Island: +${pr.apples} golden apple to your basket</li>` : ''}</ul>`;
+      s += `<div class="total">Total: <b>${costStr(pr.tot)}</b></div>`;
+      s += btn('🧺 Collect', 'act(doCollect)', { cls: 'primary' });
+    } else {
+      const r = t.collectReport;
+      s += `<p>Collected <b>${costStr(r.tot)}</b>${r.apples ? ` and 🍏×${r.apples}` : ''}.${resSum(r.lost) ? ` <span class="warn">Storage full – lost ${costStr(r.lost)}.</span>` : ''}</p>`;
+      if (t.tradesLeft > 0) {
+        s += `<div class="trade"><b>🏪 Market exchange</b> (${t.tradesLeft} left)<br>Give <select id="tgive">${RES.map(r => `<option value="${r}">${MARKET_RATE[r]}${RES_ICON[r]} ${RES_NAME[r]}</option>`).join('')}</select>
+          for <select id="trecv">${RES.map(r => `<option value="${r}" ${r === 'm' ? 'selected' : ''}>${MARKET_RATE[r] + (hasSkill(p, 8) ? 1 : 0)}${RES_ICON[r]} ${RES_NAME[r]}</option>`).join('')}</select>
+          ${btn('Trade', "act(()=>marketTrade($('#tgive').value,$('#trecv').value))")}</div>`;
+      }
+      s += btn('Next: II. Explore ▶', 'act(nextPhase)', { cls: 'primary' });
+    }
+  } else if (G.phase === 'explore') {
+    if (t.draw) {
+      const pl = placements(p, t.draw);
+      const tileSvg = `<svg viewBox="-60 -56 120 112" width="132" height="122">${tileArt(t.draw, t.rot, { tr: TILES[t.draw].tr })}<polygon points="${hexPts()}" fill="none" stroke="#333"/></svg>`;
+      if (t.noFit) {
+        const marker = p.markers.length ? p.markers[0] : -10;
+        s += `<div class="drawn">${tileSvg}<div><p class="warn"><b>This land does not fit</b> next to any of your Explorers or Ships${unitsOf(p).length ? ' in any rotation' : ' (you have none on the map)'}.</p>
+          <p class="hint">It goes to your player board as a Distant Discovery, covered by the <b>${marker}</b> spyglass marker (−${-marker} prestige at the end unless you explore it later).</p>
+          ${btn(`🔭 Keep as Distant Discovery (${marker})`, 'act(storeDistant)', { cls: 'primary' })}</div></div>`;
+      } else {
+        s += `<div class="drawn">${tileSvg}
+        <div>${btn('⟲', 'act(()=>rotateDraw(-1))', { title: 'Rotate left (Q)' })} ${btn('⟳', 'act(()=>rotateDraw(1))', { title: 'Rotate right (E / R)' })}
+        <p class="hint">${pl.some(x => x.rot === t.rot) ? 'Click a <span class="g">green</span> hex on the map to place the land.' : 'No fit in this rotation – rotate (dashed hexes fit other rotations).'}</p></div></div>`;
+      }
+    } else if (!t.explored) {
+      const noUnits = !unitsOf(p).length;
+      s += `<p class="hint">Draw a random land from the bag and place it next to one of your Explorers or Ships – touching edges must match (🌊 ocean / 🌲 forest / ⛰️ mountain), and edges facing the sea around the map must be ocean. If it can't be placed it becomes a Distant Discovery.</p>`;
+      s += btn(`🎒 Draw a land (${G.bag.length} left)`, 'act(drawTile)', { cls: 'primary', disabled: !G.bag.length });
+      if (noUnits) s += `<p class="warn">You have no Explorers or Ships on the map, so the land you draw becomes a Distant Discovery. Invoke an explorer in the Conquer phase.</p>`;
+      if (p.distant.length) {
+        s += `<div class="sub"><b>🔭 Distant exploration</b> – pay the spyglass cost to place one of your stored lands:</div><div class="distlist">`;
+        p.distant.forEach((d, i) => {
+          const cost = effectiveCost(p, MARKER_COST[String(d.marker)], 'distant'); const can = placements(p, d.def).length > 0;
+          s += `<div class="dist"><svg viewBox="-60 -56 120 112" width="58" height="54">${tileArt(d.def, 0, { tr: TILES[d.def].tr })}</svg><div>${d.marker} ⭐<br>${btn(costStr(cost), `act(()=>startDistant(${i}))`, { disabled: !can || !canPay(p, cost, 'distant'), title: can ? 'Explore this land' : 'Cannot be placed yet' })}</div></div>`;
+        });
+        s += `</div>`;
+      }
+      if (!G.bag.length) s += btn('Bag is empty – continue ▶', 'act(()=>{G.turn.explored=true;return nextPhase();})');
+    } else {
+      const le = t.lastExplore;
+      if (le) s += `<div class="drawn"><svg viewBox="-60 -56 120 112" width="96" height="88">${tileArt(le.def, le.result === 'placed' ? le.rot : 0, { tr: TILES[le.def].tr })}<polygon points="${hexPts()}" fill="none" stroke="#333"/></svg><p>${le.result === 'placed' ? '✅ Land explored and placed on the map.' : `🔭 Land kept as a Distant Discovery (${le.marker}).`}</p></div>`;
+      else s += `<p>Exploration done.</p>`;
+      s += btn('Next: III. Conquer ▶', 'act(nextPhase)', { cls: 'primary' });
+    }
+  } else if (G.phase === 'conquer') {
+    s += `<p class="hint">Click one of your units on the map (or below), then a <span class="y">yellow</span> hex to move. Explorers walk over forests/mountains and bridges (roads = forest edges and bridges); ships sail only through connected water – out of their bay through an ocean edge. Treasures are picked up on arrival.</p>`;
+    const us = unitsOf(p);
+    s += `<div class="units">${us.map(u => {
+      const moved = t.moved.includes(u.id); const b = moveBudget(p, u);
+      return `<button class="unitbtn${t.sel === u.id ? ' on' : ''}" ${moved ? 'disabled' : ''} onclick="selectUnit(${u.id})" onmouseenter="hoverCells(['${u.cell}'])" onmouseleave="hoverCells(null)">${u.type === 'ship' ? '⛵' : '🚶'} ${moved ? 'done' : `move ${b.base}${b.road ? `+${b.road}🛤️` : ''}`}</button>`;
+    }).join('') || '<i>No units on the map.</i>'}</div>`;
+    ['explorer', 'ship'].forEach(type => {
+      const err = canDeploy(p, type); const cost = countOf(p, type) < BOARD[type].max ? deployCost(p, type) : null;
+      s += btn(`${BOARD[type].icon} Invoke ${BOARD[type].name}${cost ? ' (' + costStr(cost) + ')' : ''}`, `startDeploy('${type}')`, { disabled: !!err, title: err || 'Place it on one of your ' + (type === 'explorer' ? 'camps' : 'harbours'), cls: t.deploy === type ? 'on' : '' });
+    });
+    if (t.deploy) s += `<p class="hint">Click a <span class="b">blue</span> highlighted ${t.deploy === 'explorer' ? 'camp' : 'harbour'} to place the ${t.deploy}.</p>`;
+    const cf = conflicts(p);
+    if (cf.length) {
+      s += `<div class="sub"><b>⚔️ Conflicts</b> – remove an enemy piece where you stand (1🔩 + your last spot cost):</div>`;
+      cf.forEach(c => {
+        const cost = conquerCost(p, c); const owner = G.players[c.obj.owner];
+        s += `<div class="row" onmouseenter="hoverCells(['${c.cell}'])" onmouseleave="hoverCells(null)"><span style="color:${pcol(owner.id)}">■</span> ${esc(owner.name)}'s ${BOARD[c.obj.type].name} ${btn('Conquer ' + costStr(cost), `act(()=>attack(${c.obj.id}))`, { disabled: !canPay(p, cost, 'destroy') })}</div>`;
+      });
+    }
+    s += btn('Next: IV. Build ▶', 'act(nextPhase)', { cls: 'primary' });
+  } else if (G.phase === 'build') {
+    const opts = buildOptions(p);
+    s += `<p class="hint">Build on lands where your Explorers or Ships stand. Hover an option to see it on the map.</p>`;
+    if (p.freeBuild > 0) s += `<label class="free"><input type="checkbox" id="usefree" ${ui.useFree ? 'checked' : ''} onchange="ui.useFree=this.checked;render()"> 👑 Royal Help: next building is free (${p.freeBuild})</label>`;
+    const groups = {};
+    opts.forEach(o => { (groups[o.type] = groups[o.type] || []).push(o); });
+    const order = ['camp', 'harbor', 'sawmill', 'quarry', 'forge', 'market', 'lighthouse', 'temple', 'monument', 'bridge'];
+    let any = false;
+    order.forEach(type => {
+      const list = groups[type]; if (!list) return; any = true;
+      if (type === 'bridge') {
+        list.forEach((o, i) => {
+          const mats = hasSkill(p, 15) ? ['wood'] : ['wood', 'stone', 'metal'];
+          s += `<div class="row bopt" onmouseenter="hoverOpt('${o.id}')" onmouseleave="hoverOpt(null)">🌉 Bridge #${i + 1} <small>+${BRIDGE_PP}⭐</small> ${mats.map(m => { const c = effectiveCost(p, BRIDGE_COST[m], 'link'); return btn(costStr(c), `act(()=>build('${o.id}','${m}'))`, { disabled: !canPay(p, c, 'link') }); }).join('')}</div>`;
+        });
+      } else {
+        list.forEach((o, i) => {
+          const chk = buildCheck(p, o, ui.useFree && p.freeBuild > 0);
+          const n = countOf(p, type); const gainPP = (BOARD[type].pp || [])[n] || 0; const pair = PAIRED[type];
+          const ppTxt = gainPP ? ` <small title="${pair ? `counts while a ${BOARD[pair].name} is on the map too` : 'immediate prestige'}">+${gainPP}⭐${pair && countOf(p, pair) <= n ? ' with ' + BOARD[pair].icon : ''}</small>` : '';
+          s += `<div class="row bopt" onmouseenter="hoverOpt('${o.id}')" onmouseleave="hoverOpt(null)">${BOARD[type].icon} ${BOARD[type].name}${list.length > 1 ? ' #' + (i + 1) : ''}${ppTxt} ${btn(chk.cost ? 'Build ' + costStr(chk.cost) : 'Build', `act(()=>build('${o.id}', ui.useFree?'free':null))`, { disabled: !!chk.err, title: chk.err || '' })}</div>`;
+        });
+      }
+    });
+    if (!any) s += `<p><i>No building spots next to your units.</i></p>`;
+    const dem = demolishOptions(p);
+    if (dem.length) s += `<details><summary>🔨 Dismantle own buildings (refund)</summary>${dem.map(b => `<div class="row" onmouseenter="hoverCells(${JSON.stringify(locCells(b.loc)).replace(/"/g, "'")})" onmouseleave="hoverCells(null)">${BOARD[b.type].icon} ${BOARD[b.type].name} ${btn('Dismantle', `act(()=>demolish(${b.id}))`)}</div>`).join('')}</details>`;
+    s += btn('Next: V. Feed ▶', 'act(nextPhase)', { cls: 'primary' });
+  } else if (G.phase === 'feed') {
+    s += `<ul class="mini">${(t.feedReport || []).map(l => `<li>${l}</li>`).join('')}</ul>`;
+    s += btn('✅ End turn', 'act(nextPhase)', { cls: 'primary' });
+  }
+  return s;
+}
+
+function cardsHTML(p) {
+  let s = `<details class="cards" open><summary>🃏 Cards</summary>`;
+  const m = metrics(p);
+  s += `<div class="sub"><b>📜 Royal Decrees</b> (🚩 ${3 - p.decrees.filter(d => d.pub).length} flags left)</div>`;
+  p.decrees.forEach((d, i) => {
+    const D = DECREES[d.id]; const val = m[D.metric]; const ok = val >= D.thr;
+    s += `<div class="decree${d.pub ? ' pub' : ''}">${cardThumb('decree', D.id)}<div><b>${d.pub ? '🚩 Public' : '🔒 Secret'} #${D.id}:</b> ${esc(D.goal)} <span class="${ok ? 'ok' : 'no'}">(${val}/${D.thr})</span></div>
+      <small>${d.pub ? `Complete: +${D.pubWin} / else ${D.pubLose}` : `Secret: +${D.secWin}${D.extraPP ? ` (+${D.extraPP} per extra ${D.extraStep})` : ''}${DECREE_EXTRA_TEXT[D.id] ? ' (' + DECREE_EXTRA_TEXT[D.id] + ')' : ''} / else ${D.secLose} · Public reward: ${D.gain.replace(/D/, '+ secret decree')}, then +${D.pubWin}/${D.pubLose}`}</small>
+      ${!d.pub && p.decrees.filter(x => x.pub).length < 3 ? btn('🚩 Make public', `act(()=>makePublic(${i}))`, { cls: 'small' }) : ''}</div>`;
+  });
+  s += `<div class="sub"><b>🎓 Skills</b></div>` + (p.skills.map(id => `<div class="skill" title="${esc(SKILLS[id].text)}">${cardThumb('skill', id)}<b>${SKILLS[id].name}</b> – ${esc(SKILLS[id].text)}</div>`).join('') || '<i class="small">Win Royal Challenges to gain skills.</i>');
+  s += `<div class="sub"><b>💰 Treasures</b></div>` + (p.treasures.map(tid => {
+    const T = TREASURES[tid];
+    return `<div class="treasure">${cardThumb('treasure', tid)}<b>${T.name}</b> – <small>${T.text}</small>${T.kind === 'gem' ? ' ' + btn(`Trade for ${T.value + (hasSkill(p, 20) ? 2 : 0)} MV`, `act(()=>tradeGem(${tid}))`, { cls: 'small' }) : ''}</div>`;
+  }).join('') || '<i class="small">Move onto ★ tokens to discover treasures.</i>');
+  if (hasSkill(p, 19)) {
+    s += `<div class="sub"><b>🕵️ Spies report</b></div>` + G.players.filter(o => o.id !== p.id).map(o => `<div class="small"><b>${esc(o.name)}:</b> ${o.decrees.map(d => '#' + d.id + ' ' + DECREES[d.id].goal).join('; ')}</div>`).join('');
+  }
+  return s + `</details>`;
+}
+function tradeGem(tid) {
+  const p = cur(); const i = p.treasures.indexOf(tid); if (i < 0) return 'No gem.';
+  p.treasures.splice(i, 1);
+  const n = TREASURES[tid].value + (hasSkill(p, 20) ? 2 : 0);
+  log(`💎 ${p.name} trades ${TREASURES[tid].name} for ${n} MV.`);
+  queueMV(p, n, `${TREASURES[tid].name} traded`);
+  return null;
+}
+function logHTML() {
+  return `<details class="log" ${ui.showLog ? 'open' : ''} ontoggle="ui.showLog=this.open"><summary>📖 Chronicle</summary><div class="logbox">${G.log.slice(0, 80).map(l => `<div class="l ${l.cls}"><small>${l.t}</small> ${l.msg}</div>`).join('')}</div></details>`;
+}
+function finalHTML() {
+  return `<div class="final"><h2>🏆 Expedition complete</h2><p>${esc(G.endReason || '')}</p>${G.final.map((f, i) => `<div class="fs" style="--pc:${pcol(f.pid)}"><b>${i + 1}. ${esc(G.players[f.pid].name)} – ${f.total} ⭐</b><table>${f.rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</table></div>`).join('')}${btn('New expedition', 'showSetup()', { cls: 'primary' })}</div>`;
+}
+
+// ---------- modals ----------
+function eventCardHTML(id) { return cardImg('event', id, 'big'); }
+function showEvent() { if (G.event) openModal(`<h2>Event of year ${G.year}</h2>${eventCardHTML(G.event)}<div class="mbtns">${btn('Close', 'closeModal()', { cls: 'primary' })}</div>`); }
+function showPlayer(pid) {
+  const p = G.players[pid]; const me = cur();
+  const secretVisible = pid === me.id || hasSkill(me, 19) || G.gameOver;
+  openModal(`<h2 style="color:${pcol(pid)}">${esc(p.name)}</h2>${boardHTML(p)}
+    <div class="sub"><b>Decrees</b></div><div class="cgrid">${p.decrees.map(d => d.pub || secretVisible ? `<div class="hand">${cardImg('decree', d.id)}<div>${d.pub ? '🚩 Public' : '🔒 Secret'}</div></div>` : '<div class="hand cback">🔒 Secret decree</div>').join('') || '—'}</div>
+    <div class="sub"><b>Skills</b></div><div class="cgrid">${p.skills.map(id => `<div class="hand">${cardImg('skill', id)}</div>`).join('') || '—'}</div>
+    <div class="sub"><b>Treasures</b></div><div class="cgrid">${p.treasures.map(t => `<div class="hand">${cardImg('treasure', t)}</div>`).join('') || '—'}</div>
+    <div class="mbtns">${btn('Close', 'closeModal()', { cls: 'primary' })}</div>`, 'wide');
+}
+function openModal(html, cls) { $('#modal').innerHTML = `<div class="mbox ${cls || ''}">${html}</div>`; $('#modal').classList.add('open'); fitBoards(); }
+// shrink a player board to the width of its box (never enlarge), so it never needs sideways scrolling
+function fitBoards() {
+  document.querySelectorAll('.pboard').forEach(b => {
+    b.style.zoom = 1; const box = b.parentElement; const w = box.clientWidth - 14;
+    if (w > 0 && b.scrollWidth > w) b.style.zoom = (w / b.scrollWidth).toFixed(3);
+  });
+}
+window.addEventListener('resize', () => fitBoards());
+function closeModal() { $('#modal').classList.remove('open'); $('#modal').innerHTML = ''; }
+
+let mvSel = null;
+function renderPending() {
+  if (!G || !G.pending.length) {
+    if (G && G.handoff && !G.gameOver) {
+      const p = cur();
+      openModal(`<div class="handoff" style="--pc:${pcol(p.id)}">${sunMedal(pcol(p.id), G.turnIdx + 1)}<h2><span class="pcname">${esc(p.name)}</span>'s turn</h2><p>${SEASON_ICON[G.season]} ${SEASONS[G.season]} of year ${G.year}. Pass the device to <b>${esc(p.name)}</b>.</p>${btn('Begin turn ▶', 'G.handoff=false;closeModal();render()', { cls: 'primary' })}</div>`);
+      return true;
+    }
+    return false;
+  }
+  const it = G.pending[0]; const who = it.pid !== undefined ? G.players[it.pid] : null;
+  const head = who ? `<div class="who" style="--pc:${pcol(who.id)}">${esc(who.name)}</div>` : '';
+  if (it.t === 'info') {
+    openModal(`${head}<h2>${esc(it.title)}</h2>${it.html}<div class="mbtns">${btn('OK', 'resolvePending()', { cls: 'primary' })}</div>`);
+  } else if (it.t === 'mv') {
+    if (!mvSel) mvSel = { f: 0, w: 0, s: 0, m: 0 };
+    const q = mvQuarters(mvSel), goal = it.n * 4; const cap = capacity(who);
+    openModal(`${head}<h2>Take ${it.n} MV (Market Value)</h2><p class="hint">${esc(it.why)}<br>1 MV = 4🐟 = 4🪵 = 2🪨 = 1🔩 – mix them as you like.</p>
+      <div class="mvgrid">${RES.map(r => { const room = cap - who.res[r]; return `<div class="mv"><span>${RES_ICON[r]} ${RES_NAME[r]} <small>(${MARKET_RATE[r]} = 1 MV)</small></span><button onclick="mvAdj('${r}',-1)" ${mvSel[r] ? '' : 'disabled'}>−</button><b class="${mvSel[r] > room ? 'warn' : ''}" title="${mvSel[r] > room ? 'more than your storage holds' : ''}">${mvSel[r]}</b><button onclick="mvAdj('${r}',1)" ${q + MV_QUARTERS[r] > goal ? 'disabled' : ''}>+</button><button class="small" onclick="mvAdj('${r}',${MARKET_RATE[r]})" ${q + 4 > goal ? 'disabled' : ''}>+1 MV</button></div>`; }).join('')}</div>
+      <p class="small">Storage holds ${cap} of each resource – anything above is lost.</p>
+      <div class="mbtns">${btn(`Take ${mvText(q)} / ${it.n} MV`, 'resolveMV()', { cls: 'primary', disabled: q !== goal })}</div>`);
+  } else if (it.t === 'decreePick') {
+    openModal(`${head}<h2>Royal Decrees</h2><p class="hint">${esc(it.why)} (kept secret)</p><div class="cpick">${it.options.map(id => `<button class="cardbtn" onclick="resolvePick(${id})">${cardImg('decree', id)}</button>`).join('')}</div>`, 'wide');
+  } else if (it.t === 'treasurePick') {
+    openModal(`${head}<h2>Treasure Hunters</h2><p class="hint">${esc(it.why)}</p><div class="cpick">${it.options.map(id => `<button class="cardbtn" onclick="resolvePick(${id})">${cardImg('treasure', id)}</button>`).join('')}</div>`, 'wide');
+  } else if (it.t === 'tilePick') {
+    openModal(`${head}<h2>Historians</h2><p class="hint">${esc(it.why)}</p><div class="tilepick">${it.options.map((d, i) => `<svg viewBox="-60 -56 120 112" width="150" height="140" onclick="resolvePick(${i})" class="pick">${tileArt(d, 0, { tr: TILES[d].tr })}<polygon points="${hexPts()}" fill="none" stroke="#333"/></svg>`).join('')}</div>`);
+  }
+  return true;
+}
+function mvQuarters(c) { return RES.reduce((a, r) => a + (c[r] || 0) * MV_QUARTERS[r], 0); }
+function mvText(q) { const w = Math.floor(q / 4), f = q % 4; return (w || !f ? w : '') + ['', '¼', '½', '¾'][f]; }
+function mvAdj(r, d) { mvSel[r] = Math.max(0, mvSel[r] + d); renderPending(); }
+function resolveMV() {
+  const it = G.pending[0]; const p = G.players[it.pid];
+  gain(p, mvSel); capRes(p); log(`${p.name} takes ${costStr(mvSel)} (${it.why}).`);
+  mvSel = null; resolvePending();
+}
+function resolvePick(x) {
+  const it = G.pending[0]; const p = G.players[it.pid];
+  if (it.t === 'decreePick') {
+    p.decrees.push({ id: x, pub: false }); it.options.filter(o => o !== x).forEach(o => G.decks.decree.unshift(o));
+    log(`${p.name} keeps a new secret decree.`);
+  } else if (it.t === 'treasurePick') {
+    it.options.filter(o => o !== x).forEach(o => G.decks.treasure.unshift(o));
+    G.pending.shift(); receiveTreasure(p, x, it.noScholar); closeModal(); render(); return;
+  } else if (it.t === 'tilePick') {
+    const keep = it.options[x]; const back = it.options[1 - x];
+    G.bag.splice(rnd(G.bag.length + 1), 0, back);
+    G.pending.shift(); closeModal(); setDraw(keep, 'bag'); render(); return;
+  }
+  resolvePending();
+}
+function resolvePending() { G.pending.shift(); closeModal(); render(); }
+
+// ---------- pictures: opening scene and the sun medallion ----------
+function heroArt() {
+  // dawn over the Unknown World: far isles, the volcano island with its golden-apple tree, a ship setting out
+  const apples = [[-14, -58], [6, -64], [20, -52], [-4, -46], [12, -40], [-20, -44]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4.2" fill="#f3c23c" stroke="#8a5a08" stroke-width="1"/><circle cx="${x - 1.3}" cy="${y - 1.4}" r="1.2" fill="#fff6c8"/>`).join('');
+  return `<svg class="hero" viewBox="0 0 660 250" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs><linearGradient id="hSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4b87a"/><stop offset="0.55" stop-color="#f8dca8"/><stop offset="1" stop-color="#bfe0e6"/></linearGradient>
+      <linearGradient id="hSea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3f9ab8"/><stop offset="1" stop-color="#0d4459"/></linearGradient>
+      <linearGradient id="hRock" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8d8d8d"/><stop offset="1" stop-color="#4c4c4c"/></linearGradient>
+      <radialGradient id="hSun" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#fff4c4"/><stop offset="1" stop-color="#f6c45c" stop-opacity="0"/></radialGradient></defs>
+    <rect width="660" height="250" fill="url(#hSky)"/>
+    <circle cx="520" cy="118" r="70" fill="url(#hSun)"/><circle cx="520" cy="118" r="26" fill="#fff0b8"/>
+    <path d="M0,140 Q60,124 120,136 T250,132 L250,150 L0,150 Z" fill="#a8c7c9"/><path d="M380,142 Q440,126 500,140 T660,134 L660,150 L380,150Z" fill="#b5d0cf"/>
+    <rect y="146" width="660" height="104" fill="url(#hSea)"/>
+    <path d="M0,160 q30,-6 60,0 t60,0 t60,0 t60,0 t60,0 t60,0 t60,0 t60,0 t60,0 t60,0 t60,0" fill="none" stroke="#cfe9f1" stroke-opacity="0.45" stroke-width="2"/>
+    <path d="M30,205 q25,-6 50,0 M420,220 q25,-6 50,0 M560,190 q25,-6 50,0" fill="none" stroke="#cfe9f1" stroke-opacity="0.35" stroke-width="2" stroke-linecap="round"/>
+    <g transform="translate(250,196)">
+      <ellipse cx="0" cy="4" rx="150" ry="22" fill="#f2d68c"/>
+      <path d="M-140,0 Q-110,-34 -60,-38 L-30,-92 L10,-96 L42,-40 Q110,-34 140,0 Z" fill="#5e9e3c"/>
+      <path d="M-30,-92 L10,-96 L42,-40 L-60,-38 Z" fill="url(#hRock)"/><path d="M-30,-92 L10,-96 L2,-86 L-22,-84 Z" fill="#2c2c2c"/>
+      <path d="M-14,-98 q4,-12 -2,-22 q10,6 12,18" fill="#e8762a" opacity="0.85"/>
+      <path d="M-120,-4 Q-90,-26 -60,-30 L42,-32 Q100,-28 130,-4" fill="none" stroke="#3f7f28" stroke-width="3"/>
+      <g transform="translate(78,-30)"><rect x="-3" y="-20" width="6" height="22" fill="#7a4a1a"/><circle cx="0" cy="-34" r="22" fill="#3c8a2e"/><circle cx="-10" cy="-42" r="12" fill="#4fa83a"/>
+        <g transform="translate(0,22) scale(0.9)">${apples}</g></g>
+      <g transform="translate(-92,-34)"><rect x="-2.2" y="-12" width="4.4" height="14" fill="#7a4a1a"/><circle cy="-18" r="11" fill="#2f7f24"/></g>
+    </g>
+    <g transform="translate(470,206) scale(3.4)">${unitSprite('ship', '#d63a3a', false)}</g>
+    <g transform="translate(560,170) scale(1.6)" opacity="0.8">${unitSprite('ship', '#2f6fd6', false)}</g>
+  </svg>`;
+}
+function sunMedal(col, n) {
+  let rays = ''; for (let i = 0; i < 16; i++) { const a = i * 22.5; rays += `<path d="M0,-44 L5,-30 L-5,-30 Z" transform="rotate(${a})" fill="${i % 2 ? '#f6d06a' : '#e7a92a'}"/>`; }
+  return `<svg class="medal" viewBox="-50 -50 100 100" width="120" height="120" aria-hidden="true"><g>${rays}</g><circle r="30" fill="${col}" stroke="#fff" stroke-width="4"/><circle r="30" fill="none" stroke="#7a4f08" stroke-width="1.5"/>
+    <text y="2" font-size="30" font-weight="800" font-family="Cinzel, Georgia, serif" fill="#fff" text-anchor="middle" dominant-baseline="central">${n}</text></svg>`;
+}
+
+// ---------- setup / rules ----------
+function showSetup() {
+  let saved = false; try { saved = !!localStorage.getItem('terraquest-save'); } catch (e) { /* storage unavailable */ }
+  openModal(`<div class="setup">${heroArt()}<div class="inner"><h1>TerraQuest</h1><p class="lead">The King sends 2–6 explorer groups into the Unknown World to find the mystical golden apples. Explore lands, gather resources, raise buildings and earn the most prestige.</p>
+    <label>Number of expeditions <select id="np" onchange="setupNames()">${[2, 3, 4, 5, 6].map(n => `<option ${n === 3 ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+    <div id="names"></div>
+    <div class="mbtns">${saved ? btn('Continue saved game', 'continueSaved()') : ''}${btn('Rules', 'showRules(true)')}${btn('Start expedition ▶', 'startNew()', { cls: 'primary' })}</div></div></div>`);
+  setupNames();
+}
+function setupNames() {
+  const n = +$('#np').value;
+  $('#names').innerHTML = Array.from({ length: n }, (_, i) => `<div class="nm"><span class="sw" style="background:${PLAYER_COLORS[i].hex}"></span><input id="pn${i}" value="${PLAYER_COLORS[i].name}" maxlength="16"></div>`).join('');
+}
+function startNew() {
+  const n = +$('#np').value; const names = Array.from({ length: n }, (_, i) => $('#pn' + i).value.trim() || PLAYER_COLORS[i].name);
+  closeModal(); newGame(names); view.x = 0; view.y = 0; fitView(); render();
+}
+function continueSaved() { if (loadGame()) { closeModal(); fitView(); render(); } }
+function showRules(fromSetup) {
+  openModal(`<h2>How to play TerraQuest</h2><div class="rules">
+  <p><b>Goal.</b> Earn the most prestige. The expedition ends at the end of the season in which the tile bag runs empty.</p>
+  <p><b>Year & seasons.</b> Each year starts with an <b>event</b> (nature, shaman prediction or royal challenge) that lasts the whole year. Each season every player takes one turn in order (☀️ sun medallion). After winter the order is reset from lowest to highest prestige.</p>
+  <p><b>Your turn</b><br>
+  <b>I. Collect</b> – base camp +1🐟 +1🪵; other camps gather all resources of their land; explorers gather the land resources (🌲🪨🔩) of their land; ships gather the fish; harbours +2🐟; sawmill +1🪵; quarry +1🪨; forge +1🔩; temple +1 of each. Each market allows one exchange (4🪵 = 4🐟 = 2🪨 = 1🔩). Every explorer/ship on Volcano Island picks a 🍏 golden apple for your basket. Storage is 5 per resource per camp.<br>
+  <b>II. Explore</b> – draw a land and place it next to one of your explorers/ships; touching edges must match, and edges on the border of the map count as ocean. Treasure icons place ★ tokens. Lands you cannot place become Distant Discoveries with a negative spyglass marker (−1…−5, then −10); later pay the marker cost to explore one instead of drawing.<br>
+  <b>III. Conquer</b> – move each unit once: explorers 1 land step (+2 road steps per Monument along forest roads/bridges), ships 1 water step (+2 per Lighthouse) – only through connected water: a ship leaves its bay through one of that bay's ocean edges. Entering ★ tokens draws treasure cards. Invoke new explorers at your camps and ships at your harbours. Remove an enemy piece where you stand (base camps too) for 1🔩 + the cost of your own last placed piece of that type → conquering token.<br>
+  <b>IV. Build</b> – on lands with your explorer or ship: the centre spot of a land, harbour spots, sawmills on shared forest edges, quarries on shared mountain edges, markets where three yellow corners meet, bridges between the two facing grey bridge spots where two lands meet across water (4🪵 / 2🪨 / 1🔩). A bridge blocks ships from passing under it, and a ship in that water blocks building the bridge. Bridges are neutral: the builder gains ${BRIDGE_PP} prestige at once and every explorer crosses them like a road; Shaman predictions don't apply to bridges. Building prestige (yellow numbers) is gained when you place a piece and lost if it goes back to your board; camps count together with an explorer and harbours with a ship.<br>
+  <b>V. Feed</b> – accumulative: the 1st explorer eats 1🐟, the 2nd 2🐟, the 3rd 3🐟, the 4th 4🐟 (4 explorers = 10🐟); ships need 1+2+3🪵 for repairs. If you can't pay, the explorer/ship on the last place returns to your board until you can.</p>
+  <p><b>Decrees.</b> You start with one secret Royal Decree. Make it public (max 3 flags) for an instant reward; it then scores its public value. Secret decrees score more at the end, but fail with a penalty.</p>
+  <p><b>Final scoring.</b> During the game the prestige track shows prestige gained so far plus buildings on the map and their pentagon bonuses (a pentagon counts once its whole row is on the map). At the end add decrees, gemstones, map sets (5/15/25/35), 1 per conquering token, golden apples in the basket (1+2+3…: 4 apples = 10) and the distant discovery markers.</p>
+  <p class="small"><b>Designer's interpretations in this digital prototype:</b> MV = Market Value (1 MV = 4🐟 = 4🪵 = 2🪨 = 1🔩, mixed freely); "Shipyards" = harbours; "Base / Volcano Island" = the centre island; islands = all-ocean lands; mountains = lands with 3+ mountain edges; lakes = fully enclosed waters; the big ⭐12 pentagon = one Lighthouse, Temple and Monument. These are easy to tune in <code>js/data.js</code>.</p>
+  </div><div class="mbtns">${btn(fromSetup ? 'Back' : 'Close', fromSetup ? 'showSetup()' : 'closeModal()', { cls: 'primary' })}</div>`);
+}
+
+// ---------- interaction ----------
+function act(fn) {
+  const err = fn();
+  if (typeof err === 'string' && err) toast(err);
+  render();
+}
+function toast(msg) {
+  const el = $('#toast'); el.textContent = msg; el.classList.add('show');
+  clearTimeout(ui.toastT); ui.toastT = setTimeout(() => el.classList.remove('show'), 2600);
+}
+function selectUnit(id) { const t = G.turn; t.deploy = null; t.sel = t.sel === id ? null : id; render(); }
+function startDeploy(type) { const t = G.turn; t.sel = null; t.deploy = t.deploy === type ? null : type; render(); }
+function hoverOpt(id) { ui.hoverOpt = id ? buildOptions(cur()).find(o => o.id === id) : null; renderMap(); }
+function hoverCells(cells) { ui.hoverOpt = cells ? { cells } : null; renderMap(); }
+
+function onMapClick(evt) {
+  if (G.gameOver || G.pending.length || G.handoff) return;
+  const p = cur(); const t = G.turn;
+  const uEl = evt.target.closest('[data-unit]');
+  if (uEl && G.phase === 'conquer') {
+    const u = G.units.find(x => x.id === +uEl.dataset.unit);
+    if (u && u.owner === p.id && !t.moved.includes(u.id) && !t.deploy) { selectUnit(u.id); return; }
+  }
+  const cEl = evt.target.closest('[data-cell]'); if (!cEl) return;
+  const k = cEl.dataset.cell;
+  if (G.phase === 'explore' && t.draw) { act(() => placeDraw(k)); return; }
+  if (G.phase === 'conquer') {
+    if (t.deploy) { const type = t.deploy; act(() => { const e = deploy(type, k); if (!e) t.deploy = null; return e; }); return; }
+    if (t.sel) {
+      const err = moveUnit(t.sel, k);
+      if (err) { const mine = G.units.find(u => u.owner === p.id && u.cell === k && !t.moved.includes(u.id)); if (mine) { t.sel = mine.id; render(); return; } toast(err); }
+      else t.sel = null;
+      render(); return;
+    }
+    const mine = G.units.find(u => u.owner === p.id && u.cell === k && !t.moved.includes(u.id));
+    if (mine) selectUnit(mine.id);
+  }
+}
+
+// pan & zoom
+function setupMapControls() {
+  const svg = $('#map'); let drag = null;
+  svg.addEventListener('wheel', e => {
+    e.preventDefault();
+    const rect = svg.getBoundingClientRect(); const mx = e.clientX - rect.left - rect.width / 2, my = e.clientY - rect.top - rect.height / 2;
+    const k2 = Math.min(2.6, Math.max(0.35, view.k * (e.deltaY < 0 ? 1.12 : 1 / 1.12)));
+    view.x = mx - (mx - view.x) * (k2 / view.k); view.y = my - (my - view.y) * (k2 / view.k); view.k = k2;
+    renderMap();
+  }, { passive: false });
+  svg.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y, moved: false }; });
+  window.addEventListener('pointermove', e => {
+    if (drag) {
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (Math.abs(dx) + Math.abs(dy) > 5) drag.moved = true;
+      if (drag.moved) { view.x = drag.vx + dx; view.y = drag.vy + dy; renderMap(); }
+    }
+  });
+  window.addEventListener('pointerup', e => {
+    if (drag && !drag.moved && e.target.closest && e.target.closest('#map')) onMapClick(e);
+    drag = null;
+  });
+  svg.addEventListener('mousemove', e => {
+    if (!G || G.phase !== 'explore' || !G.turn.draw) return;
+    const c = e.target.closest('[data-cell]'); const k = c ? c.dataset.cell : null;
+    if (k !== ui.hover) { ui.hover = k; renderMap(); }
+  });
+  svg.addEventListener('contextmenu', e => { if (G && G.phase === 'explore' && G.turn.draw) { e.preventDefault(); rotateDraw(1); render(); } });
+  window.addEventListener('keydown', e => {
+    if (!G || $('#modal').classList.contains('open')) return;
+    if (G.phase === 'explore' && G.turn.draw) {
+      if (e.key === 'r' || e.key === 'e' || e.key === 'R' || e.key === 'E') { rotateDraw(1); render(); }
+      if (e.key === 'q' || e.key === 'Q') { rotateDraw(-1); render(); }
+    }
+    if (e.key === 'Escape' && G.turn) { G.turn.sel = null; G.turn.deploy = null; render(); }
+  });
+  window.addEventListener('resize', () => G && renderMap());
+}
+function fitView() {
+  const svg = $('#map'); const W = svg.clientWidth || 800, H = svg.clientHeight || 600;
+  const w = 2 * (TRACK_D + 30) + 20, h = 2 * (TRACK_RC + 34) + 20; // the map with the prestige track around it
+  view.k = Math.min(W / w, H / h); view.x = 0; view.y = 0;
+}
+function zoomBy(f) { view.k = Math.min(2.6, Math.max(0.35, view.k * f)); renderMap(); }
+function newGameAsk() { openModal(`<h2>Start a new expedition?</h2><p>The current game will be abandoned.</p><div class="mbtns">${btn('Cancel', 'closeModal()')}${btn('New expedition', 'showSetup()', { cls: 'primary' })}</div>`); }
+
+function render() {
+  if (!G) return;
+  trackUpdate(); renderHeader(); renderSide(); renderMap();
+  const dock = $('#boardDock'); dock.innerHTML = ui.showBoard && !G.gameOver ? boardHTML(cur()) + '<button class="dockx" onclick="ui.showBoard=false;render()" title="Hide board">✕</button>' : ''; dock.classList.toggle('open', !!(ui.showBoard && !G.gameOver));
+  fitBoards();
+  saveGame();
+  if (!$('#modal').classList.contains('open') || G.pending.length || G.handoff) renderPending();
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  setupMapControls();
+  showSetup();
+});
