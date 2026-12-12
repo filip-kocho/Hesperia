@@ -93,27 +93,35 @@ function bSlot(p, type, i, opts = {}) {
 function boardHTML(p) {
   const col = pcol(p.id); const light = PLAYER_COLORS[p.color].light;
   const cap = capacity(p);
-  // ----- houses with storage tracks -----
-  const resRow = r => ({ f: 'rf', w: 'rw', s: 'rs', m: 'rm' }[r]);
+  const built = type => countOf(p, type), max = type => BOARD[type].max;
+  // a labelled panel: plate with the title, how many are out on the map, and the bonus for completing the set
+  const panel = (cls, title, body, info = '') => `<section class="bp ${cls}"><header class="bp-h"><span class="bp-t">${title}</span>${info}</header><div class="bp-b">${body}</div></section>`;
+  const prog = (type, label) => `<span class="bp-n" title="${built(type)} of ${max(type)} ${label || BOARD[type].name}s on the map">${built(type)}/${max(type)}</span>`;
+  const setBonus = (type, n) => `<span class="bp-bonus${built(type) >= max(type) ? ' done' : ''}" title="all ${max(type)} built: +${n} prestige">${pent(n, true)}</span>`;
+
+  // ----- camps and explorers: four houses, each raising the storage limit -----
   let houses = '';
   for (let h = 0; h < 4; h++) {
     const campOpts = h === 0 ? { ben: BEN.campBase } : {};
-    let grid = '';
-    RES.forEach(r => {
-      for (let c = 0; c < 5; c++) {
-        const v = h * 5 + c + 1; const locked = v > cap; const here = p.res[r] === v;
-        grid += `<div class="cell ${resRow(r)}${c === 4 ? ' num' : ''}${locked ? ' locked' : ''}">${c === 4 ? v : ''}${here ? `<span class="rmark" style="background:${col}">${RES_ICON[r]}</span>` : ''}</div>`;
-      }
-    });
-    houses += `<div class="house"><div class="roof">${h === 3 ? pent(BOARD.camp.bonus, true) : ''}<div class="pair">${bSlot(p, 'camp', h, campOpts)}${bSlot(p, 'explorer', h)}</div></div><div class="store">${grid}</div></div>`;
+    const open = h < built('camp');
+    houses += `<div class="house${open ? ' open' : ''}"><div class="roof"><div class="pair">${bSlot(p, 'camp', h, campOpts)}${bSlot(p, 'explorer', h)}</div></div>
+      <div class="hcap" title="storage limit while ${h === 0 ? 'the base camp stands' : h + 1 + ' camps are on the map'}">store ${(h + 1) * 5}</div></div>`;
   }
-  const zeroCol = RES.map(r => `<div class="cell ${resRow(r)} zero" title="${RES_NAME[r]}">${p.res[r] === 0 ? `<span class="rmark" style="background:${col}">${RES_ICON[r]}</span>` : RES_ICON[r]}</div>`).join('');
+  const campInfo = `${prog('camp')}<span class="bp-n" title="explorers on the map">${built('explorer')}/4 👣</span>${setBonus('camp', BOARD.camp.bonus)}`;
+
+  // ----- storage: four resource tracks up to the current limit -----
+  let tracks = '';
+  RES.forEach(r => {
+    const v = p.res[r]; let cells = '';
+    for (let c = 1; c <= 20; c++) cells += `<i class="${c <= v ? 'f' : ''}${c > cap ? ' x' : ''}${c % 5 === 0 ? ' five' : ''}"></i>`;
+    tracks += `<div class="trk t-${r}" title="${RES_NAME[r]}: ${v} of ${cap}"><span class="trk-i">${RES_ICON[r]}</span><span class="trk-c">${cells}</span><b class="trk-v">${v}<small>/${cap}</small></b></div>`;
+  });
+
   // ----- golden apple basket (scores 1+2+3+... at the end) -----
   const na = p.apples; const shown = Math.min(na, 21);
-  // a heap above the rim: bottom row of 7, then 6, 5, ... centred
   let pile = ''; let left = shown, row = 0;
   while (left > 0) { const inRow = Math.min(left, 7 - row); for (let k = 0; k < inRow; k++) pile += `<circle cx="${f1(50 + (k - (inRow - 1) / 2) * 11)}" cy="${f1(45 - row * 9)}" r="5.6" fill="url(#apShine)" stroke="#8a6500" stroke-width="0.9"/>`; left -= inRow; row++; }
-  const scroll = `<div class="basket" title="Golden apples score 1+2+3+… at the end of the expedition"><svg viewBox="0 0 100 86" width="96" height="82">
+  const basket = `<div class="basket" title="Golden apples score 1+2+3+… at the end of the expedition"><svg viewBox="0 0 100 86" width="92" height="79">
       <defs><radialGradient id="apShine" cx="0.35" cy="0.3" r="0.75"><stop offset="0" stop-color="#fff6c0"/><stop offset="0.35" stop-color="#f7c932"/><stop offset="1" stop-color="#c98a0c"/></radialGradient>
         <linearGradient id="bkWood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c98a45"/><stop offset="1" stop-color="#8a5020"/></linearGradient></defs>
       <path d="M22,50 Q50,8 78,50" fill="none" stroke="#5a3512" stroke-width="4.5"/><path d="M22,50 Q50,8 78,50" fill="none" stroke="#b07a3a" stroke-width="2.2"/>
@@ -121,38 +129,43 @@ function boardHTML(p) {
       <path d="M8,50 L92,50 L82,82 L18,82 Z" fill="url(#bkWood)" stroke="#5a3512" stroke-width="1.4"/>
       <path d="M14,60 L86,60 M17,70 L83,70 M30,50 L33,82 M50,50 L50,82 M70,50 L67,82" stroke="#7a4818" stroke-width="1.3"/>
       <path d="M8,50 L92,50" stroke="#e2b06a" stroke-width="2"/></svg>
-    <div class="aseal">🍏 ${na} apple${na === 1 ? '' : 's'} = <b>${applePP(na)}</b>⭐</div><div class="asub">1+2+3+…</div></div>`;
-  // ----- distant discoveries -----
+    <div class="aseal">🍏 ${na} = <b>${applePP(na)}</b>⭐</div><div class="asub">1+2+3+… at the end</div></div>`;
+
+  // ----- distant discoveries and spyglass markers -----
   let comp = '';
   for (let i = 0; i < 5; i++) {
     const d = p.distant[i];
-    comp += `<div class="compass">${d ? `<svg viewBox="-56 -50 112 100" width="44" height="40">${tileArt(d.def, 0, { tr: TILES[d.def].tr })}</svg><div class="mk">${d.marker}</div>` : `<svg viewBox="-30 -30 60 60" width="34" height="34" class="rose">${compassRose(0, 0, 26, '#8a8fa6', '#c9cbd6')}</svg>`}</div>`;
+    comp += `<div class="compass">${d ? `<svg viewBox="-56 -50 112 100" width="44" height="40">${tileArt(d.def, 0, { tr: TILES[d.def].tr })}</svg><div class="mk">${d.marker}</div>` : `<svg viewBox="-30 -30 60 60" width="34" height="34" class="rose">${compassRose(0, 0, 26, '#7a6a4a', '#e8dcc0')}</svg>`}</div>`;
   }
   const extras = p.distant.slice(5);
-  const spy = `<div class="spybox"><div class="s-pp">−10</div><div class="spyin">${extras.length ? extras.map(d => `<svg viewBox="-56 -50 112 100" width="34" height="30">${tileArt(d.def, 0, {})}</svg>`).join('') : `<svg viewBox="-30 -30 60 60" width="26" height="26" class="rose">${compassRose(0, 0, 26, '#4f6fa8', '#9fb7dd')}</svg>`}<div class="s-cost">${bCost(MARKER_COST['-10'])}</div></div></div>`;
+  const spy = `<div class="spybox" title="extra distant lands: −10 prestige each"><div class="s-pp">−10</div><div class="spyin">${extras.length ? extras.map(d => `<svg viewBox="-56 -50 112 100" width="34" height="30">${tileArt(d.def, 0, {})}</svg>`).join('') : `<svg viewBox="-30 -30 60 60" width="26" height="26" class="rose">${compassRose(0, 0, 26, '#4a6a8a', '#dbe7f4')}</svg>`}<div class="s-cost">${bCost(MARKER_COST['-10'])}</div></div></div>`;
   const markers = MARKERS.map(m => {
     const avail = p.markers.includes(m);
     return `<div class="marker${avail ? '' : ' used'}" title="${avail ? 'next Distant Discovery gets this marker' : 'covering a stored land'}"><span class="mv">${m}</span><div class="mcost">${bCost(MARKER_COST[String(m)])}</div></div>`;
   }).join('');
-  // ----- rows of buildings -----
-  const ships = [...Array(BOARD.harbor.max).keys()].map(i => `<div class="pair">${bSlot(p, 'harbor', i)}${bSlot(p, 'ship', i)}</div>`).join('');
-  const slotsOf = type => [...Array(BOARD[type].max).keys()];
-  const group = (type, cls) => `<div class="bgroup ${cls}">${slotsOf(type).map(i => bSlot(p, type, i)).join('')}${pent(BOARD[type].bonus)}</div>`;
-  const wonders = ['lighthouse', 'temple', 'monument'].map(type => slotsOf(type).map(i => bSlot(p, type, i)).join('') + pent(BOARD[type].bonus, true)).join('<div class="sep"></div>');
 
+  // ----- harbours and ships, workshops, wonders -----
+  const ships = [...Array(max('harbor')).keys()].map(i => `<div class="pair">${bSlot(p, 'harbor', i)}${bSlot(p, 'ship', i)}</div>`).join('');
+  const slotsOf = type => [...Array(max(type)).keys()];
+  const shop = (type, cls) => `<div class="shop ${cls}"><div class="shop-h">${BOARD[type].name}${prog(type)}${setBonus(type, BOARD[type].bonus)}</div><div class="bgroup ${cls}">${slotsOf(type).map(i => bSlot(p, type, i)).join('')}</div></div>`;
+  const wonder = type => `<div class="shop"><div class="shop-h">${BOARD[type].name}${prog(type)}${setBonus(type, BOARD[type].bonus)}</div><div class="bgroup wonders">${slotsOf(type).map(i => bSlot(p, type, i)).join('')}</div></div>`;
+  const allW = ['lighthouse', 'temple', 'monument'].every(t => built(t) >= 1);
+
+  const phases = PHASES.map(ph => `<li class="${G && G.phase === ph && cur().id === p.id ? 'on' : ''}">${PHASE_LABEL[ph].split('. ')[1]}</li>`).join('');
   const crest = `<svg viewBox="-12 -13 24 26" width="26" height="28" aria-hidden="true"><path d="M-10,-11 L10,-11 L10,1 Q10,9 0,13 Q-10,9 -10,1 Z" fill="${col}" stroke="#2a1a08" stroke-width="1.3"/><path d="M-10,-11 L10,-11 L10,-6 L-10,-6Z" fill="#f2c94c" stroke="#2a1a08" stroke-width="1"/><g transform="translate(0,2) scale(0.42)"><use href="#i-apple" x="-12" y="-14" width="24" height="26"/></g></svg>`;
+
   return `<div class="pboard" style="--pc:${col};--pl:${light}">
-    <div class="bhead">${crest}<span class="bname">${esc(p.name)}'s expedition</span><span class="bscore" title="prestige now (track + buildings on the map)">⭐ ${p.pp + buildingPP(p)}</span><span class="bapples">🍏 ${p.apples}</span><span class="btok">⚔️ ${p.conquest}</span></div>
-    <div class="brow top">
-      <div class="lcol"><div class="meeples">${[0, 1, 2, 3].map(i => pieceSVG('explorer', i < countOf(p, 'explorer') ? col : '#e0b48a', 18)).join('')}</div>
-        <ol class="phl">${PHASES.map(ph => `<li class="${G && G.phase === ph && cur().id === p.id ? 'on' : ''}">${PHASE_LABEL[ph].split('. ')[1]}</li>`).join('')}</ol>
-        <div class="zero-col">${zeroCol}</div></div>
-      <div class="houses">${houses}</div>
-      ${scroll}
+    <div class="bhead">${crest}<span class="bname">${esc(p.name)}'s expedition</span><ol class="bphase">${phases}</ol>
+      <span class="bscore" title="prestige now (track + buildings on the map)">⭐ ${p.pp + buildingPP(p)}</span><span class="bapples" title="golden apples">🍏 ${p.apples}</span><span class="btok" title="conquering tokens, 1 prestige each at the end">⚔️ ${p.conquest}</span>${p.freeBuild ? `<span title="free buildings">free ×${p.freeBuild}</span>` : ''}</div>
+    <div class="bgrid">
+      ${panel('p-camps', 'Camps &amp; Explorers', `<div class="houses">${houses}</div>`, campInfo)}
+      ${panel('p-store', 'Storage', tracks, `<span class="bp-n" title="storage limit for each resource">limit ${cap}</span>`)}
+      ${panel('p-basket', 'Golden Apples', basket)}
+      ${panel('p-harbor', 'Harbours &amp; Ships', `<div class="boat">${ships}</div>`, `${prog('harbor')}<span class="bp-n" title="ships at sea">${built('ship')}/3 ⛵</span>${setBonus('harbor', BOARD.harbor.bonus)}`)}
+      ${panel('p-dist', 'Distant Discoveries', `<div class="compasses">${comp}${spy}</div><div class="markers">${markers}</div>`, `<span class="bp-n" title="distant lands stored">${p.distant.length}</span>`)}
+      ${panel('p-shops', 'Workshops', `${shop('market', 'mk')}${shop('sawmill', 'cloud')}${shop('quarry', 'cloud')}${shop('forge', 'cloud')}`)}
+      ${panel('p-wonders', 'Wonders', `${wonder('lighthouse')}${wonder('temple')}${wonder('monument')}`, `<span class="bp-bonus${allW ? ' done' : ''}" title="one of each wonder: +${WONDERS_ALL_BONUS} prestige">all three ${pent(WONDERS_ALL_BONUS, true)}</span>`)}
+      <div class="bstats"><span><b>${buildingPP(p)}</b> prestige from buildings now</span><span><b>${p.conquest}</b> conquering token${p.conquest === 1 ? '' : 's'} = ${p.conquest * CONQUEST_PP} at the end</span><span><b>${p.markers.length}</b> spyglass markers left</span></div>
     </div>
-    <div class="brow mid"><div class="compasses">${comp}${spy}</div><div class="markers">${markers}</div><div class="boat">${ships}${pent(BOARD.harbor.bonus)}</div></div>
-    <div class="brow">${group('market', 'mk')}${group('sawmill', 'cloud')}${group('quarry', 'cloud')}${group('forge', 'cloud')}</div>
-    <div class="brow"><div class="bgroup wonders">${wonders}${pent(WONDERS_ALL_BONUS)}</div>
-      <div class="bfoot"><span><b>${p.conquest}</b> conquering token${p.conquest === 1 ? '' : 's'} <small>(${p.conquest * CONQUEST_PP} at the end)</small></span><span><b>${buildingPP(p)}</b> building prestige now</span><span>storage <b>${cap}</b> each</span>${p.freeBuild ? `<span>free building ×${p.freeBuild}</span>` : ''}</div></div>
   </div>`;
 }
