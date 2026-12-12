@@ -167,8 +167,10 @@ function weatherUpdate() {
 // ---------- the living Volcano Island: a glow around the golden apples and smoke from the crater ----------
 function volcanoFX() {
   if (!G.cells[hkey(0, 0)]) return '';
-  let s = `<g pointer-events="none"><circle r="${f1(S * 0.82)}" fill="url(#tqAppleGlow)" class="glow"/>`;
-  for (let i = 0; i < 3; i++) s += `<circle cx="${-4 + i * 3}" cy="-16" r="${6.5 + i * 1.5}" fill="#d6cfc4" stroke="#8f877c" stroke-width="0.8" class="puff" style="animation-delay:${i * 1.3}s"/>`;
+  // a pulsing heat glow, a dark ash plume rising from the crater and sparks thrown into the air
+  let s = `<g pointer-events="none"><circle r="${f1(S * 0.95)}" fill="url(#tqAppleGlow)" class="glow"/><circle r="${f1(S * 0.5)}" fill="url(#tqHotSea)" class="glow" style="animation-delay:1.1s"/>`;
+  for (let i = 0; i < 5; i++) s += `<circle cx="${-3 + i * 2}" cy="-10" r="${5 + i * 1.2}" fill="${i % 2 ? '#5a4c48' : '#7d706a'}" stroke="#3a2f2c" stroke-width="0.7" class="puff" style="animation-delay:${(i * 0.8).toFixed(1)}s"/>`;
+  for (let i = 0; i < 9; i++) s += `<circle cx="${(i % 3 - 1) * 2}" cy="-4" r="${i % 2 ? 1 : 1.4}" fill="${i % 3 ? '#ffb340' : '#fff0a0'}" class="spark" style="--sx:${((i * 37) % 30) - 15}px;animation-delay:${(i * 0.43).toFixed(2)}s"/>`;
   return s + `</g>`;
 }
 
@@ -545,31 +547,43 @@ function resolvePending() { G.pending.shift(); closeModal(); render(); }
 
 // ---------- pictures: opening scene and the sun medallion ----------
 function heroArt() {
-  // dawn over the Unknown World: far isles, the volcano island with its golden-apple tree, a ship setting out
-  const apples = [[-14, -58], [6, -64], [20, -52], [-4, -46], [12, -40], [-20, -44]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4.2" fill="#f3c23c" stroke="#8a5a08" stroke-width="1"/><circle cx="${x - 1.3}" cy="${y - 1.4}" r="1.2" fill="#fff6c8"/>`).join('');
-  return `<svg class="hero" viewBox="0 0 660 250" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-    <defs><linearGradient id="hSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4b87a"/><stop offset="0.55" stop-color="#f8dca8"/><stop offset="1" stop-color="#bfe0e6"/></linearGradient>
-      <linearGradient id="hSea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3f9ab8"/><stop offset="1" stop-color="#0d4459"/></linearGradient>
-      <linearGradient id="hRock" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8d8d8d"/><stop offset="1" stop-color="#4c4c4c"/></linearGradient>
-      <radialGradient id="hSun" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#fff4c4"/><stop offset="1" stop-color="#f6c45c" stop-opacity="0"/></radialGradient></defs>
-    <rect width="660" height="250" fill="url(#hSky)"/>
-    <circle cx="520" cy="118" r="70" fill="url(#hSun)"/><circle cx="520" cy="118" r="26" fill="#fff0b8"/>
-    <path d="M0,140 Q60,124 120,136 T250,132 L250,150 L0,150 Z" fill="#a8c7c9"/><path d="M380,142 Q440,126 500,140 T660,134 L660,150 L380,150Z" fill="#b5d0cf"/>
-    <rect y="146" width="660" height="104" fill="url(#hSea)"/>
-    <path d="M0,160 q30,-6 60,0 t60,0 t60,0 t60,0 t60,0 t60,0 t60,0 t60,0 t60,0 t60,0 t60,0" fill="none" stroke="#cfe9f1" stroke-opacity="0.45" stroke-width="2"/>
-    <path d="M30,205 q25,-6 50,0 M420,220 q25,-6 50,0 M560,190 q25,-6 50,0" fill="none" stroke="#cfe9f1" stroke-opacity="0.35" stroke-width="2" stroke-linecap="round"/>
-    <g transform="translate(250,196)">
-      <ellipse cx="0" cy="4" rx="150" ry="22" fill="#f2d68c"/>
-      <path d="M-140,0 Q-110,-34 -60,-38 L-30,-92 L10,-96 L42,-40 Q110,-34 140,0 Z" fill="#5e9e3c"/>
-      <path d="M-30,-92 L10,-96 L42,-40 L-60,-38 Z" fill="url(#hRock)"/><path d="M-30,-92 L10,-96 L2,-86 L-22,-84 Z" fill="#2c2c2c"/>
-      <path d="M-14,-98 q4,-12 -2,-22 q10,6 12,18" fill="#e8762a" opacity="0.85"/>
-      <path d="M-120,-4 Q-90,-26 -60,-30 L42,-32 Q100,-28 130,-4" fill="none" stroke="#3f7f28" stroke-width="3"/>
-      <g transform="translate(78,-30)"><rect x="-3" y="-20" width="6" height="22" fill="#7a4a1a"/><circle cx="0" cy="-34" r="22" fill="#3c8a2e"/><circle cx="-10" cy="-42" r="12" fill="#4fa83a"/>
-        <g transform="translate(0,22) scale(0.9)">${apples}</g></g>
-      <g transform="translate(-92,-34)"><rect x="-2.2" y="-12" width="4.4" height="14" fill="#7a4a1a"/><circle cy="-18" r="11" fill="#2f7f24"/></g>
-    </g>
-    <g transform="translate(470,206) scale(3.4)">${sailSprite('#d63a3a')}</g>
-    <g transform="translate(560,170) scale(1.6)" opacity="0.8">${sailSprite('#2f6fd6')}</g>
+  // night over the Unknown World: the volcano of Hesperia erupts, the golden-apple tree glows on its slope, ships set out
+  const apples = [[-14, -58], [6, -64], [20, -52], [-4, -46], [12, -40], [-20, -44], [26, -64]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4.2" fill="#f7cc3e" stroke="#8a5a08" stroke-width="1"/><circle cx="${x - 1.3}" cy="${y - 1.4}" r="1.3" fill="#fff6c8"/>`).join('');
+  let stars = ''; for (let i = 0; i < 46; i++) { const x = (i * 137.5) % 660, y = 6 + ((i * 53) % 120); stars += `<circle cx="${f1(x)}" cy="${f1(y)}" r="${i % 5 ? 0.9 : 1.6}" fill="#fff6dc" class="twk" style="animation-delay:${((i * 0.37) % 4).toFixed(2)}s"/>`; }
+  let refl = ''; for (let k = 0; k < 12; k++) { const y = 212 + k * 9, w = 70 - k * 4.6; refl += `<path d="M${f1(330 - w)},${y} L${f1(330 + w)},${y}" stroke="#ff9a3a" stroke-opacity="${(0.6 - k * 0.045).toFixed(2)}" stroke-width="2.4" stroke-dasharray="${8 + k} ${5 + k % 3}" stroke-linecap="round"/>`; }
+  let embers = ''; for (let i = 0; i < 22; i++) embers += `<circle cx="${f1(318 + (i * 7) % 26)}" cy="70" r="${i % 3 ? 1.3 : 2}" fill="${i % 4 ? '#ffb340' : '#fff0a0'}" class="ember" style="--ex:${((i * 41) % 120) - 50}px;--ey:${-60 - (i * 23) % 70}px;animation-delay:${((i * 0.29) % 4).toFixed(2)}s"/>`;
+  const plume = [[318, 40, 20], [340, 24, 26], [306, 22, 18], [362, 6, 30], [392, -8, 34], [330, 2, 24], [428, -14, 36], [470, -6, 30]];
+  return `<svg class="hero" viewBox="0 0 660 320" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs><linearGradient id="hSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#120a2a"/><stop offset="0.38" stop-color="#3d1840"/><stop offset="0.66" stop-color="#9a2f2c"/><stop offset="1" stop-color="#f0903a"/></linearGradient>
+      <linearGradient id="hSea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a2238"/><stop offset="0.35" stop-color="#1c1730"/><stop offset="1" stop-color="#070b16"/></linearGradient>
+      <linearGradient id="hMount" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c1a20"/><stop offset="1" stop-color="#0e080b"/></linearGradient>
+      <radialGradient id="hLava" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#fff2a0" stop-opacity="0.95"/><stop offset="0.3" stop-color="#ff8a2a" stop-opacity="0.6"/><stop offset="1" stop-color="#ff5a1a" stop-opacity="0"/></radialGradient>
+      <radialGradient id="hGold" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#fff2a8" stop-opacity="0.9"/><stop offset="0.4" stop-color="#ffd34d" stop-opacity="0.35"/><stop offset="1" stop-color="#ffd34d" stop-opacity="0"/></radialGradient>
+      <radialGradient id="hVig" cx="0.5" cy="0.45" r="0.75"><stop offset="0.6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.55"/></radialGradient>
+      <linearGradient id="hShade" x1="0" y1="0" x2="0" y2="1"><stop offset="0.55" stop-color="#05070e" stop-opacity="0"/><stop offset="1" stop-color="#05070e" stop-opacity="0.85"/></linearGradient>
+      <filter id="hBlur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2"/></filter></defs>
+    <rect width="660" height="320" fill="url(#hSky)"/>${stars}
+    <circle cx="330" cy="70" r="170" fill="url(#hLava)" opacity="0.55" class="hpulse"/>
+    <g class="plume">${plume.map(([x, y, r]) => `<circle cx="${x}" cy="${y + 5}" r="${r}" fill="#c0482a" opacity="0.45"/>`).join('')}${plume.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#2e2030" opacity="0.92"/>`).join('')}</g>
+    <path d="M0,206 Q40,188 90,196 T190,192 L190,208 L0,208 Z M470,208 Q540,182 600,194 T660,190 L660,208 Z" fill="#2a1428"/>
+    <rect y="204" width="660" height="116" fill="url(#hSea)"/>${refl}
+    <path d="M0,232 q30,-5 60,0 t60,0 t60,0 M450,252 q30,-5 60,0 t60,0 t60,0 M40,290 q30,-5 60,0 t60,0" fill="none" stroke="#f0a060" stroke-opacity="0.22" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M140,208 C205,172 252,124 298,80 L312,70 L348,70 L362,80 C408,124 455,172 520,208 Z" fill="url(#hMount)"/>
+    <path d="M140,208 C205,172 252,124 298,80 L312,70" fill="none" stroke="#ff8a3a" stroke-opacity="0.45" stroke-width="2"/><path d="M348,70 L362,80 C408,124 455,172 520,208" fill="none" stroke="#ff8a3a" stroke-opacity="0.3" stroke-width="2"/>
+    <path d="M305,84 L270,150 M322,78 L300,160 M340,78 L352,170 M356,84 L400,152" stroke="#060405" stroke-opacity="0.6" stroke-width="2"/>
+    <g fill="none" stroke-linecap="round" stroke-linejoin="round" class="hpulse">
+      <path d="M318,74 C312,100 322,120 306,150 C296,170 300,188 288,206 M342,74 C352,96 344,122 362,146 C372,164 368,186 382,206 M330,74 C333,108 326,140 334,178" stroke="#ff6a1a" stroke-width="7" opacity="0.6" filter="url(#hBlur)"/>
+      <path d="M318,74 C312,100 322,120 306,150 C296,170 300,188 288,206 M342,74 C352,96 344,122 362,146 C372,164 368,186 382,206 M330,74 C333,108 326,140 334,178" stroke="#ffcf5a" stroke-width="2.2"/></g>
+    <ellipse cx="330" cy="71" rx="20" ry="5" fill="#ffe27a"/><circle cx="330" cy="64" r="36" fill="url(#hLava)" class="hpulse"/>
+    <g fill="#ffb340"><circle cx="322" cy="56" r="3"/><circle cx="336" cy="50" r="2.6"/><circle cx="328" cy="42" r="2"/><circle cx="345" cy="60" r="2"/><circle cx="314" cy="47" r="1.6"/></g>${embers}
+    <g transform="translate(222,154)"><circle cy="-34" r="58" fill="url(#hGold)" class="hpulse"/><ellipse cy="2" rx="22" ry="5" fill="#1a1014"/>
+      <rect x="-3" y="-20" width="6" height="22" fill="#4a2a12"/><circle cx="0" cy="-34" r="22" fill="#1f4a1c"/><circle cx="-9" cy="-42" r="12" fill="#2e6a26"/><circle cx="8" cy="-28" r="13" fill="#24561f"/>
+      <g transform="translate(0,22) scale(0.9)">${apples}</g></g>
+    <ellipse cx="330" cy="208" rx="200" ry="7" fill="#120a10"/><path d="M140,210 q20,-3 40,0 t40,0 M440,210 q20,-3 40,0 t40,0" fill="none" stroke="#ffcf9a" stroke-opacity="0.35" stroke-width="1.4"/>
+    <g transform="translate(92,224) scale(1.3)" opacity="0.85">${sailSprite('#2f6fd6')}</g>
+    <g transform="translate(585,272) scale(2.7)">${sailSprite('#d63a3a')}</g><circle cx="575" cy="262" r="10" fill="url(#hGold)" class="hpulse"/>
+    <path d="M0,320 L0,246 Q24,238 46,252 Q66,266 90,282 Q112,300 132,320 Z" fill="#06040a"/>
+    <rect width="660" height="320" fill="url(#hShade)"/><rect width="660" height="320" fill="url(#hVig)"/>
   </svg>`;
 }
 function sunMedal(col, n) {
@@ -581,7 +595,7 @@ function sunMedal(col, n) {
 // ---------- setup / rules ----------
 function showSetup() {
   let saved = false; try { saved = !!localStorage.getItem('terraquest-save'); } catch (e) { /* storage unavailable */ }
-  openModal(`<div class="setup">${heroArt()}<div class="inner"><h1>Hesperia</h1><p class="lead">The King sends 2–6 explorer groups into the Unknown World to find the mystical golden apples of Hesperia. Explore lands, gather resources, raise buildings and earn the most prestige.</p>
+  openModal(`<div class="setup"><div class="hero-wrap">${heroArt()}<div class="hero-title"><h1>Hesperia</h1><p>The golden apples of the Unknown World</p></div></div><div class="inner"><div class="orn" aria-hidden="true"><span></span><i></i><span></span></div><p class="lead">The King sends 2–6 explorer groups into the Unknown World to find the mystical golden apples of Hesperia. Explore lands, gather resources, raise buildings and earn the most prestige.</p>
     <label>Number of expeditions <select id="np" onchange="setupNames()">${[2, 3, 4, 5, 6].map(n => `<option ${n === 3 ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
     <div id="names"></div>
     <div class="mbtns">${saved ? btn('Continue saved game', 'continueSaved()') : ''}${btn('Rules', 'showRules(true)')}${btn('Start expedition ▶', 'startNew()', { cls: 'primary' })}</div></div></div>`);

@@ -108,7 +108,23 @@
   .setup { margin:-18px -22px 0; }
   .hero { display:block; width:100%; height:auto; border-radius:14px 14px 0 0; }
   .setup .inner { padding:6px 22px 4px; }
-  .setup h1 { font-family: var(--title); font-weight:800; color:var(--deep); margin:4px 0 6px; font-size:42px; line-height:1.05; }
+  .hero-wrap { position:relative; border-radius:14px 14px 0 0; overflow:hidden; background:#070b16; box-shadow:inset 0 -2px 0 #b07a12; }
+  .hero-title { position:absolute; left:0; right:0; bottom:12px; text-align:center; pointer-events:none; }
+  .hero-title h1 { margin:0; font-family:var(--title); font-weight:800; font-size:clamp(40px,8vw,68px); line-height:1; letter-spacing:.14em; padding-left:.14em;
+    background:linear-gradient(#fff8d2,#f6cf52 42%,#c48a16 70%,#ffe48a); -webkit-background-clip:text; background-clip:text; color:transparent;
+    filter:drop-shadow(0 2px 0 #3a1e04) drop-shadow(0 0 16px rgba(255,130,40,.55)); }
+  .hero-title p { margin:4px 0 0; color:#f6dfae; font-style:italic; font-size:15px; letter-spacing:.1em; text-shadow:0 1px 3px #000, 0 0 10px rgba(0,0,0,.8); }
+  .orn { display:flex; align-items:center; gap:10px; margin:10px 0 2px; }
+  .orn span { flex:1; height:2px; background:linear-gradient(90deg,transparent,#b07a12); } .orn span:last-child { background:linear-gradient(90deg,#b07a12,transparent); }
+  .orn i { width:11px; height:11px; transform:rotate(45deg); background:linear-gradient(135deg,#ffe48a,#c48a16); border:1px solid #7a4f08; }
+  .hero .twk { animation:hTwinkle 3.6s ease-in-out infinite; }
+  @keyframes hTwinkle { 0%,100% { opacity:.25; } 50% { opacity:1; } }
+  .hero .hpulse { animation:hPulse 3s ease-in-out infinite; }
+  @keyframes hPulse { 0%,100% { opacity:.6; } 50% { opacity:1; } }
+  .hero .plume { animation:hPlume 10s ease-in-out infinite alternate; }
+  @keyframes hPlume { from { transform:translate(0,0); } to { transform:translate(14px,-8px); } }
+  .hero .ember { opacity:0; transform-box:fill-box; animation:hEmber 3.8s ease-out infinite; }
+  @keyframes hEmber { 0% { opacity:0; transform:translate(0,0); } 10% { opacity:1; } 100% { opacity:0; transform:translate(var(--ex),var(--ey)); } }
   .setup .lead { font-size:16px; line-height:1.5; }
   .setup label { display:block; margin:10px 0; font-weight:700; }
   .setup select, .nm input { font:inherit; font-size:16px; padding:6px 10px; border-radius:8px; border:1px solid #b9a27f; background:#fffdf6; }
@@ -139,6 +155,8 @@
   #map .glow { animation:tqGlow 3.2s ease-in-out infinite; }
   @keyframes tqGlow { 0%,100% { opacity:.55; } 50% { opacity:1; } }
   #map .puff { opacity:0; transform-box:fill-box; transform-origin:center; animation:tqPuff 3.9s ease-out infinite; }
+  #map .spark { opacity:0; transform-box:fill-box; transform-origin:center; animation:tqSpark 2.6s ease-out infinite; }
+  @keyframes tqSpark { 0% { opacity:0; transform:translate(0,0); } 12% { opacity:1; } 100% { opacity:0; transform:translate(var(--sx),-30px) scale(.4); } }
   @keyframes tqPuff { 0% { opacity:0; transform:translate(0,0) scale(.5); } 20% { opacity:.75; } 100% { opacity:0; transform:translate(10px,-34px) scale(2.2); } }
   #map .pcin.drop { animation:tqDrop .55s cubic-bezier(.3,1.6,.5,1) both; }
   @keyframes tqDrop { from { transform:translateY(-34px); opacity:0; } 60% { opacity:1; } to { transform:translateY(0); opacity:1; } }

@@ -100,6 +100,29 @@ function gSpotIcon(spot) {
   return '';
 }
 
+// the centre island: a basalt cone with lava running to the sea and a glowing crater holding the golden apple
+function volcanoCone(LR) {
+  let s = `<path d="${radialPath(th => LR(th).r)}" fill="url(#tqBasalt)"/>`;
+  // ridges from the rim to the shore
+  for (let k = 0; k < 14; k++) {
+    const th = k * 360 / 14 + 7; const a = polar(th, 9), b = polar(th + 5, LR(th + 5).r - 1);
+    s += `<path d="M${f1(a.x)},${f1(a.y)} L${f1(b.x)},${f1(b.y)}" stroke="#14100e" stroke-opacity="0.55" stroke-width="1.1"/>`;
+  }
+  // lava rivers: a hot glow under a bright core
+  [[-62, 1], [38, -1], [150, 1], [-150, -1], [95, 1]].forEach(([th, w]) => {
+    const r1 = LR(th).r + 3.5; let d = '';
+    for (let i = 0; i <= 8; i++) { const t = i / 8; const p = polar(th + w * Math.sin(t * 6) * 9 * t, 8 + (r1 - 8) * t); d += (i ? 'L' : 'M') + f1(p.x) + ',' + f1(p.y); }
+    s += `<path d="${d}" fill="none" stroke="#ff7a1a" stroke-opacity="0.45" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>`
+      + `<path d="${d}" fill="none" stroke="#ffc94a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+    const e = polar(th, r1); s += `<circle cx="${f1(e.x)}" cy="${f1(e.y)}" r="3" fill="#fff" fill-opacity="0.55"/>`; // steam where lava meets the sea
+  });
+  // the cone and its crater
+  s += `<circle r="12.5" fill="url(#tqCone)" stroke="#120d0b" stroke-width="0.9"/>`;
+  s += `<ellipse rx="8" ry="7" fill="url(#tqLava)" stroke="#2a0e04" stroke-width="1.2"/><ellipse cx="-2" cy="-2" rx="3" ry="2.2" fill="#fff6c0" opacity="0.75"/>`;
+  s += `<g${artRot ? ` transform="rotate(${-artRot})"` : ''}><g transform="scale(0.62)">${gSpotIcon('V')}</g></g>`;
+  return s;
+}
+
 // ---------- geometry shared with the map (harbour docks, bridge spots, ship water) ----------
 const SAND = 4.2;
 const lrCache = {};
@@ -143,10 +166,14 @@ function tileArt(defId, rot, opts = {}) {
   // shallows and surf hugging the coast, then the beach
   s += `<path d="${sandPath}" fill="none" stroke="#c9eef5" stroke-opacity="0.55" stroke-width="9" stroke-linejoin="round"/>`;
   s += `<path d="${sandPath}" fill="none" stroke="#fff" stroke-opacity="0.85" stroke-width="3.6" stroke-dasharray="5 2.2" stroke-linejoin="round"/>`;
-  s += `<path d="${sandPath}" fill="url(#tqSand)" stroke="#d9a94e" stroke-width="0.6"/><path d="${sandPath}" fill="url(#tqSandDots)"/>`;
+  const volc = def.spot === 'V';
+  if (volc) s += `<polygon points="${hexPts(S + 1)}" fill="url(#tqHotSea)"/>`;
+  s += volc ? `<path d="${sandPath}" fill="#3b302b" stroke="#1d1613" stroke-width="0.6"/><path d="${sandPath}" fill="url(#tqSandDots)"/>`
+    : `<path d="${sandPath}" fill="url(#tqSand)" stroke="#d9a94e" stroke-width="0.6"/><path d="${sandPath}" fill="url(#tqSandDots)"/>`;
   const isMtn = baseLand === ART.mtn1;
   s += `<path d="${landPath}" fill="${isMtn ? 'url(#tqMtn)' : 'url(#tqGrass)'}"/><path d="${landPath}" fill="${isMtn ? 'url(#tqMtnTex)' : 'url(#tqGrassTex)'}"/>`;
   s += `<path d="${landPath}" fill="none" stroke="${isMtn ? '#6b6457' : '#3d7a26'}" stroke-opacity="0.7" stroke-width="0.9"/>`;
+  if (volc) s += volcanoCone(LR);
 
   // mountain areas inside forest land (grey petals toward mountain edges)
   if (baseLand === ART.forest) {
@@ -201,7 +228,8 @@ function tileArt(defId, rot, opts = {}) {
 
   // centre building spot
   const sp = def.spot;
-  if (sp) {
+  if (sp === 'V') { /* the crater is the spot: drawn by volcanoCone */ }
+  else if (sp) {
     s += `<polygon points="${hexPts(S * 0.31)}" fill="#fff8e2" fill-opacity="0.55" stroke="#5a4a2a" stroke-opacity="0.35" stroke-width="0.7"/>`;
     s += `<polygon points="${hexPts(S * 0.25)}" fill="${SPOT_ART[sp].fill}" stroke="${sp === 'V' ? '#111' : '#222'}" stroke-width="${sp === 'V' ? 1.6 : 0.9}" ${sp === 'V' ? '' : 'stroke-dasharray="2.2 1.6"'}/>`;
     s += `<g${R ? ` transform="rotate(${-R})"` : ''}>${gSpotIcon(sp)}</g>`;
@@ -310,6 +338,10 @@ function ensureArtDefs() {
     <linearGradient id="tqGrass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9ccf62"/><stop offset="0.5" stop-color="#78b546"/><stop offset="1" stop-color="#5a9734"/></linearGradient>
     <pattern id="tqGrassTex" width="15" height="13" patternUnits="userSpaceOnUse"><g stroke="#2f6a1c" stroke-opacity="0.4" stroke-width="0.6" stroke-linecap="round" fill="none"><path d="M2,6 l0.6,-2.2 M3.4,6 l-0.2,-2.6 M4.6,6 l-0.7,-2"/><path d="M10,12 l0.5,-1.9 M11.2,12 l-0.1,-2.3 M12.3,12 l-0.6,-1.7"/></g><circle cx="8.5" cy="3" r="0.6" fill="#d8f0a0" opacity="0.6"/><circle cx="1" cy="11" r="0.5" fill="#f4e27a" opacity="0.7"/></pattern>
     <pattern id="tqMtnTex" width="19" height="17" patternUnits="userSpaceOnUse"><g fill="none" stroke-linecap="round"><path d="M2,4 l3,1.6 l2.2,-1 M12,12 l2.6,1.8 l2,-0.6 M7,14 l1.8,-1.2" stroke="#5d564a" stroke-opacity="0.45" stroke-width="0.7"/><path d="M2.4,3.2 l2.8,1.4 M12.3,11.2 l2.4,1.6" stroke="#fff" stroke-opacity="0.4" stroke-width="0.6"/></g><circle cx="15" cy="4" r="1" fill="#7d7568" opacity="0.4"/><circle cx="5" cy="10" r="0.7" fill="#f2ede4" opacity="0.5"/></pattern>
+    <radialGradient id="tqHotSea" cx="0.5" cy="0.5" r="0.55"><stop offset="0.3" stop-color="#ff8a3a" stop-opacity="0.55"/><stop offset="0.65" stop-color="#d9603a" stop-opacity="0.18"/><stop offset="1" stop-color="#d9603a" stop-opacity="0"/></radialGradient>
+    <radialGradient id="tqBasalt" cx="0.45" cy="0.4" r="0.65"><stop offset="0" stop-color="#5b4c45"/><stop offset="0.7" stop-color="#3a2f2a"/><stop offset="1" stop-color="#221b18"/></radialGradient>
+    <radialGradient id="tqCone" cx="0.38" cy="0.32" r="0.75"><stop offset="0" stop-color="#7a6658"/><stop offset="0.6" stop-color="#47392f"/><stop offset="1" stop-color="#241b16"/></radialGradient>
+    <radialGradient id="tqLava" cx="0.45" cy="0.42" r="0.6"><stop offset="0" stop-color="#fff3a0"/><stop offset="0.45" stop-color="#ffab2e"/><stop offset="0.8" stop-color="#e8420f"/><stop offset="1" stop-color="#7a1a06"/></radialGradient>
     <linearGradient id="tqMarket" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4dc5a"/><stop offset="1" stop-color="#cfa41c"/></linearGradient>
     <radialGradient id="tqShade" cx="0.42" cy="0.38" r="0.7"><stop offset="0.55" stop-color="#fff" stop-opacity="0.08"/><stop offset="0.8" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#1a1000" stop-opacity="0.28"/></radialGradient>
     <linearGradient id="tqFrame" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#145a72"/><stop offset="1" stop-color="#0b3344"/></linearGradient>
