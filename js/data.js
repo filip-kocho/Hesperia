@@ -153,6 +153,10 @@ const BRIDGE_PP = 3; // bridges are neutral: the builder gains this prestige at 
 // Golden apples are kept in a basket and score progressively at the end: 1+2+3+... (n apples = n(n+1)/2).
 const applePP = n => n * (n + 1) / 2;
 const CONQUEST_PP = 1; // each conquering token is worth 1 prestige at the end
+// End of the expedition: at the end of the season in which the bag runs empty OR a player has APPLE_END golden apples.
+const APPLE_END = 10;
+// The bag holds TILES_PER_PLAYER lands per expedition (84 = 6 × 14); the rest are set aside unseen at random.
+const TILES_PER_PLAYER = 14;
 
 // ---------- Royal Decrees ----------
 // [id, goal, metric, threshold, public gain, pubWin, pubLose, secWin, secLose, extraPP, extraStep]

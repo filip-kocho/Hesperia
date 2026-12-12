@@ -114,6 +114,7 @@ function newGame(names) {
   // bag
   for (const id in TILES) { if (id === 'start' || id === 'center') continue; for (let i = 0; i < TILES[id].count; i++) G.bag.push(id); }
   shuffle(G.bag);
+  G.bag.length = Math.min(G.bag.length, TILES_PER_PLAYER * n); // 14 lands per expedition, the others stay in the box
   // decks
   G.decks.decree = shuffle(Object.keys(DECREES).map(Number).filter(id => !DECREES_OUT.includes(id)));
   G.decks.event = shuffle(Object.keys(EVENTS).map(Number));
@@ -312,8 +313,10 @@ function endSeason() {
   G.season = (s + 1) % 4;
   if (G.season === 0) G.year++;
   // end check
-  if (G.bag.length === 0) {
-    G.endReason = 'The Unknown World is fully explored – the tile bag is empty.';
+  const appleKing = G.players.find(p => p.apples >= APPLE_END);
+  if (G.bag.length === 0 || appleKing) {
+    G.endReason = G.bag.length === 0 ? 'The Unknown World is fully explored – the tile bag is empty.'
+      : `${appleKing.name} has gathered ${APPLE_END} golden apples of Hesperia.`;
     finishGame();
     return;
   }
@@ -379,7 +382,8 @@ function doCollect() {
   const p = cur(); const t = G.turn; if (t.collected) return;
   const pr = collectPreview(p);
   gain(p, pr.tot);
-  if (pr.apples) { p.apples += pr.apples; log(`🍏 ${p.name} puts ${pr.apples} golden apple${pr.apples > 1 ? 's' : ''} from Volcano Island in the basket (${p.apples} = ${applePP(p.apples)} prestige).`, 'good'); }
+  if (pr.apples) { const before = p.apples; p.apples += pr.apples;
+    if (before < APPLE_END && p.apples >= APPLE_END) log(`🍏 ${p.name} has ${APPLE_END} golden apples – this is the last season of the expedition!`, 'big'); log(`🍏 ${p.name} puts ${pr.apples} golden apple${pr.apples > 1 ? 's' : ''} from Volcano Island in the basket (${p.apples} = ${applePP(p.apples)} prestige).`, 'good'); }
   const lost = capRes(p);
   t.collected = true; t.tradesLeft = countOf(p, 'market');
   t.collectReport = { ...pr, lost };

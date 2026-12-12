@@ -53,9 +53,10 @@ const TUT_STEPS = [
       <p>Decrees you win later must be decided at once: <b>public</b> 🚩 (reward now, fewer points at the end, at most 3 flags) or <b>secret</b> (more points, bigger penalty). A decree in your hand never changes side.</p>
       <p><b>Skills</b> come from Royal Challenges and <b>Treasures</b> from ★ tokens. Click any card picture to enlarge it.</p>` },
   { title: 'Golden apples', target: '#maparea', html: `<p>The great prize: every explorer or ship on <b>Volcano Island</b> collects one golden apple 🍏 in each Collect phase.</p>
-      <p>Apples score <b>1 + 2 + 3 + …</b> – 4 apples are worth 10 ⭐, 6 apples 21 ⭐. Explore toward the centre!</p>` },
+      <p>Apples score <b>1 + 2 + 3 + …</b> – 4 apples are worth 10 ⭐, 6 apples 21 ⭐. Explore toward the centre!</p>
+      <p>Watch the baskets: when anyone holds <b>10 apples</b>, the expedition ends with that season.</p>` },
   { title: 'Seasons and years', target: '#yearbox', html: `<p>Four seasons make a year, and in each season every player takes one turn. After winter the expedition furthest behind goes first, and a new event begins.</p>` },
-  { title: 'The end of the expedition', target: '#bagbox', html: `<p>This shows how many lands are left in the bag. When it runs empty the season is finished and the expedition ends.</p>
+  { title: 'The end of the expedition', target: '#bagbox', html: `<p>This shows how many lands are left in the bag. There are 14 lands per expedition. When the bag runs empty – or someone has 10 golden apples – the season is finished and the expedition ends.</p>
       <p>Then decrees, treasures, conquering tokens and golden apples are added – the most prestige wins.</p>` },
   { title: 'You are ready!', final: true, html: `<p>You know the essentials. Keep playing this game against the Rival, or read the full rule book any time from the top bar.</p>` },
 ];

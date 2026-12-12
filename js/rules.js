@@ -23,10 +23,10 @@ function rulesChapters() {
     ['story', 'The expedition', `
       <p class="rlead">The King sends 2–6 explorer groups into the Unknown World. Somewhere at its heart a volcano rises from the sea, and on its slopes grow the <b>golden apples of Hesperia</b>.</p>
       <p>Each player leads one expedition. You explore the unknown by laying land tiles, gather fish, wood, stone and metal, raise camps, harbours, workshops and wonders, sail and march across the map, and win the favour of the court.</p>
-      <div class="rbox"><b>Goal:</b> have the most <b>prestige ⭐</b> when the expedition ends. The expedition ends at the end of the season in which the bag of lands runs empty.</div>`],
+      <div class="rbox"><b>Goal:</b> have the most <b>prestige ⭐</b> when the expedition ends. The expedition ends at the end of the season in which the bag of lands runs empty <b>or</b> a player gathers ${APPLE_END} golden apples.</div>`],
     ['parts', 'What is in the game', `
       <h4>The map</h4>
-      <p>The world grows from seven fixed lands: <b>Volcano Island</b> in the centre and six <b>start lands</b> around it, one for each possible expedition. All other lands (${Object.keys(TILES).filter(k => k !== 'start' && k !== 'center').reduce((a, k) => a + TILES[k].count, 0)} tiles) are drawn from the bag during play. A golden <b>prestige track</b> frames the map; your wooden disc on it shows your prestige at every moment.</p>
+      <p>The world grows from seven fixed lands: <b>Volcano Island</b> in the centre and six <b>start lands</b> around it, one for each possible expedition. The other lands (${Object.keys(TILES).filter(k => k !== 'start' && k !== 'center').reduce((a, k) => a + TILES[k].count, 0)} tiles) go into the bag – <b>${TILES_PER_PLAYER} per expedition</b> – and are drawn during play. A golden <b>prestige track</b> frames the map; your wooden disc on it shows your prestige at every moment.</p>
       <h4>Reading a land tile</h4>
       <ul class="rlist">
         <li><b>Edges</b> – each of the six edges is <span class="tag sea">ocean</span>, <span class="tag forest">forest</span> (with a road) or <span class="tag mtn">mountain</span>. Touching edges must always match.</li>
@@ -44,6 +44,7 @@ function rulesChapters() {
       <p><b>Events</b> (one per year), <b>Royal Decrees</b> (secret goals), <b>Skills</b> (rewards of Royal Challenges) and <b>Treasures</b> (found on ★ tokens). Browse all of them under <b>Cards</b>.</p>`],
     ['setup', 'Setting up', `
       <ul class="rlist">
+        <li>Shuffle the lands and put <b>${TILES_PER_PLAYER} per expedition</b> into the bag (28 for two, 84 for six); return the rest to the box unseen.</li>
         <li>Each expedition gets a start land with its <b>base camp</b> and one <b>explorer</b> on it.</li>
         <li>Starting supplies: <b>4🐟 4🪵 2🪨 1🔩</b>.</li>
         <li>One <b>secret Royal Decree</b>, and the five spyglass markers (−1 … −5).</li>
@@ -104,7 +105,7 @@ function rulesChapters() {
       <p>Feeding is <b>accumulative</b>: the 1st explorer eats 1🐟, the 2nd 2🐟, the 3rd 3🐟, the 4th 4🐟 (four explorers eat 10🐟). Ships need 1🪵, 2🪵, 3🪵 for repairs.</p>
       <p>If you cannot pay, the unit on the last place returns to your board until you can afford it again.</p>`],
     ['apples', 'Golden apples', `
-      <p>Every explorer or ship on Volcano Island picks one golden apple each Collect phase. Apples grow more valuable the more you have – they score <b>1 + 2 + 3 + …</b> at the end:</p>
+      <p>Every explorer or ship on Volcano Island picks one golden apple each Collect phase. Apples grow more valuable the more you have – they score <b>1 + 2 + 3 + …</b> at the end. Careful: as soon as one player has <b>${APPLE_END} apples</b>, the expedition ends with that season.</p>
       ${rulesTable(['Apples', ...apples.map(a => a[0])], [['Prestige', ...apples.map(a => a[1])]], 'center')}`],
     ['cards', 'Cards', `
       <h4>Events</h4>
@@ -123,7 +124,9 @@ function rulesChapters() {
         <li><b>Relics</b> – special powers and prestige.</li>
         <li><b>Treasure maps</b> – collect parts of the same place: 1/2/3/4 parts score 5/15/25/35 ⭐.</li></ul>`],
     ['end', 'End of the expedition', `
-      <p>When the bag of lands is empty, the current season is played to its end. Then add to the prestige track:</p>
+      <p>The expedition ends at the end of the season in which either</p>
+      <ul class="rlist"><li>the bag of lands runs empty, or</li><li>a player has gathered <b>${APPLE_END} golden apples</b> in their basket.</li></ul>
+      <p>The current season is always played to its end, so every player gets the same number of turns in it. Then add to the prestige track:</p>
       <ul class="rlist">
         <li>Royal Decrees (public and secret, won or failed)</li>
         <li>Gemstones and relics kept, and treasure map sets</li>
