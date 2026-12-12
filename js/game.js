@@ -761,15 +761,18 @@ function doFeed() {
 }
 
 // ---------- decrees ----------
-function makePublic(idx) {
-  const p = cur(); const d = p.decrees[idx];
-  if (!d || d.pub) return 'Already public.';
-  if (p.decrees.filter(x => x.pub).length >= 3) return 'You have only 3 flags.';
-  d.pub = true;
-  const D = DECREES[d.id];
+// A decree is made public or kept secret only at the moment it is taken (the starting decree is always secret);
+// a decree in hand never changes side. Public: at most 3 flags, its public reward is taken at once.
+const FLAGS = 3;
+const flagsLeft = p => FLAGS - p.decrees.filter(d => d.pub).length;
+function takeDecree(p, id, pub) {
+  if (pub && flagsLeft(p) <= 0) pub = false;
+  p.decrees.push({ id, pub });
+  if (!pub) { log(`🔒 ${p.name} keeps a new secret decree.`); return null; }
+  const D = DECREES[id];
   log(`🚩 ${p.name} proclaims Royal Decree ${D.id} publicly: "${D.goal}".`);
   D.gain.split(' ').forEach(tok => {
-    if (tok === 'D') { const id = G.decks.decree.pop(); if (id) { p.decrees.push({ id, pub: false }); log(`${p.name} receives another secret decree.`); } return; }
+    if (tok === 'D') { const id = G.decks.decree.pop(); if (id) G.pending.push({ t: 'decreeSide', pid: p.id, id, why: `Reward of public decree ${D.id}: a new decree` }); return; }
     const m = tok.match(/^(\d+)(MV|W|S|M|F)$/); if (!m) return;
     const n = +m[1];
     if (m[2] === 'MV') queueMV(p, n, `Public decree ${D.id}`);

@@ -446,12 +446,11 @@ function phaseHTML(p, t) {
 function cardsHTML(p) {
   let s = `<details class="cards" open><summary>🃏 Cards</summary>`;
   const m = metrics(p);
-  s += `<div class="sub"><b>📜 Royal Decrees</b> (🚩 ${3 - p.decrees.filter(d => d.pub).length} flags left)</div>`;
+  s += `<div class="sub"><b>📜 Royal Decrees</b> (🚩 ${flagsLeft(p)} flags left)</div>`;
   p.decrees.forEach((d, i) => {
     const D = DECREES[d.id]; const val = m[D.metric]; const ok = val >= D.thr;
     s += `<div class="decree${d.pub ? ' pub' : ''}">${cardThumb('decree', D.id)}<div><b>${d.pub ? '🚩 Public' : '🔒 Secret'} #${D.id}:</b> ${esc(D.goal)} <span class="${ok ? 'ok' : 'no'}">(${val}/${D.thr})</span></div>
-      <small>${d.pub ? `Complete: +${D.pubWin} / else ${D.pubLose}` : `Secret: +${D.secWin}${D.extraPP ? ` (+${D.extraPP} per extra ${D.extraStep})` : ''}${DECREE_EXTRA_TEXT[D.id] ? ' (' + DECREE_EXTRA_TEXT[D.id] + ')' : ''} / else ${D.secLose} · Public reward: ${D.gain.replace(/D/, '+ secret decree')}, then +${D.pubWin}/${D.pubLose}`}</small>
-      ${!d.pub && p.decrees.filter(x => x.pub).length < 3 ? btn('🚩 Make public', `act(()=>makePublic(${i}))`, { cls: 'small' }) : ''}</div>`;
+      <small>${d.pub ? `Complete: +${D.pubWin} / else ${D.pubLose}` : `Secret: +${D.secWin}${D.extraPP ? ` (+${D.extraPP} per extra ${D.extraStep})` : ''}${DECREE_EXTRA_TEXT[D.id] ? ' (' + DECREE_EXTRA_TEXT[D.id] + ')' : ''} / else ${D.secLose} · Public reward: ${D.gain.replace(/D/, '+ secret decree')}, then +${D.pubWin}/${D.pubLose}`}</small></div>`;
   });
   s += `<div class="sub"><b>🎓 Skills</b></div>` + (p.skills.map(id => `<div class="skill" title="${esc(SKILLS[id].text)}">${cardThumb('skill', id)}<b>${SKILLS[id].name}</b> – ${esc(SKILLS[id].text)}</div>`).join('') || '<i class="small">Win Royal Challenges to gain skills.</i>');
   s += `<div class="sub"><b>💰 Treasures</b></div>` + (p.treasures.map(tid => {
@@ -523,7 +522,9 @@ function renderPending() {
       <p class="small">Storage holds ${cap} of each resource – anything above is lost.</p>
       <div class="mbtns">${btn(`Take ${mvText(q)} / ${it.n} MV`, 'resolveMV()', { cls: 'primary', disabled: q !== goal })}</div>`);
   } else if (it.t === 'decreePick') {
-    openModal(`${head}<h2>Royal Decrees</h2><p class="hint">${esc(it.why)} (kept secret)</p><div class="cpick">${it.options.map(id => `<button class="cardbtn" onclick="resolvePick(${id})">${cardImg('decree', id)}</button>`).join('')}</div>`, 'wide');
+    openModal(`${head}<h2>Royal Decrees</h2><p class="hint">${esc(it.why)}. Decide now whether it is public or secret – it cannot be changed later.</p><div class="cpick">${it.options.map(id => decreeChoice(who, id, `resolvePick(${id},PUB)`)).join('')}</div>`, 'wide');
+  } else if (it.t === 'decreeSide') {
+    openModal(`${head}<h2>A new Royal Decree</h2><p class="hint">${esc(it.why)}. Decide now whether it is public or secret – it cannot be changed later.</p><div class="cpick">${decreeChoice(who, it.id, 'resolveDecreeSide(PUB)')}</div>`, 'wide');
   } else if (it.t === 'treasurePick') {
     openModal(`${head}<h2>Treasure Hunters</h2><p class="hint">${esc(it.why)}</p><div class="cpick">${it.options.map(id => `<button class="cardbtn" onclick="resolvePick(${id})">${cardImg('treasure', id)}</button>`).join('')}</div>`, 'wide');
   } else if (it.t === 'tilePick') {
@@ -539,11 +540,22 @@ function resolveMV() {
   gain(p, mvSel); capRes(p); log(`${p.name} takes ${costStr(mvSel)} (${it.why}).`);
   mvSel = null; resolvePending();
 }
-function resolvePick(x) {
+// a decree card with the two ways to take it: public (reward now, fewer points) or secret (more points, bigger risk)
+function decreeChoice(p, id, call) {
+  const D = DECREES[id]; const can = flagsLeft(p) > 0;
+  return `<div class="dchoice">${cardImg('decree', id)}<div class="dbtns">
+    ${btn(`🚩 Public – take ${esc(resText(D.gain))} now`, call.replace('PUB', 'true'), { cls: 'primary', disabled: !can, title: can ? `Scores +${D.pubWin} / ${D.pubLose} at the end` : 'No flags left (3 public decrees)' })}
+    ${btn(`🔒 Secret`, call.replace('PUB', 'false'), { title: `Scores +${D.secWin} / ${D.secLose} at the end` })}</div></div>`;
+}
+function resolveDecreeSide(pub) {
+  const it = G.pending.shift(); const p = G.players[it.pid];
+  takeDecree(p, it.id, pub); capRes(p); closeModal(); render();
+}
+function resolvePick(x, pub) {
   const it = G.pending[0]; const p = G.players[it.pid];
   if (it.t === 'decreePick') {
-    p.decrees.push({ id: x, pub: false }); it.options.filter(o => o !== x).forEach(o => G.decks.decree.unshift(o));
-    log(`${p.name} keeps a new secret decree.`);
+    it.options.filter(o => o !== x).forEach(o => G.decks.decree.unshift(o));
+    G.pending.shift(); takeDecree(p, x, !!pub); capRes(p); closeModal(); render(); return;
   } else if (it.t === 'treasurePick') {
     it.options.filter(o => o !== x).forEach(o => G.decks.treasure.unshift(o));
     G.pending.shift(); receiveTreasure(p, x, it.noScholar); closeModal(); render(); return;

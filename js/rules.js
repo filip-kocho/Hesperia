@@ -112,7 +112,11 @@ function rulesChapters() {
         <li><b>Shaman prediction</b> – a good or ill omen for one kind of building or resource this year.</li>
         <li><b>Royal Challenge</b> – the King rewards whoever leads in something by the end of the year (MV, a decree to choose, prestige and Skill cards).</li></ul>
       <h4>Royal Decrees</h4>
-      <p>Decrees are goals. You start with one <b>secret</b> decree. At any time you may raise a flag and make one <b>public</b> (at most 3 flags): you take its public reward at once, and at the end it scores its public value (+ if completed, − if not). A decree kept secret scores more if completed – and costs more if failed.</p>
+      <p>Decrees are goals that score at the end. You start with one decree, which is always <b>secret</b>.</p>
+      <p>Whenever you take a new decree later (for example as a Royal Challenge reward), you must decide <b>at once</b> how to take it:</p>
+      <ul class="rlist"><li><b>Public</b> 🚩 – place a flag (at most 3): take its public reward immediately; at the end it scores its public value (+ if completed, − if not).</li>
+        <li><b>Secret</b> – no reward now; at the end it scores more if completed, and costs more if failed.</li></ul>
+      <div class="rbox">A decree in your hand never changes side: a secret decree cannot be made public later.</div>
       <h4>Skills</h4><p>Permanent abilities won in Royal Challenges.</p>
       <h4>Treasures</h4>
       <ul class="rlist"><li><b>Gemstones</b> – trade for MV at any time, or keep them for prestige at the end.</li>
@@ -134,7 +138,7 @@ function rulesChapters() {
         <li>A camp counts only together with its explorer: invoke explorers as you build camps, but remember they must be fed.</li>
         <li>Explore toward the centre: Volcano Island's apples score more and more.</li>
         <li>Keep at least one explorer or ship near the frontier – you can only place lands next to them.</li>
-        <li>Make a decree public when you are sure; the instant reward helps a lot early.</li>
+        <li>When you win a new decree, take it public if you need the reward now; keep it secret only if you are sure you can complete it.</li>
       </ul>
       <p>New to the game? Try the <a href="#" onclick="startTutorial();return false;">interactive tutorial</a>.</p>`],
     ['notes', "Designer's notes", `

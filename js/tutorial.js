@@ -49,7 +49,8 @@ const TUT_STEPS = [
   { title: 'The Chronicle', target: 'details.log', enter: () => { ui.showLog = true; }, html: `<p>Your turn again! The <b>Chronicle</b> lists everything that happened – open it to see what the Rival did.</p>` },
   { title: 'Your player board', target: '#boardDock', pos: 'top', enter: () => { ui.showBoard = true; }, html: `<p>Every piece starts on your board and moves to the map when you build or invoke it. Each spot shows its <b>benefit</b> (green), <b>cost</b> (grey), <b>prestige</b> (yellow) and <b>food</b> (red).</p>
       <p>A camp's prestige counts while the explorer with the same number is on the map. Completing a row earns its pentagon bonus.</p>` },
-  { title: 'Your cards', target: 'details.cards', html: `<p>You hold a secret <b>Royal Decree</b> – a goal that scores at the end. Raise a flag 🚩 to make it public: you get its reward now, but it scores less at the end.</p>
+  { title: 'Your cards', target: 'details.cards', html: `<p>You hold a secret <b>Royal Decree</b> – a goal that scores at the end. Your first decree is always secret.</p>
+      <p>Decrees you win later must be decided at once: <b>public</b> 🚩 (reward now, fewer points at the end, at most 3 flags) or <b>secret</b> (more points, bigger penalty). A decree in your hand never changes side.</p>
       <p><b>Skills</b> come from Royal Challenges and <b>Treasures</b> from ★ tokens. Click any card picture to enlarge it.</p>` },
   { title: 'Golden apples', target: '#maparea', html: `<p>The great prize: every explorer or ship on <b>Volcano Island</b> collects one golden apple 🍏 in each Collect phase.</p>
       <p>Apples score <b>1 + 2 + 3 + …</b> – 4 apples are worth 10 ⭐, 6 apples 21 ⭐. Explore toward the centre!</p>` },
@@ -79,7 +80,8 @@ function tutClose() { TUT.coach = false; drawCoach(); document.querySelectorAll(
 function tutRivalPending() {
   const it = G.pending[0]; const p = G.players[it.pid];
   if (it.t === 'mv') { gain(p, { w: 2 * it.n, f: 2 * it.n }); capRes(p); G.pending.shift(); }
-  else if (it.t === 'decreePick') { p.decrees.push({ id: it.options[0], pub: false }); G.pending.shift(); }
+  else if (it.t === 'decreePick') { G.pending.shift(); takeDecree(p, it.options[0], flagsLeft(p) > 1); capRes(p); }
+  else if (it.t === 'decreeSide') { G.pending.shift(); takeDecree(p, it.id, false); }
   else if (it.t === 'treasurePick') { G.pending.shift(); receiveTreasure(p, it.options[0], it.noScholar); }
   else if (it.t === 'tilePick') { G.pending.shift(); setDraw(it.options[0], 'bag'); G.bag.push(it.options[1]); }
   else G.pending.shift();

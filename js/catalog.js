@@ -113,7 +113,7 @@ function showCatalog(tab) {
   ];
   const grid = (kind, ids) => `<div class="cgrid">${ids.map(id => catCard(kind, +id)).join('')}</div>`;
   let body = '';
-  if (catalogTab === 'decree') body = `<p class="hint">Private missions from the King. Make one public (place a flag) for an instant reward, or keep it secret for more prestige at the end. Click a card to enlarge it.</p>` + grid('decree', Object.keys(DECREES).filter(id => !DECREES_OUT.includes(+id)));
+  if (catalogTab === 'decree') body = `<p class="hint">Missions from the King. When you take a decree you decide once: make it public (place a flag) for an instant reward, or keep it secret for more prestige at the end. Your first decree is always secret. Click a card to enlarge it.</p>` + grid('decree', Object.keys(DECREES).filter(id => !DECREES_OUT.includes(+id)));
   if (catalogTab === 'event') {
     const grp = (title, kinds) => `<h3 class="cgh">${title}</h3>` + grid('event', Object.keys(EVENTS).filter(id => kinds.includes(EVENTS[id].kind)));
     body = `<p class="hint">One event is drawn at the start of every year and lasts the whole year. Click a card to enlarge it.</p>` + grp('Nature', ['nature', 'nature+']) + grp('Shaman Predictions', ['shaman-', 'shaman+']) + grp('Royal Challenges', ['challenge']);
