@@ -121,6 +121,14 @@ function seaDecor() {
 }
 
 // ---------- map ----------
+// bevelled tile edge: light catches the upper edges, the lower edges fall into shade
+const TILE_THICK = 6;
+function tileBevel() {
+  const v = i => vPt(i, S - 1.1); const pt = i => `${f1(v(i).x)},${f1(v(i).y)}`;
+  return `<polygon points="${hexPts()}" fill="none" stroke="#3e3020" stroke-width="1.2" stroke-opacity="0.75"/>
+    <polyline points="${[4, 5, 0, 1].map(pt).join(' ')}" fill="none" stroke="#fff" stroke-opacity="0.55" stroke-width="2.2" stroke-linejoin="round"/>
+    <polyline points="${[1, 2, 3, 4].map(pt).join(' ')}" fill="none" stroke="#1d1408" stroke-opacity="0.35" stroke-width="2.2" stroke-linejoin="round"/>`;
+}
 function renderMap() {
   const svg = $('#map');
   const W = svg.clientWidth || 800, H = svg.clientHeight || 600;
@@ -138,15 +146,21 @@ function renderMap() {
   if (ui.hoverOpt) ui.hoverOpt.cells.forEach(c => optCells.add(c));
   s += seaDecor();
   s += trackSVG();
-  // shadows of the explored lands (one light from the top left)
-  let sh = ''; for (const k of Object.keys(G.cells)) { const { x, y } = cellPx(k); sh += `<polygon points="${hexPts(S, x + 4, y + 7)}"/>`; }
-  s += `<g fill="#06232f" opacity="0.32">${sh}</g>`;
+  // explored lands are thick cardboard tiles: a cast shadow, then the layered side, then the printed top
+  const TH = TILE_THICK;
+  let sh = '', side = '';
+  for (const k of Object.keys(G.cells)) {
+    const { x, y } = cellPx(k);
+    sh += `<polygon points="${hexPts(S + 1, x + 5, y + TH + 6)}"/>`;
+    side += `<polygon points="${hexPts(S, x, y + TH)}" fill="url(#tqTileSide)"/><polygon points="${hexPts(S, x, y + TH * 0.5)}" fill="none" stroke="#6a5536" stroke-width="0.7" stroke-opacity="0.6"/>`;
+  }
+  s += `<g fill="#04161e" opacity="0.38">${sh}</g><g stroke="#3e3020" stroke-width="1">${side}</g>`;
   for (const k of allMapKeys()) {
     const { x, y } = cellPx(k); const cell = G.cells[k];
     s += `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)})" data-cell="${k}" class="cell">`;
     if (cell) {
       s += tileArt(cell.def, cell.rot, { tr: cell.tokens });
-      s += `<polygon points="${hexPts()}" fill="none" stroke="#2c4a6b" stroke-width="1" opacity="0.6"/>`;
+      s += tileBevel();
     } else {
       s += `<polygon points="${hexPts(S - 2)}" fill="url(#tqFog)" fill-opacity="0.78" stroke="#e9dcb4" stroke-width="1.2" stroke-opacity="0.5"/>`;
     }
