@@ -107,6 +107,8 @@ function iconizeNode(root) {
 new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) { if (n.nodeType === 1) iconizeNode(n); else if (n.nodeType === 3 && n.parentElement) iconizeNode(n.parentElement); } })
   .observe(document.documentElement, { childList: true, subtree: true });
 document.addEventListener('DOMContentLoaded', () => { ensureArtDefs(); iconizeNode(document.body); });
+// the sticky header's height, so the map fills exactly the rest of the window
+document.addEventListener('DOMContentLoaded', () => { const h = $('header'); const set = () => document.documentElement.style.setProperty('--hdr', h.offsetHeight + 'px'); set(); new ResizeObserver(set).observe(h); });
 
 // ---------- map art: units, sea and decorations ----------
 function unitSprite(type, col, sel) {
@@ -459,7 +461,7 @@ function renderSide() {
   s += `<div class="phases">${PHASES.map(ph => `<div class="ph${ph === G.phase ? ' on' : ''}${PHASES.indexOf(ph) < PHASES.indexOf(G.phase) ? ' done' : ''}">${PHASE_LABEL[ph]}</div>`).join('')}</div>`;
   s += resBar(p);
   s += `<div class="phasebox">${phaseHTML(p, t)}</div>`;
-  s += `<button class="boardbtn" onclick="ui.showBoard=!ui.showBoard;render()">📋 ${ui.showBoard ? 'Hide' : 'Show'} player board (under the map)</button>`;
+  s += `<button class="boardbtn" onclick="ui.showBoard=!ui.showBoard;render();if(ui.showBoard)$('#boardDock').scrollIntoView({behavior:'smooth'})">📋 ${ui.showBoard ? 'Hide' : 'Show'} player board (below the map)</button>`;
   s += cardsHTML(p);
   s += logHTML();
   $('#side').innerHTML = s;
