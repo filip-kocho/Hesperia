@@ -531,6 +531,16 @@
   .markers .marker .mv { align-self:stretch; align-items:flex-end; padding-bottom:1px; }
   .markers .marker .mcost { padding-bottom:1px; line-height:1.1; }
   .mempty { font-size:11px; color:#7a6a4a; font-style:italic; }
+  /* workshops: one frame size for all four, with room above each for the market awning, so labels and frames line up */
+  .p-shops .bgroup { border-width:6px !important; margin:18px 0 0 !important; padding:4px 5px; }
+  .p-shops .bgroup.f-sawmill { margin:18px 7px 0 !important; }
+  .bgroup.f-quarry { background:linear-gradient(#f4f3ef,#dedcd4) padding-box,
+      linear-gradient(90deg,transparent 0 13px,#4e5056 13px 14px) 0 0/27px 6px repeat-x border-box,
+      linear-gradient(90deg,transparent 0 6px,#4e5056 6px 7px,transparent 7px 20px,#4e5056 20px 21px) 0 100%/27px 6px repeat-x border-box,
+      linear-gradient(#a3a5ab,#7d8087) border-box; }
+  .p-shops .shop { gap:0; }
+  .p-shops .shop-h { height:16px; }
+  .p-shops .bp-b { align-items:stretch; }
   /* ---------- card catalog ---------- */
   .ctabs { display:flex; gap:4px; flex-wrap:wrap; margin-bottom:6px; }
   .ctabs button.on { background:#6b4a2b; color:#fff; }
