@@ -1,5 +1,5 @@
 // Hesperia – player board drawn after the printed "Red Player Board" design:
-// four camp houses (camp + explorer) with their storehouses beneath, golden-apple basket,
+// four camp houses (camp + explorer) with their storehouses beneath,
 // distant-discovery compasses and spyglass markers, the ship boat, markets, sawmills/quarries/forges and wonders.
 // A component still sitting on its spot = not built yet; an empty grey spot = that component is on the map.
 'use strict';
@@ -126,20 +126,6 @@ function boardHTML(p) {
   }
   houses += '<div></div>';
 
-  // ----- golden apple basket (scores 1+2+3+... at the end) -----
-  const na = p.apples; const shown = Math.min(na, 21);
-  let pile = ''; let left = shown, row = 0;
-  while (left > 0) { const inRow = Math.min(left, 7 - row); for (let k = 0; k < inRow; k++) pile += `<circle cx="${f1(50 + (k - (inRow - 1) / 2) * 11)}" cy="${f1(45 - row * 9)}" r="5.6" fill="url(#apShine)" stroke="#8a6500" stroke-width="0.9"/>`; left -= inRow; row++; }
-  const basket = `<div class="basket" title="Golden apples score 1+2+3+… at the end of the expedition"><svg viewBox="0 0 100 86" width="92" height="79">
-      <defs><radialGradient id="apShine" cx="0.35" cy="0.3" r="0.75"><stop offset="0" stop-color="#fff6c0"/><stop offset="0.35" stop-color="#f7c932"/><stop offset="1" stop-color="#c98a0c"/></radialGradient>
-        <linearGradient id="bkWood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c98a45"/><stop offset="1" stop-color="#8a5020"/></linearGradient></defs>
-      <path d="M22,50 Q50,8 78,50" fill="none" stroke="#5a3512" stroke-width="4.5"/><path d="M22,50 Q50,8 78,50" fill="none" stroke="#b07a3a" stroke-width="2.2"/>
-      ${pile}
-      <path d="M8,50 L92,50 L82,82 L18,82 Z" fill="url(#bkWood)" stroke="#5a3512" stroke-width="1.4"/>
-      <path d="M14,60 L86,60 M17,70 L83,70 M30,50 L33,82 M50,50 L50,82 M70,50 L67,82" stroke="#7a4818" stroke-width="1.3"/>
-      <path d="M8,50 L92,50" stroke="#e2b06a" stroke-width="2"/></svg>
-    <div class="aseal">🍏 ${na} = <b class="eg">${applePP(na)}</b>⭐</div><div class="asub">1+2+3+… at the end</div></div>`;
-
   // ----- distant discoveries and spyglass markers -----
   let comp = '';
   for (let i = 0; i < 5; i++) {
@@ -169,7 +155,6 @@ function boardHTML(p) {
       <span class="bscore" title="prestige now (track + buildings on the map; pentagon bonuses count at the end)">⭐ ${p.pp + buildingPP(p)}</span><span class="bapples" title="golden apples">🍏 ${p.apples}</span><span class="btok" title="conquering tokens, 1 prestige each at the end">⚔️ ${p.conquest}</span>${p.freeBuild ? `<span title="free buildings">free ×${p.freeBuild}</span>` : ''}</div>
     <div class="bgrid">
       ${panel('p-camps', 'Camps, Explorers &amp; Storehouses', `<div class="houses">${houses}</div>`)}
-      ${panel('p-basket', 'Golden Apples', basket)}
       ${panel('p-harbor', 'Harbors &amp; Ships', `<div class="grp"><div class="boat">${ships}</div>${rowPent('harbor')}</div>`)}
       ${panel('p-dist', 'Distant Discoveries', `<div class="compasses">${comp}${spy}</div><div class="markers">${markers}</div>`)}
       ${panel('p-shops', 'Workshops', `${shop('market')}${shop('sawmill')}${shop('quarry')}${shop('forge')}`)}

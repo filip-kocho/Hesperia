@@ -512,6 +512,14 @@
   .p-harbor .boat { position:relative; margin-bottom:7px; }
   .p-harbor .boat::after { content:''; position:absolute; left:-6px; right:-6px; bottom:-9px; height:7px;
     background:radial-gradient(circle 5px at 5px 0,transparent 4px,#5b9bd5 4.5px,#3a78b8 6px,transparent 6.5px) 0 0/10px 7px repeat-x; }
+  /* ---------- player board v5: no apple panel; harbors and wonders beside the camps; centred banners ---------- */
+  .bgrid { grid-template-columns:auto 1fr; grid-template-areas:"camps harbor" "camps wonders" "shops shops" "dist stats"; }
+  .p-harbor .bp-b, .p-wonders .bp-b { justify-content:center; }
+  .bstats { flex-direction:column; justify-content:center; align-items:center; gap:4px; padding:6px 12px; text-align:center; }
+  .bp-h { justify-content:center; }
+  .bp-t { margin:0; }
+  .shop { align-items:stretch; }
+  .shop-h { justify-content:center; padding:0 34px 0 0; }
   /* ---------- card catalog ---------- */
   .ctabs { display:flex; gap:4px; flex-wrap:wrap; margin-bottom:6px; }
   .ctabs button.on { background:#6b4a2b; color:#fff; }

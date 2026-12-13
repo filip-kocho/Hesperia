@@ -39,7 +39,7 @@ function rulesChapters() {
         <li><b>Treasure chests</b> – a ★ token is placed on each when the land is explored.</li>
       </ul>
       <h4>Your player board</h4>
-      <p>Every piece starts on your board and goes to the map when you build or invoke it. The board shows what the next piece costs, how much prestige it brings, its benefit and how much it eats. Beneath each camp house is its <b>storehouse</b>; your golden apple basket, distant discoveries and spyglass markers live here too. Open it with <b>Board</b> or click a player's name.</p>
+      <p>Every piece starts on your board and goes to the map when you build or invoke it. The board shows what the next piece costs, how much prestige it brings, its benefit and how much it eats. Beneath each camp house is its <b>storehouse</b>; your distant discoveries and spyglass markers live here too, and the top bar shows your golden apples. Open it with <b>Board</b> or click a player's name.</p>
       <h4>Cards</h4>
       <p><b>Events</b> (one per year), <b>Royal Decrees</b> (secret goals), <b>Skills</b> (rewards of Royal Challenges) and <b>Treasures</b> (found on ★ tokens). Browse all of them under <b>Cards</b>.</p>`],
     ['setup', 'Setting up', `
