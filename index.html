@@ -39,6 +39,8 @@
   .cell { cursor:pointer; }
   .hl-valid { fill:rgba(120,230,110,.28); stroke:#7cf06a; stroke-width:3; }
   .hl-valid2 { fill:none; stroke:#7cf06a; stroke-width:2; stroke-dasharray:6 5; }
+  .hl-valid { fill:rgba(70,200,70,.38); stroke:#2fb22a; stroke-width:3.5; filter:drop-shadow(0 0 5px rgba(60,200,60,.9)); }
+  .hl-valid2 { stroke:#2fa82a; stroke-width:2.6; }
   .hl-reach { fill:rgba(255,226,90,.32); stroke:#ffd23d; stroke-width:3; }
   .hl-home { fill:rgba(120,190,255,.3); stroke:#8fd0ff; stroke-width:3; }
   .hl-opt { fill:rgba(255,140,220,.28); stroke:#ff6fdc; stroke-width:3; }
@@ -131,6 +133,9 @@
   @keyframes hPulse { 0%,100% { opacity:.6; } 50% { opacity:1; } }
   .hero .plume { animation:hPlume 10s ease-in-out infinite alternate; }
   @keyframes hPlume { from { transform:translate(0,0); } to { transform:translate(14px,-8px); } }
+  .mist-a { animation:mistDrift 38s ease-in-out infinite alternate; } .mist-b { animation:mistDrift 52s ease-in-out infinite alternate-reverse; }
+  @keyframes mistDrift { from { transform:translate(-9px,3px); } to { transform:translate(11px,-4px); } }
+  @media (prefers-reduced-motion: reduce) { .mist-a, .mist-b { animation:none; } }
   .hero .ember { opacity:0; transform-box:fill-box; animation:hEmber 3.8s ease-out infinite; }
   @keyframes hEmber { 0% { opacity:0; transform:translate(0,0); } 10% { opacity:1; } 100% { opacity:0; transform:translate(var(--ex),var(--ey)); } }
   .setup .lead { font-size:16px; line-height:1.5; }

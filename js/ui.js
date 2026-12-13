@@ -145,6 +145,30 @@ function cartouche() {
     <text y="-1" font-family="Cinzel, Georgia, serif" font-weight="800" font-size="25" letter-spacing="4" fill="#0b3344" text-anchor="middle" dominant-baseline="central">HESPERIA</text>
     <text y="14" font-family="Georgia, serif" font-style="italic" font-size="10.5" fill="#6a5e48" text-anchor="middle" dominant-baseline="central">the Unknown World · terra incognita</text></g>`;
 }
+// ---------- the unknown: a bank of mist over every unexplored space ----------
+// A soft blurred base sheet, then drifting puffs of cloud (fixed per space, so the mist does not jump on redraw).
+function mistSVG() {
+  const empty = allMapKeys().filter(k => !G.cells[k]); if (!empty.length) return '';
+  const hash = (k, n) => { let h = 2166136261; for (const ch of k + n) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return ((h >>> 0) % 1000) / 1000; };
+  let base = '', puffA = '', puffB = '', shade = '';
+  empty.forEach(k => {
+    const { x, y } = cellPx(k);
+    base += `<polygon points="${hexPts(S + 6, x, y)}"/>`;
+    for (let j = 0; j < 3; j++) {
+      const px = x + (hash(k, j) - 0.5) * S * 1.1, py = y + (hash(k, j + 7) - 0.5) * S * 0.9;
+      const rx = S * (0.35 + hash(k, j + 3) * 0.35), ry = rx * (0.5 + hash(k, j + 11) * 0.25);
+      const e = `<ellipse cx="${f1(px)}" cy="${f1(py)}" rx="${f1(rx)}" ry="${f1(ry)}" opacity="${f1(0.45 + hash(k, j + 5) * 0.45)}"/>`;
+      if (j % 2) puffB += e; else puffA += e;
+      if (j === 0) shade += `<ellipse cx="${f1(px + 4)}" cy="${f1(py + ry * 0.7)}" rx="${f1(rx * 0.9)}" ry="${f1(ry * 0.55)}"/>`;
+    }
+  });
+  return `<g class="mist" pointer-events="none">
+    <g fill="url(#tqMist)" filter="url(#tqMistSoft)" opacity="0.88">${base}</g>
+    <g class="mist-a" fill="#6f8792" opacity="0.28" filter="url(#tqMistBlur)">${shade}</g>
+    <g class="mist-a" fill="#f7fafa" filter="url(#tqMistBlur)">${puffA}</g>
+    <g class="mist-b" fill="#e3ebee" opacity="0.85" filter="url(#tqMistBlur)">${puffB}</g>
+  </g>`;
+}
 function seaDecor() {
   // static waves on a wide sea, a compass rose and a far ship outside the frame
   let s = `<rect x="-1600" y="-1400" width="3200" height="2800" fill="url(#tqWaves)"/>` + cartouche() + seaSerpent();
@@ -226,6 +250,7 @@ function renderMap() {
     sh += `<polygon points="${hexPts(S + 1, x + 5, y + TH + 6)}"/>`;
     side += `<polygon points="${hexPts(S, x, y + TH)}" fill="url(#tqTileSide)"/><polygon points="${hexPts(S, x, y + TH * 0.5)}" fill="none" stroke="#6a5536" stroke-width="0.7" stroke-opacity="0.6"/>`;
   }
+  s += mistSVG();
   s += `<g fill="#04161e" opacity="0.38">${sh}</g><g stroke="#3e3020" stroke-width="1">${side}</g>`;
   for (const k of allMapKeys()) {
     const { x, y } = cellPx(k); const cell = G.cells[k];
@@ -234,7 +259,7 @@ function renderMap() {
       s += tileArt(cell.def, cell.rot, { tr: cell.tokens });
       s += tileBevel();
     } else {
-      s += `<polygon points="${hexPts(S - 2)}" fill="url(#tqFog)" fill-opacity="0.78" stroke="#e9dcb4" stroke-width="1.2" stroke-opacity="0.5"/>`;
+      s += `<polygon points="${hexPts(S)}" fill="transparent"/>`; // the mist is drawn beneath; this is the click target
     }
     if (valid.has(k)) s += `<polygon points="${hexPts(S - 3)}" class="hl-valid"/>`;
     else if (valid2.has(k)) s += `<polygon points="${hexPts(S - 3)}" class="hl-valid2"/>`;
