@@ -478,13 +478,10 @@
             mask:radial-gradient(circle at 6px calc(100% - 6px),#000 5.6px,transparent 6px) 0 0/12px 100% repeat-x, linear-gradient(#000,#000) 0 0/100% calc(100% - 6px) no-repeat;
     filter:drop-shadow(0 2px 1px rgba(0,0,0,.35)); }
   .bgroup.f-market::after { content:''; position:absolute; left:-11px; right:-11px; top:-23px; height:4px; border-radius:2px; background:linear-gradient(#9b6630,#5a3214); }
-  /* Sawmill: a frame of logs with cut ends showing their rings */
+  /* Sawmill: a frame of logs */
   .bgroup.f-sawmill { border-width:6px 6px; border-radius:9px; margin:0 6px;
     background:linear-gradient(#fbf1dc,#ecd9b4) padding-box,
       repeating-linear-gradient(0deg,#6b3e1a 0 2px,#8f5a2a 2px 4px,#a86c34 4px 6px) border-box; }
-  .bgroup.f-sawmill::before, .bgroup.f-sawmill::after { content:''; position:absolute; top:50%; width:14px; height:14px; margin-top:-7px; border-radius:50%;
-    background:repeating-radial-gradient(circle,#e8c48a 0 1.5px,#b98444 1.5px 2.6px); box-shadow:0 0 0 1.5px #5a3214; }
-  .bgroup.f-sawmill::before { left:-13px; } .bgroup.f-sawmill::after { right:-13px; }
   /* Quarry: a dry-stone wall of grey blocks */
   .bgroup.f-quarry { border-width:7px; border-radius:3px;
     background:linear-gradient(#f4f3ef,#dedcd4) padding-box,
@@ -503,7 +500,7 @@
     background:repeating-linear-gradient(118deg,rgba(150,140,170,.13) 0 1px,transparent 1px 9px) padding-box, linear-gradient(#ffffff,#e9e6ee) padding-box,
       linear-gradient(90deg,#b8902e,#f1d88a 50%,#b8902e) border-box; box-shadow:0 2px 3px rgba(0,0,0,.3); }
   .bgroup.f-wonders::before { content:''; position:absolute; left:6%; right:6%; top:-29px; height:22px;
-    clip-path:polygon(0 100%,50% 0,100% 100%); background:radial-gradient(ellipse at 50% 85%,#fffaf0 0 18%,transparent 19%),linear-gradient(#ecd07a,#a98222); }
+    clip-path:polygon(0 100%,50% 0,100% 100%); background:linear-gradient(#ecd07a,#a98222); }
   .bgroup.f-wonders::after { content:''; position:absolute; left:-12px; right:-12px; top:-10px; height:5px; border-radius:2px;
     background:linear-gradient(#f1d88a,#a07a22); box-shadow:0 1px 1px rgba(0,0,0,.35); }
   .wcol { display:flex; flex-direction:column; align-items:center; gap:2px; }
@@ -533,7 +530,6 @@
   .mempty { font-size:11px; color:#7a6a4a; font-style:italic; }
   /* workshops: one frame size for all four, with room above each for the market awning, so labels and frames line up */
   .p-shops .bgroup { border-width:6px !important; margin:18px 0 0 !important; padding:4px 5px; }
-  .p-shops .bgroup.f-sawmill { margin:18px 7px 0 !important; }
   .bgroup.f-quarry { background:linear-gradient(#f4f3ef,#dedcd4) padding-box,
       linear-gradient(90deg,transparent 0 13px,#4e5056 13px 14px) 0 0/27px 6px repeat-x border-box,
       linear-gradient(90deg,transparent 0 6px,#4e5056 6px 7px,transparent 7px 20px,#4e5056 20px 21px) 0 100%/27px 6px repeat-x border-box,
