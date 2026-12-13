@@ -438,7 +438,7 @@ function renderHeader() {
   $('#players').innerHTML = G.order.map((pid, i) => {
     const p = G.players[pid]; const isCur = pid === me.id && !G.gameOver;
     return `<div class="pchip${isCur ? ' cur' : ''}" style="--pc:${pcol(pid)}" onclick="showPlayer(${pid})" title="Click for details">
-      <div class="pname">${i === 0 ? '🌙' : ''}☀️${i + 1} ${p.bot ? '🤖 ' : ''}${esc(p.name)}</div>
+      <div class="pname" title="${p.bot ? (p.style === 'apples' ? 'Bot – hunts the golden apples of Unknown Island' : 'Bot – builder') : ''}">${i === 0 ? '🌙' : ''}☀️${i + 1} ${p.bot ? (p.style === 'apples' ? '🤖🍏 ' : '🤖 ') : ''}${esc(p.name)}</div>
       <div class="pstats">⭐${p.pp + buildingPP(p)} 🍏${p.apples} ⚔️${p.conquest} 🃏${p.decrees.length}</div></div>`;
   }).join('');
 }
@@ -817,7 +817,7 @@ function setupNames() {
 function startNew() {
   const n = +$('#np').value; const names = Array.from({ length: n }, (_, i) => $('#pn' + i).value.trim() || PLAYER_COLORS[i].name);
   const bots = Array.from({ length: n }, (_, i) => (document.querySelector(`input[name="pt${i}"]:checked`) || {}).value === 'bot');
-  closeModal(); newGame(names); G.players.forEach((p, i) => { p.bot = bots[i]; }); view.x = 0; view.y = 0; fitView(); render();
+  closeModal(); newGame(names); let nb = 0; G.players.forEach((p, i) => { p.bot = bots[i]; if (p.bot) p.style = nb++ % 2 === 0 ? 'apples' : 'builder'; }); // every other bot hunts golden apples view.x = 0; view.y = 0; fitView(); render();
 }
 function continueSaved() { if (loadGame()) { closeModal(); fitView(); render(); } }
 // showRules lives in rules.js

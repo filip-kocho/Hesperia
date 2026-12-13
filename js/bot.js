@@ -44,6 +44,14 @@ function botGatherMV(p, u, k) {
   return mvOf({ w: r.w + (hasSkill(p, 3) ? 1 : 0), s: r.s + (hasSkill(p, 2) ? 1 : 0), m: r.m + (hasSkill(p, 4) ? 1 : 0), f: hasSkill(p, 5) ? r.f : 0 });
 }
 
+// share of the lands still in the bag that could not be placed next to any of the player's pieces
+function botFitRisk(p) {
+  const anchors = [...exploreAnchors(p)]; if (!anchors.length) return 1;
+  const count = {}; G.bag.forEach(d => { count[d] = (count[d] || 0) + 1; });
+  let bad = 0;
+  Object.keys(count).forEach(def => { if (!anchors.some(k => { for (let rot = 0; rot < 6; rot++) if (fits(def, rot, k)) return true; return false; })) bad += count[def]; });
+  return bad / G.bag.length;
+}
 // the most valuable building a piece standing on land k could raise there (centre spot, harbor, sawmill, quarry)
 function botSpotValue(p, k, kv) {
   const cell = G.cells[k]; const def = tdef(cell); let best = 0;
@@ -89,7 +97,25 @@ function botEval(pid) {
   if (inc.w < fd.w) v -= (fd.w - inc.w) * Math.min(R, 4) * 0.3;
   // golden apples still to come from pieces on Unknown Island
   const onIsland = G.units.filter(u => u.owner === pid && u.cell === centre).length;
-  if (onIsland && R) v += 0.55 * (applePP(Math.min(APPLE_END + 2, p.apples + onIsland * R)) - applePP(p.apples));
+  const hunt = p.style === 'apples';
+  if (onIsland && R) {
+    v += (hunt ? 0.8 : 0.55) * (applePP(Math.min(APPLE_END + 2, p.apples + onIsland * R)) - applePP(p.apples));
+    v += (hunt ? 12 : 5) * T; // standing on the island must beat merely being able to reach it
+  }
+  // apple hunters: open the lands around Unknown Island and keep one or two pieces heading there
+  if (hunt && R > 1) {
+    const dist = kk => { const { q, r } = hparse(kk); return (Math.abs(q) + Math.abs(r) + Math.abs(q + r)) / 2; };
+    Object.keys(G.cells).forEach(kk => { const d = dist(kk); if (d === 1) v += 1.6 * T; else if (d === 2) v += 0.5 * T; });
+    // how close each piece could be next turn (a bridge or a road that opens the way counts at once)
+    const ds = unitsOf(p).filter(u => u.cell !== centre).map(u => {
+      let d = dist(u.cell); reachable(u).forEach(kk => { d = Math.min(d, 0.6 + dist(kk)); }); return d;
+    }).sort((x, y) => x - y);
+    if (!onIsland && ds.length) v -= (ds.length > 1 ? 2.5 : 1.2) * ds[0] * T + (ds.length > 1 ? 0.8 * ds[1] * T : 0); // economy first while there is only one piece
+    // a piece beside the island can lay a bridge to it; one already able to land there is worth more
+    unitsOf(p).forEach(u => { if (u.cell === centre) return; if (reachable(u).has(centre)) v += 5 * T; else if (dist(u.cell) === 1) v += 2 * T; });
+    // a second explorer or ship makes the run (and holding the island) more likely
+    if (unitsOf(p).length < 2) v -= 4 * T;
+  }
   // relics score again at the end of their seasons
   p.treasures.forEach(tid => { const t = TREASURES[tid]; if (t.kind === 'relic') v += t.pp * t.seasons.length * R / 4 * 0.9; });
   // rows close to their pentagon bonus, and camps/harbors waiting for their explorer/ship
@@ -115,7 +141,12 @@ function botEval(pid) {
     v += 0.45 * best;
   });
   // lands to explore next to the pieces (exploring is impossible without them)
-  if (G.bag.length) { const an = exploreAnchors(p).size; v += an === 0 ? -4 : Math.min(an, 6) * 0.15; }
+  if (G.bag.length) {
+    const an = exploreAnchors(p).size; v += Math.min(an, 6) * 0.15;
+    // a land that fits next to none of the pieces must be kept as a Distant Discovery (−1 … −5, then −10 each)
+    const next = p.markers.length ? -p.markers[0] : 10;
+    v -= botFitRisk(p) * next * Math.min(R, 3) * 0.7;
+  }
   // buildings that could be raised where the pieces stand
   if (R > 0) {
     const byType = {};
@@ -368,6 +399,6 @@ function botAfter() {
   window.phaseHTML = function (p, t) {
     if (!p.bot || G.gameOver) return _phaseHTML(p, t);
     const what = { collect: 'collects its resources', explore: 'explores the Unknown World', conquer: 'moves its explorers and ships', build: 'builds', feed: 'feeds its expedition' }[G.phase];
-    return `<div class="botthink"><span class="botgear">⚙️</span><div><b>${esc(p.name)}</b> (bot) ${what}…<br><small>Watch the map and the chronicle.</small></div></div>`;
+    return `<div class="botthink"><span class="botgear">⚙️</span><div><b>${esc(p.name)}</b> (${p.style === 'apples' ? 'apple-hunter bot' : 'bot'}) ${what}…<br><small>Watch the map and the chronicle.</small></div></div>`;
   };
 })();
