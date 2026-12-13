@@ -112,8 +112,8 @@ document.addEventListener('DOMContentLoaded', () => { ensureArtDefs(); iconizeNo
 function unitSprite(type, col, sel) {
   // painted wooden pieces: a standing meeple for explorers, a wooden boat for ships
   const ring = sel ? `<ellipse cx="1" cy="${type === 'explorer' ? 12 : 9}" rx="16" ry="6" fill="none" stroke="#ffe24a" stroke-width="3"/>` : '';
-  if (type === 'explorer') return `${ring}<g transform="translate(0,-3) scale(1.25)">${wood3D('explorer', col, 3)}</g>`;
-  return `${ring}<g transform="scale(1.35)">${wood3D('ship', col, 2.6)}<path d="M-6,-1.6 L3,-1.6" stroke="${shadeHex(col, 0.4)}" stroke-width="0.8"/><path d="M-6,1.6 L3,1.6" stroke="${shadeHex(col, 0.4)}" stroke-width="0.8"/></g>`;
+  if (type === 'explorer') return `${ring}<g transform="translate(0,1) scale(1.1)">${mini3D('explorer', col)}</g>`;
+  return `${ring}<g transform="translate(0,1)">${mini3D('ship', col)}</g>`;
 }
 // a sailing ship picture for the scenery (not a game piece)
 function sailSprite(col) {
@@ -260,6 +260,16 @@ function clashSVG() {
   return s;
 }
 
+// a building going up: it rises in stages behind a scaffold while a hammer works and dust puffs from its base
+function buildSite(type, col, f) {
+  const d = fxDelay(f);
+  const dust = [-9, -3, 4, 10].map((x, i) => `<circle cx="${x}" cy="8" r="${3.5 + (i % 2)}" class="dust" style="--bx:${x * 0.6}px;${d.replace(/-(\d+)ms/, (m, n) => '-' + (+n + i * 140) + 'ms')}"/>`).join('');
+  const scaf = `<g class="scaf" style="${d}" stroke="#7a5026" stroke-width="1.1" stroke-linecap="round"><path d="M-11,10 L-11,-11 M11,10 L11,-11 M-12,-6 L12,-6 M-12,2 L12,2 M-11,10 L11,-6 M-11,-6 L11,2"/></g>`;
+  const hammer = `<g class="hammer" style="${d}"><path d="M0,0 L0,-9" stroke="#6b4318" stroke-width="1.6" stroke-linecap="round"/><rect x="-3.2" y="-11.5" width="6.4" height="3" rx="0.6" fill="#8d97a0" stroke="#3b4248" stroke-width="0.6"/></g>`;
+  const sparks = [0, 1, 2].map(i => `<circle r="0.9" class="spk" style="--sx:${[-5, 2, 6][i]}px;${d}" fill="#ffd25a"/>`).join('');
+  return `<g class="site">${dust}<g class="bld" style="${d}"><g transform="scale(0.88)">${mini3D(type, col)}</g></g>${scaf}<g transform="translate(13,-4)">${hammer}<g transform="translate(-6,-6)">${sparks}</g></g></g>`;
+}
+
 // pieces that arrive since the last picture drop onto the table with a small bounce
 function dropClass(id) {
   if (ui.seenG !== G) { ui.seenG = G; ui.seen = new Set([...G.buildings.map(b => 'b' + b.id), ...G.units.map(u => 'u' + u.id)]); }
@@ -339,10 +349,14 @@ function renderMap() {
   G.links.forEach(l => { s += bridgeSVG(l.key, l.mat, false, bridgeDur(l)); });
   if (ui.hoverOpt && ui.hoverOpt.type === 'bridge') s += bridgeSVG(ui.hoverOpt.key, ui.hoverMat || 'wood', true);
   // buildings: the same shapes as on the player board, in the owner's colour
-  let dropC = '';
-  const piece = (type, x, y, col, sc, title) => `<g transform="translate(${f1(x)},${f1(y)}) scale(${sc})" class="bpiece"><title>${title}</title><g class="pcin${dropC}">${wood3D(type, col)}</g></g>`;
+  let dropC = '', site = null;
+  const piece = (type, x, y, col, sc, title) => `<g transform="translate(${f1(x)},${f1(y)}) scale(${sc})" class="bpiece"><title>${title}</title>${site ? buildSite(type, col, site) : `<g class="pcin${dropC}"><g transform="scale(0.88)">${mini3D(type, col)}</g></g>`}</g>`;
+  const building = fxActive('build');
   G.buildings.forEach(b => {
     dropC = dropClass('b' + b.id);
+    // a new building is raised on the spot step by step (not the pieces placed when the expedition starts)
+    if (dropC && ui.builtOnce) { fxAdd('build', { id: b.id }, 2000); dropC = ''; }
+    site = building.find(f => f.id === b.id) || (fxActive('build').find(f => f.id === b.id)) || null;
     const col = pcol(b.owner); const B = BOARD[b.type]; const who = esc(G.players[b.owner].name);
     if (b.loc.kind === 'center') {
       const { x, y } = cellPx(b.loc.cell);
@@ -360,7 +374,10 @@ function renderMap() {
       s += piece('market', (cs[0].x + cs[1].x + cs[2].x) / 3, (cs[0].y + cs[1].y + cs[2].y) / 3, col, 1.05, `${who}: Market`);
     }
   });
+  ui.builtOnce = true;
   // units: explorers above the centre, ships in the water (bay) they sail in
+  if (ui.uposG !== G) { ui.uposG = G; ui.upos = {}; }
+  const moving = fxActive('move'); const upos = {};
   const byCell = {};
   G.units.forEach(u => { (byCell[u.cell] = byCell[u.cell] || []).push(u); });
   Object.entries(byCell).forEach(([k, us]) => {
@@ -374,11 +391,25 @@ function renderMap() {
         const run = shipRun(u); const slot = shipSlots[run] = (shipSlots[run] || 0) + 1;
         const w = waterPoint(cell.def, cell.rot, cellRuns(cell)[run] || [0], slot - 1); px = x + w.x; py = y + w.y;
       }
+      // a unit that changed place walks (explorer) or sails (ship) there from where it stood
+      const prev = ui.upos[u.id]; upos[u.id] = { x: px, y: py };
+      if (prev && Math.hypot(prev.x - px, prev.y - py) > 1.5 && !moving.some(f => f.id === u.id && f.tx === px && f.ty === py)) {
+        const far = Math.hypot(prev.x - px, prev.y - py) > 25;
+        const f = { id: u.id, dx: prev.x - px, dy: prev.y - py, tx: px, ty: py, ship: u.type === 'ship', far };
+        fxAdd('move', f, far ? (f.ship ? 1300 : 1000) : 350); moving.push(...fxActive('move').filter(x => x.id === u.id).slice(-1));
+      }
+      const mv = moving.filter(f => f.id === u.id && f.tx === px && f.ty === py).slice(-1)[0];
+      const sprite = `<g class="pcin${dropClass('u' + u.id)}">${unitSprite(u.type, pcol(u.owner), sel)}</g>`;
       s += `<g data-unit="${u.id}" class="unit${sel ? ' sel' : ''}${moved ? ' moved' : ''}" transform="translate(${px.toFixed(1)},${py.toFixed(1)})">`;
-      s += `<g class="pcin${dropClass('u' + u.id)}">${unitSprite(u.type, pcol(u.owner), sel)}</g>`;
+      if (mv) {
+        const st = `--dx:${f1(mv.dx)}px;--dy:${f1(mv.dy)}px;${fxDelay(mv)}`;
+        const trail = mv.far ? `<path d="M${f1(mv.dx)},${f1(mv.dy + (mv.ship ? 6 : 12))} L0,${mv.ship ? 6 : 12}" class="${mv.ship ? 'wake' : 'steps'}" style="${fxDelay(mv)}"/>` : '';
+        s += `${trail}<g class="mv${mv.far ? (mv.ship ? ' sail' : ' walk') : ''}" style="${st}"><g class="bob" style="${fxDelay(mv)}">${sprite}</g></g>`;
+      } else s += sprite;
       s += `</g>`;
     });
   });
+  ui.upos = upos;
   s += clashSVG();
   // ghost preview
   if (!G.gameOver && G.phase === 'explore' && t.draw && ui.hover && !G.cells[ui.hover] && inMap(ui.hover)) {

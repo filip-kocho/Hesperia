@@ -204,6 +204,29 @@
   .resbar .res.bump { animation:tqBump .35s ease-out; }
   @keyframes tqBump { 0% { transform:scale(1); } 40% { transform:scale(1.18); } 100% { transform:scale(1); } }
   @media (prefers-reduced-motion: reduce) { #map .rise, #map .burst, #map .clash, .resbar .res.bump { animation:none; } }
+  /* ---------- units walk and sail; buildings go up ---------- */
+  #map .mv { animation:tqMove .35s ease-out both; }
+  #map .mv.walk { animation:tqMove 1s cubic-bezier(.45,.05,.4,1) both; }
+  #map .mv.sail { animation:tqMove 1.3s cubic-bezier(.5,0,.3,1) both; }
+  @keyframes tqMove { from { transform:translate(var(--dx), var(--dy)); } to { transform:translate(0,0); } }
+  #map .mv.walk > .bob { animation:tqHop .2s ease-in-out 5 alternate both; }
+  @keyframes tqHop { from { transform:translateY(0); } to { transform:translateY(-4px); } }
+  #map .mv.sail > .bob { animation:tqRock .65s ease-in-out 2 alternate both; transform-box:fill-box; transform-origin:50% 90%; }
+  @keyframes tqRock { from { transform:rotate(-7deg); } to { transform:rotate(6deg); } }
+  #map .wake { fill:none; stroke:#ffffff; stroke-width:3; stroke-linecap:round; stroke-dasharray:4 5; animation:tqTrail 1.3s ease-out both; }
+  #map .steps { fill:none; stroke:#5a3b16; stroke-width:1.8; stroke-linecap:round; stroke-dasharray:0.1 6; animation:tqTrail 1s ease-out both; }
+  @keyframes tqTrail { 0% { opacity:0; } 25% { opacity:.75; } 100% { opacity:0; } }
+  #map .bld { transform-box:fill-box; transform-origin:50% 100%; animation:tqBuild 1.7s both; }
+  @keyframes tqBuild { 0% { transform:scaleY(.08); opacity:.5; } 14% { transform:scaleY(.35); opacity:1; } 28% { transform:scaleY(.35); }
+    44% { transform:scaleY(.65); } 58% { transform:scaleY(.65); } 74% { transform:scaleY(.95); } 84% { transform:scaleY(1.06); } 100% { transform:scaleY(1); } }
+  #map .scaf { animation:tqScaf 2s both; } @keyframes tqScaf { 0%,70% { opacity:1; } 100% { opacity:0; } }
+  #map .hammer { animation:tqHammer .24s ease-in 7 alternate both, tqScaf 2s both; transform-box:fill-box; transform-origin:50% 100%; }
+  @keyframes tqHammer { from { transform:rotate(-55deg); } to { transform:rotate(25deg); } }
+  #map .dust { fill:#cdb488; stroke:#a68a5c; stroke-width:.5; animation:tqDust .7s ease-out 3 both; }
+  @keyframes tqDust { 0% { opacity:.95; transform:translate(0,0) scale(.9); } 100% { opacity:0; transform:translate(var(--bx), -7px) scale(2.2); } }
+  #map .spk { animation:tqSpark .48s ease-out 4 both; } @keyframes tqSpark { 0% { opacity:1; transform:none; } 100% { opacity:0; transform:translate(var(--sx), -7px); } }
+  #map .dust, #map .spk { transform-box:fill-box; transform-origin:50% 50%; }
+  @media (prefers-reduced-motion: reduce) { #map .mv, #map .bob, #map .bld, #map .scaf, #map .hammer, #map .dust, #map .spk, #map .wake, #map .steps { animation:none; } }
   #map .pcin.drop { animation:tqDrop .55s cubic-bezier(.3,1.6,.5,1) both; }
   @keyframes tqDrop { from { transform:translateY(-34px); opacity:0; } 60% { opacity:1; } to { transform:translateY(0); opacity:1; } }
   @media (max-width: 900px) { main { flex-direction:column; } aside#side { width:100%; height:45%; border-left:none; border-top:2px solid var(--gold2); } .legend { display:none; } }
@@ -708,6 +731,7 @@
 <script src="js/art.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/board.js"></script>
+<script src="js/minis.js"></script>
 <script src="js/catalog.js"></script>
 <script src="js/rules.js"></script>
 <script src="js/tutorial.js"></script>
