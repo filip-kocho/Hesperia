@@ -1,5 +1,5 @@
 // Hesperia – player board drawn after the printed "Red Player Board" design:
-// four camp houses (camp + explorer) over the resource storage tracks, golden-apple scroll,
+// four camp houses (camp + explorer) with their storehouses beneath, golden-apple basket,
 // distant-discovery compasses and spyglass markers, the ship boat, markets, sawmills/quarries/forges and wonders.
 // A component still sitting on its spot = not built yet; an empty grey spot = that component is on the map.
 'use strict';
@@ -99,23 +99,29 @@ function boardHTML(p) {
   const prog = (type, label) => `<span class="bp-n" title="${built(type)} of ${max(type)} ${label || BOARD[type].name}s on the map">${built(type)}/${max(type)}</span>`;
   const setBonus = (type, n) => `<span class="bp-bonus${built(type) >= max(type) ? ' done' : ''}" title="all ${max(type)} built: +${n} prestige">${pent(n, true)}</span>`;
 
-  // ----- camps and explorers: four houses, each raising the storage limit -----
-  let houses = '';
+  // ----- camps and explorers: four houses; beneath each house its storehouse (5 of each resource) -----
+  // As on the printed board: a resource goes into the houses from left to right, and a house's
+  // storehouse opens only while its camp stands on the map (the base camp always does).
+  const openH = Math.max(1, built('camp'));
+  let houses = `<div class="hlegend top"><span class="bp-n" title="storage limit for each resource">limit ${cap}</span></div>`;
   for (let h = 0; h < 4; h++) {
     const campOpts = h === 0 ? { ben: BEN.campBase } : {};
-    const open = h < built('camp');
-    houses += `<div class="house${open ? ' open' : ''}"><div class="roof"><div class="pair">${bSlot(p, 'camp', h, campOpts)}${bSlot(p, 'explorer', h)}</div></div>
-      <div class="hcap" title="storage limit while ${h === 0 ? 'the base camp stands' : h + 1 + ' camps are on the map'}">store ${(h + 1) * 5}</div></div>`;
+    houses += `<div class="roof${h < openH ? ' open' : ''}"><div class="pair">${bSlot(p, 'camp', h, campOpts)}${bSlot(p, 'explorer', h)}</div></div>`;
+  }
+  houses += `<div class="hlegend">${RES.map(r => `<div class="hl t-${r}" title="${RES_NAME[r]}: ${p.res[r]} of ${cap}"><span class="hl-i">${RES_ICON[r]}</span><b>${p.res[r]}</b></div>`).join('')}</div>`;
+  for (let h = 0; h < 4; h++) {
+    const open = h < openH;
+    const rows = RES.map(r => {
+      let cells = '';
+      for (let c = 1; c <= CAPACITY_PER_CAMP; c++) {
+        const u = h * CAPACITY_PER_CAMP + c, last = c === CAPACITY_PER_CAMP;
+        cells += `<i class="${u <= p.res[r] ? 'f' : ''}${last ? ' num' : ''}">${last ? u : ''}</i>`;
+      }
+      return `<div class="sh t-${r}">${cells}</div>`;
+    }).join('');
+    houses += `<div class="wall${open ? ' open' : ' shut'}" title="${open ? `storehouse open: room up to ${(h + 1) * CAPACITY_PER_CAMP} of each resource` : `opens when camp ${h + 1} stands on the map`}">${rows}${open ? '' : '<span class="lock">🔒</span>'}</div>`;
   }
   const campInfo = `${prog('camp')}<span class="bp-n" title="explorers on the map">${built('explorer')}/4 👣</span>${setBonus('camp', BOARD.camp.bonus)}`;
-
-  // ----- storage: four resource tracks up to the current limit -----
-  let tracks = '';
-  RES.forEach(r => {
-    const v = p.res[r]; let cells = '';
-    for (let c = 1; c <= 20; c++) cells += `<i class="${c <= v ? 'f' : ''}${c > cap ? ' x' : ''}${c % 5 === 0 ? ' five' : ''}"></i>`;
-    tracks += `<div class="trk t-${r}" title="${RES_NAME[r]}: ${v} of ${cap}"><span class="trk-i">${RES_ICON[r]}</span><span class="trk-c">${cells}</span><b class="trk-v">${v}<small>/${cap}</small></b></div>`;
-  });
 
   // ----- golden apple basket (scores 1+2+3+... at the end) -----
   const na = p.apples; const shown = Math.min(na, 21);
@@ -158,8 +164,7 @@ function boardHTML(p) {
     <div class="bhead">${crest}<span class="bname">${esc(p.name)}'s expedition</span><ol class="bphase">${phases}</ol>
       <span class="bscore" title="prestige now (track + buildings on the map)">⭐ ${p.pp + buildingPP(p)}</span><span class="bapples" title="golden apples">🍏 ${p.apples}</span><span class="btok" title="conquering tokens, 1 prestige each at the end">⚔️ ${p.conquest}</span>${p.freeBuild ? `<span title="free buildings">free ×${p.freeBuild}</span>` : ''}</div>
     <div class="bgrid">
-      ${panel('p-camps', 'Camps &amp; Explorers', `<div class="houses">${houses}</div>`, campInfo)}
-      ${panel('p-store', 'Storage', tracks, `<span class="bp-n" title="storage limit for each resource">limit ${cap}</span>`)}
+      ${panel('p-camps', 'Camps, Explorers &amp; Storehouses', `<div class="houses">${houses}</div>`, campInfo)}
       ${panel('p-basket', 'Golden Apples', basket)}
       ${panel('p-harbor', 'Harbours &amp; Ships', `<div class="boat">${ships}</div>`, `${prog('harbor')}<span class="bp-n" title="ships at sea">${built('ship')}/3 ⛵</span>${setBonus('harbor', BOARD.harbor.bonus)}`)}
       ${panel('p-dist', 'Distant Discoveries', `<div class="compasses">${comp}${spy}</div><div class="markers">${markers}</div>`, `<span class="bp-n" title="distant lands stored">${p.distant.length}</span>`)}

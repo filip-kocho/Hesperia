@@ -386,6 +386,53 @@
   .bphase li { font-size:11px; padding:1px 7px; border-radius:9px; background:rgba(255,255,255,.16); color:#fff; }
   .bphase li.on { background:#fff8e0; color:#2b1d0e; font-weight:800; box-shadow:0 0 0 2px rgba(255,255,255,.5); }
   .bhead .bname { margin-right:10px; }
+  /* ---------- player board v3: painted in the player's colour, storehouses beneath the camp houses ---------- */
+  .pboard {
+    --pd: color-mix(in srgb, var(--pc) 55%, #1c1006);
+    background:
+      radial-gradient(ellipse at 18% 0%, rgba(255,255,255,.42), transparent 55%),
+      radial-gradient(ellipse at 100% 100%, rgba(0,0,0,.18), transparent 50%),
+      repeating-radial-gradient(circle at 88% 8%, transparent 0 22px, color-mix(in srgb, var(--pc) 22%, transparent) 22px 23px),
+      repeating-linear-gradient(115deg, rgba(60,30,10,.035) 0 2px, transparent 2px 7px),
+      linear-gradient(160deg, color-mix(in srgb, var(--pc) 16%, #fff3dc), color-mix(in srgb, var(--pc) 34%, #f1d3a6) 55%, color-mix(in srgb, var(--pc) 52%, #c99a62));
+    box-shadow: inset 0 0 0 2px #fbe9cf, inset 0 0 0 4px var(--pd), inset 0 0 30px color-mix(in srgb, var(--pd) 45%, transparent),
+      0 0 0 5px #6b3e1a, 0 0 0 7px #b07636, 0 0 0 9px #4a2a10, 0 10px 22px rgba(0,0,0,.5); }
+  .bgrid { grid-template-columns:auto 1fr; grid-template-areas:"camps basket" "camps harbor" "shops shops" "dist wonders" "stats stats"; }
+  .bstats { flex-direction:row; justify-content:center; gap:22px; padding:4px 10px; }
+  .bp { background:linear-gradient(rgba(255,252,242,.8), rgba(255,246,228,.62)); border:1px solid color-mix(in srgb, var(--pd) 55%, transparent); }
+  .bp-h { background:linear-gradient(color-mix(in srgb, var(--pc) 45%, #4a2c12), color-mix(in srgb, var(--pc) 25%, #24150a)); color:#fff2d4; }
+  .bp-h::before { content:''; width:9px; height:9px; flex:none; border-radius:50%; background:radial-gradient(circle at 35% 30%, #fff, var(--pc) 55%, var(--pd)); box-shadow:0 0 0 1.5px #f2c94c; }
+  .bp-n { background:#fff2d4; color:#3a2410; }
+  /* houses: a grid of resource legend + four columns (roof above, storehouse wall below) */
+  .p-camps .houses { display:grid; grid-template-columns:auto repeat(4, auto); column-gap:7px; align-items:end; }
+  .hlegend.top { align-self:center; text-align:center; }
+  .hlegend:not(.top) { align-self:stretch; display:flex; flex-direction:column; gap:4px; padding-top:6px; }
+  .hl { height:18px; display:flex; align-items:center; gap:4px; font-size:15px; color:#2b1d0e; }
+  .hl b { min-width:18px; text-align:right; }
+  .hl-i svg.ic { width:18px; height:18px; vertical-align:-4px; }
+  .roof { padding:26px 7px 6px; margin:0 -5px; clip-path:polygon(50% 0,100% 34%,100% 100%,0 100%,0 34%); filter:drop-shadow(0 -1px 0 rgba(0,0,0,.25)); }
+  .roof::after { content:''; position:absolute; left:50%; top:9px; width:9px; height:9px; transform:translateX(-50%); border-radius:50%; background:radial-gradient(circle at 35% 30%,#fff7d6,#c9a24a 60%,#6b4a12); box-shadow:0 0 0 1.5px #4a2a10; }
+  .roof.open::after { background:radial-gradient(circle at 35% 30%,#fff,var(--pc) 55%,var(--pd)); }
+  .wall { position:relative; display:flex; flex-direction:column; gap:4px; padding:6px 6px 7px; margin-top:-1px;
+    background:
+      linear-gradient(90deg, #5a3519 0 4px, transparent 4px calc(100% - 4px), #5a3519 calc(100% - 4px)),
+      radial-gradient(ellipse at 50% 20%, #fffaf0, #ecdcb8);
+    border-bottom:5px solid #5a3519; box-shadow:inset 0 3px 4px rgba(0,0,0,.25), 0 2px 3px rgba(0,0,0,.3); border-radius:0 0 3px 3px; }
+  .sh { display:grid; grid-template-columns:repeat(5, 17px); gap:2px; padding:0 3px; position:relative; }
+  .sh + .sh::before { content:''; position:absolute; left:-2px; right:-2px; top:-3px; height:2px; background:#8a5a2c; border-radius:1px; opacity:.55; }
+  .sh i { height:18px; border-radius:4px; background:rgba(255,255,255,.75); box-shadow:inset 0 1px 2px rgba(80,50,20,.35); font-style:normal; font-size:10px; font-weight:800; display:flex; align-items:center; justify-content:center; color:#7a6a4a; }
+  .sh i.num { background:rgba(255,255,255,.4); box-shadow:inset 0 0 0 1.5px rgba(90,58,26,.45); }
+  .sh i.f { box-shadow:inset 0 1px 0 rgba(255,255,255,.65), inset 0 0 0 1px rgba(0,0,0,.28), 0 1px 1px rgba(0,0,0,.3); color:#fff; text-shadow:0 1px 1px rgba(0,0,0,.6); }
+  .t-f .sh i.f, .sh.t-f i.f { background:radial-gradient(circle at 35% 30%,#d4e9ff,#3f7fd0 75%); }
+  .sh.t-w i.f { background:radial-gradient(circle at 35% 30%,#f2c994,#8a5020 75%); }
+  .sh.t-s i.f { background:radial-gradient(circle at 35% 30%,#f4f4f6,#7d8088 75%); }
+  .sh.t-m i.f { background:radial-gradient(circle at 35% 30%,#e3edf6,#3f5468 75%); }
+  .wall.shut .sh { opacity:.35; filter:grayscale(.6); }
+  .wall.shut { background:
+      linear-gradient(90deg, #5a3519 0 4px, transparent 4px calc(100% - 4px), #5a3519 calc(100% - 4px)),
+      repeating-linear-gradient(90deg, #a87442 0 10px, #95633a 10px 11px, #b27c48 11px 21px); }
+  .wall .lock { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); font-size:18px; filter:drop-shadow(0 1px 2px rgba(0,0,0,.6)); }
+  .roof:not(.open) { filter:saturate(.55) brightness(.92); }
   /* ---------- card catalog ---------- */
   .ctabs { display:flex; gap:4px; flex-wrap:wrap; margin-bottom:6px; }
   .ctabs button.on { background:#6b4a2b; color:#fff; }
