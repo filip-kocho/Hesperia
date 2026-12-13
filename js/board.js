@@ -134,10 +134,9 @@ function boardHTML(p) {
   }
   const extras = p.distant.slice(5);
   const spy = `<div class="spybox" title="extra distant lands: −10 prestige each at the end"><div class="s-pp eg">−10</div><div class="spyin">${extras.length ? extras.map(d => `<svg viewBox="-56 -50 112 100" width="34" height="30">${tileArt(d.def, 0, {})}</svg>`).join('') : `<svg viewBox="-30 -30 60 60" width="26" height="26" class="rose">${compassRose(0, 0, 26, '#4a6a8a', '#dbe7f4')}</svg>`}<div class="s-cost">${bCost(MARKER_COST['-10'])}</div></div></div>`;
-  const markers = MARKERS.map(m => {
-    const avail = p.markers.includes(m);
-    return `<div class="marker${avail ? '' : ' used'}" title="${avail ? 'next Distant Discovery gets this marker (prestige lost at the end)' : 'covering a stored land'}"><span class="mv eg">${m}</span><div class="mcost">${bCost(MARKER_COST[String(m)])}</div></div>`;
-  }).join('');
+  // spyglass markers: a stack, −1 on top; each Distant Discovery takes the top one, so only the unused ones remain
+  const left = MARKERS.filter(m => p.markers.includes(m));
+  const markers = left.map((m, i) => `<div class="marker" style="z-index:${10 - i}" title="${i === 0 ? 'top of the stack: the next Distant Discovery takes this marker (prestige lost at the end)' : 'spyglass marker'}"><span class="mv eg">${m}</span><div class="mcost">${bCost(MARKER_COST[String(m)])}</div></div>`).join('') || '<div class="mempty" title="all five markers are in use">empty</div>';
 
   // ----- harbors and ships, workshops, wonders -----
   const ships = [...Array(max('harbor')).keys()].map(i => `<div class="pair">${bSlot(p, 'harbor', i)}${bSlot(p, 'ship', i)}</div>`).join('');

@@ -520,6 +520,17 @@
   .bp-t { margin:0; }
   .shop { align-items:stretch; }
   .shop-h { justify-content:center; padding:0 34px 0 0; }
+  .p-shops .bp-b { justify-content:center; align-items:flex-end; }
+  .p-dist .bp-b { justify-content:center; align-items:center; }
+  .p-shops, .p-dist { display:flex; flex-direction:column; } .p-shops .bp-b, .p-dist .bp-b { flex:1; }
+  /* spyglass markers as a physical stack: −1 on top, the rest peeking out below it */
+  .markers { display:flex; flex-direction:column; gap:0; padding-bottom:2px; }
+  .markers .marker { position:relative; height:26px; min-width:74px; align-items:flex-end; font-size:11.5px; box-shadow:0 2px 2px rgba(0,0,0,.3); }
+  .markers .marker .mcost { font-size:10.5px; }
+  .markers .marker + .marker { margin-top:-12px; }
+  .markers .marker .mv { align-self:stretch; align-items:flex-end; padding-bottom:1px; }
+  .markers .marker .mcost { padding-bottom:1px; line-height:1.1; }
+  .mempty { font-size:11px; color:#7a6a4a; font-style:italic; }
   /* ---------- card catalog ---------- */
   .ctabs { display:flex; gap:4px; flex-wrap:wrap; margin-bottom:6px; }
   .ctabs button.on { background:#6b4a2b; color:#fff; }
