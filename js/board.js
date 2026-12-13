@@ -59,13 +59,13 @@ function wood3D(type, col, depth = 3.2) {
   return s;
 }
 // a small drawn compass rose (board placeholders and the map's sea decoration)
-function compassRose(x, y, r, dark, light) {
+function compassRose(x, y, r, dark, light, noRing) {
   const pts = (a, R, w) => { const p = k => { const t = (a + k) * Math.PI / 180; return k === 0 ? [R * Math.cos(t), R * Math.sin(t)] : [w * Math.cos(t), w * Math.sin(t)]; };
     const [x1, y1] = p(0), [x2, y2] = p(90), [x3, y3] = p(-90); return [`0,0 ${f1(x1)},${f1(y1)} ${f1(x2)},${f1(y2)}`, `0,0 ${f1(x1)},${f1(y1)} ${f1(x3)},${f1(y3)}`]; };
-  let s = `<g transform="translate(${f1(x)},${f1(y)})"><circle r="${f1(r * 0.78)}" fill="none" stroke="${dark}" stroke-width="${f1(r * 0.05)}"/><circle r="${f1(r * 0.66)}" fill="none" stroke="${dark}" stroke-width="${f1(r * 0.02)}"/>`;
+  let s = `<g transform="translate(${f1(x)},${f1(y)})">` + (noRing ? '' : `<circle r="${f1(r * 0.78)}" fill="none" stroke="${dark}" stroke-width="${f1(r * 0.05)}"/><circle r="${f1(r * 0.66)}" fill="none" stroke="${dark}" stroke-width="${f1(r * 0.02)}"/>`);
   [45, 135, 225, 315].forEach(a => { const [h1, h2] = pts(a, r * 0.6, r * 0.12); s += `<polygon points="${h1}" fill="${light}"/><polygon points="${h2}" fill="${dark}"/>`; });
   [-90, 0, 90, 180].forEach(a => { const [h1, h2] = pts(a, r, r * 0.16); s += `<polygon points="${h1}" fill="${dark}"/><polygon points="${h2}" fill="${light}"/>`; });
-  return s + `<circle r="${f1(r * 0.08)}" fill="${dark}"/></g>`;
+  return s + (noRing ? '' : `<circle r="${f1(r * 0.08)}" fill="${dark}"/>`) + '</g>';
 }
 const QHEX = '<span class="qhex">?</span>';
 const BEN = {
@@ -130,10 +130,11 @@ function boardHTML(p) {
   let comp = '';
   for (let i = 0; i < 5; i++) {
     const d = p.distant[i];
-    comp += `<div class="compass">${d ? `<svg viewBox="-56 -50 112 100" width="44" height="40">${tileArt(d.def, 0, { tr: TILES[d.def].tr })}</svg><div class="mk eg">${d.marker}</div>` : `<svg viewBox="-30 -30 60 60" width="34" height="34" class="rose">${compassRose(0, 0, 26, '#7a6a4a', '#e8dcc0')}</svg>`}</div>`;
+    // a hex-shaped space, as the land tile placed there
+    comp += `<div class="compass${d ? ' full' : ''}">${d ? `<svg viewBox="-56 -50 112 100" width="50" height="45">${tileArt(d.def, 0, { tr: TILES[d.def].tr })}</svg><div class="mk eg">${d.marker}</div>` : `<svg viewBox="-30 -30 60 60" width="30" height="30" class="rose">${compassRose(0, 0, 26, '#7a6a4a', '#e8dcc0', true)}</svg>`}</div>`;
   }
   const extras = p.distant.slice(5);
-  const spy = `<div class="spybox" title="extra distant lands: −10 prestige each at the end"><div class="s-pp eg">−10</div><div class="spyin">${extras.length ? extras.map(d => `<svg viewBox="-56 -50 112 100" width="34" height="30">${tileArt(d.def, 0, {})}</svg>`).join('') : `<svg viewBox="-30 -30 60 60" width="26" height="26" class="rose">${compassRose(0, 0, 26, '#4a6a8a', '#dbe7f4')}</svg>`}<div class="s-cost">${bCost(MARKER_COST['-10'])}</div></div></div>`;
+  const spy = `<div class="spybox" title="extra distant lands: −10 prestige each at the end"><div class="s-pp eg">−10</div><div class="spyin">${extras.length ? extras.map(d => `<svg viewBox="-56 -50 112 100" width="34" height="30">${tileArt(d.def, 0, {})}</svg>`).join('') : `<svg viewBox="-30 -30 60 60" width="26" height="26" class="rose">${compassRose(0, 0, 26, '#4a6a8a', '#dbe7f4', true)}</svg>`}<div class="s-cost">${bCost(MARKER_COST['-10'])}</div></div></div>`;
   // spyglass markers: a stack, −1 on top; each Distant Discovery takes the top one, so only the unused ones remain
   const left = MARKERS.filter(m => p.markers.includes(m));
   const markers = left.map((m, i) => `<div class="marker" style="z-index:${10 - i}" title="${i === 0 ? 'top of the stack: the next Distant Discovery takes this marker (prestige lost at the end)' : 'spyglass marker'}"><span class="mv eg">${m}</span><div class="mcost">${bCost(MARKER_COST[String(m)])}</div></div>`).join('') || '<div class="mempty" title="all five markers are in use">empty</div>';
