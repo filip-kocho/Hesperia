@@ -135,16 +135,6 @@ function seaSerpent() {
     <path d="M82,-48 q8,-4 10,2 M82,-46 q7,2 6,7" fill="none" stroke="#cf4a33" stroke-width="1.4" stroke-linecap="round"/>
     ${waves}</g>`;
 }
-function cartouche() {
-  // the chart's title scroll in the open sea
-  return `<g transform="translate(-330,-548)">
-    <path d="M-128,-26 L128,-26 L128,26 L-128,26 Z" fill="#082b3a" opacity="0.35" transform="translate(4,6)"/>
-    <path d="M-150,-18 q-12,0 -12,-12 q0,-10 12,-8 L-128,-26 L-128,26 L-150,34 q-12,0 -12,-12 q0,-10 12,-8Z" fill="#d9c28c" stroke="#7a5310" stroke-width="2"/>
-    <path d="M150,-18 q12,0 12,-12 q0,-10 -12,-8 L128,-26 L128,26 L150,34 q12,0 12,-12 q0,-10 -12,-8Z" fill="#d9c28c" stroke="#7a5310" stroke-width="2"/>
-    <rect x="-128" y="-26" width="256" height="52" fill="#f3e5c0" stroke="#7a5310" stroke-width="2.5"/><rect x="-121" y="-19" width="242" height="38" fill="none" stroke="#b8964a" stroke-width="1"/>
-    <text y="-1" font-family="Cinzel, Georgia, serif" font-weight="800" font-size="25" letter-spacing="4" fill="#0b3344" text-anchor="middle" dominant-baseline="central">HESPERIA</text>
-    <text y="14" font-family="Georgia, serif" font-style="italic" font-size="10.5" fill="#6a5e48" text-anchor="middle" dominant-baseline="central">the Unknown World · terra incognita</text></g>`;
-}
 // ---------- the unknown: a bank of mist over every unexplored space ----------
 // A soft blurred base sheet, then drifting puffs of cloud (fixed per space, so the mist does not jump on redraw).
 function mistSVG() {
@@ -171,7 +161,7 @@ function mistSVG() {
 }
 function seaDecor() {
   // static waves on a wide sea, a compass rose and a far ship outside the frame
-  let s = `<rect x="-1600" y="-1400" width="3200" height="2800" fill="url(#tqWaves)"/>` + cartouche() + seaSerpent();
+  let s = `<rect x="-1600" y="-1400" width="3200" height="2800" fill="url(#tqWaves)"/>` + seaSerpent();
   s += `<g opacity="0.85">${compassRose(-470, 505, 62, '#e8c46a', '#0b3344')}</g>`;
   s += `<g transform="translate(470,-520) scale(2.2)" opacity="0.8">${sailSprite('#a33b2a')}</g>`;
   return s;
