@@ -165,3 +165,20 @@ const MINI = {
   },
 };
 function mini3D(type, col) { return MINI[type] ? MINI[type](col) : wood3D(type, col); }
+
+// Buildings stand on a hexagonal base in the owner's colour, the size of the building's spot on the tile,
+// so a placed building covers its printed marking. Origin = centre of the hex.
+function hexBase(R, col) {
+  const t = Math.max(2, R * 0.2); const top = shadeHex(col, 0.92), side = shadeHex(col, 0.55), edge = shadeHex(col, 0.35);
+  return `<polygon points="${hexPts(R, 2.2, t + 2.4)}" fill="#071a10" opacity="0.3"/>`
+    + `<polygon points="${hexPts(R, 0, t * 0.5)}" fill="${side}" stroke="${edge}" stroke-width="0.8" stroke-linejoin="round"/>`
+    + `<polygon points="${hexPts(R, 0, -t * 0.5)}" fill="${top}" stroke="${edge}" stroke-width="0.8" stroke-linejoin="round"/>`
+    + `<polygon points="${hexPts(R * 0.84, 0, -t * 0.5)}" fill="none" stroke="${tint(col, 0.45)}" stroke-opacity="0.75" stroke-width="${f1(Math.max(0.6, R * 0.06))}"/>`
+    + `<polygon points="${hexPts(R, 0, -t * 0.5)}" fill="url(#pcShine)" opacity="0.6"/>`;
+}
+// where the miniature stands on a base of radius R: its scale and how far down its feet go
+function miniOnBase(R) { const k = R / 12.5; return { k, ty: R * 0.2 - 8.6 * k }; }
+function buildingPiece(type, col, R) {
+  const { k, ty } = miniOnBase(R);
+  return hexBase(R, col) + `<g transform="translate(0,${f1(ty)}) scale(${f1(k)})">${mini3D(type, col)}</g>`;
+}

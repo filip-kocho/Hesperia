@@ -5,8 +5,17 @@
 'use strict';
 
 function pieceSVG(type, fill, size = 24, ghost = false) {
-  // a little room below and to the right for the wooden side and the shadow
-  return `<svg class="pc" viewBox="-11 -11 24 24" width="${size}" height="${size}">${pieceShape(type, fill, ghost)}</svg>`;
+  // the same miniatures as on the map: buildings on their hex base, explorers and ships on their own.
+  // A piece out on the map leaves an empty hex hollow (buildings) or a faint outline (units) on the board.
+  if (typeof MINI === 'undefined' || !MINI[type]) return `<svg class="pc" viewBox="-11 -11 24 24" width="${size}" height="${size}">${pieceShape(type, fill, ghost)}</svg>`;
+  const unit = type === 'explorer' || type === 'ship';
+  const vb = unit ? [-14, -21, 29, 31] : [-12, -23, 25, 35];
+  let body;
+  if (!ghost) body = unit ? mini3D(type, fill) : buildingPiece(type, fill, 10.5);
+  else if (unit) body = `<g opacity="0.32">${mini3D(type, '#9c8f74')}</g>`;
+  else body = `<polygon points="${hexPts(10.5, 0, 2.4)}" fill="#cdbf9f" stroke="#8f7f5c" stroke-width="0.8"/><polygon points="${hexPts(10.5, 0.8, 3.4)}" fill="none" stroke="#fff7e0" stroke-width="0.8" opacity="0.7"/>`
+    + `<g opacity="0.22" transform="translate(0,${f1(miniOnBase(10.5).ty)}) scale(${f1(miniOnBase(10.5).k)})">${mini3D(type, '#9c8f74')}</g>`;
+  return `<svg class="pc pc3d" viewBox="${vb.join(' ')}" width="${f1(size * vb[2] / 24)}" height="${f1(size * vb[3] / 24)}">${body}</svg>`;
 }
 // Pieces look like painted wooden tokens: a cast shadow, the body in the player's colour, a soft shine from the top left.
 // An empty spot (piece on the map) is an engraved hollow in the board.
@@ -87,7 +96,7 @@ function bSlot(p, type, i, opts = {}) {
   const feed = B.feed ? `<div class="s-feed">${B.feed[i]}${type === 'explorer' ? '🐟' : '🪵'}</div>` : '';
   const ben = opts.ben || BEN[type];
   return `<div class="slot${onBoard ? '' : ' out'}${next ? ' next' : ''}" title="${esc(B.name)} ${i + 1}: ${onBoard ? (next ? 'next to build/invoke' : 'still on the board') : 'on the map'}">
-    ${pp}<div class="s-main"><div class="s-ben">${ben}</div><div class="s-mid">${pieceSVG(type, col, 18, !onBoard)}</div><div class="s-cost">${bCost(B.cost[i])}</div></div>${feed}</div>`;
+    ${pp}<div class="s-main"><div class="s-ben">${ben}</div><div class="s-mid">${pieceSVG(type, col, 21, !onBoard)}</div><div class="s-cost">${bCost(B.cost[i])}</div></div>${feed}</div>`;
 }
 
 function boardHTML(p) {

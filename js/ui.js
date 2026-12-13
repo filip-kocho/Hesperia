@@ -261,13 +261,14 @@ function clashSVG() {
 }
 
 // a building going up: it rises in stages behind a scaffold while a hammer works and dust puffs from its base
-function buildSite(type, col, f) {
+function buildSite(type, col, f, R) {
+  const { k, ty } = miniOnBase(R);
   const d = fxDelay(f);
   const dust = [-9, -3, 4, 10].map((x, i) => `<circle cx="${x}" cy="8" r="${3.5 + (i % 2)}" class="dust" style="--bx:${x * 0.6}px;${d.replace(/-(\d+)ms/, (m, n) => '-' + (+n + i * 140) + 'ms')}"/>`).join('');
   const scaf = `<g class="scaf" style="${d}" stroke="#7a5026" stroke-width="1.1" stroke-linecap="round"><path d="M-11,10 L-11,-11 M11,10 L11,-11 M-12,-6 L12,-6 M-12,2 L12,2 M-11,10 L11,-6 M-11,-6 L11,2"/></g>`;
   const hammer = `<g class="hammer" style="${d}"><path d="M0,0 L0,-9" stroke="#6b4318" stroke-width="1.6" stroke-linecap="round"/><rect x="-3.2" y="-11.5" width="6.4" height="3" rx="0.6" fill="#8d97a0" stroke="#3b4248" stroke-width="0.6"/></g>`;
   const sparks = [0, 1, 2].map(i => `<circle r="0.9" class="spk" style="--sx:${[-5, 2, 6][i]}px;${d}" fill="#ffd25a"/>`).join('');
-  return `<g class="site">${dust}<g class="bld" style="${d}"><g transform="scale(0.88)">${mini3D(type, col)}</g></g>${scaf}<g transform="translate(13,-4)">${hammer}<g transform="translate(-6,-6)">${sparks}</g></g></g>`;
+  return `<g class="site">${hexBase(R, col)}<g transform="translate(0,${f1(ty)}) scale(${f1(k)})">${dust}<g class="bld" style="${d}">${mini3D(type, col)}</g>${scaf}<g transform="translate(13,-4)">${hammer}<g transform="translate(-6,-6)">${sparks}</g></g></g></g>`;
 }
 
 // pieces that arrive since the last picture drop onto the table with a small bounce
@@ -350,7 +351,7 @@ function renderMap() {
   if (ui.hoverOpt && ui.hoverOpt.type === 'bridge') s += bridgeSVG(ui.hoverOpt.key, ui.hoverMat || 'wood', true);
   // buildings: the same shapes as on the player board, in the owner's colour
   let dropC = '', site = null;
-  const piece = (type, x, y, col, sc, title) => `<g transform="translate(${f1(x)},${f1(y)}) scale(${sc})" class="bpiece"><title>${title}</title>${site ? buildSite(type, col, site) : `<g class="pcin${dropC}"><g transform="scale(0.88)">${mini3D(type, col)}</g></g>`}</g>`;
+  const piece = (type, x, y, col, R, title) => `<g transform="translate(${f1(x)},${f1(y)})" class="bpiece"><title>${title}</title>${site ? buildSite(type, col, site, R) : `<g class="pcin${dropC}">${buildingPiece(type, col, R)}</g>`}</g>`;
   const building = fxActive('build');
   G.buildings.forEach(b => {
     dropC = dropClass('b' + b.id);
@@ -360,18 +361,18 @@ function renderMap() {
     const col = pcol(b.owner); const B = BOARD[b.type]; const who = esc(G.players[b.owner].name);
     if (b.loc.kind === 'center') {
       const { x, y } = cellPx(b.loc.cell);
-      s += piece(b.type, x, y, col, 1.35, `${who}: ${b.base ? 'base camp' : B.name}`);
+      s += piece(b.type, x, y, col, S * 0.36, `${who}: ${b.base ? 'base camp' : B.name}`);
     } else if (b.loc.kind === 'harbor') {
       const { x, y } = cellPx(b.loc.cell); const cell = G.cells[b.loc.cell];
       const j = b.loc.spot !== undefined ? b.loc.spot : harborsAt(b.loc.cell).indexOf(b);
       const d = harborDock(cell.def, cell.rot, j);
-      s += piece('harbor', x + d.x, y + d.y, col, 0.95, `${who}: Harbor`);
+      s += piece('harbor', x + d.x, y + d.y, col, S * 0.21, `${who}: Harbor`);
     } else if (b.loc.kind === 'edge') {
       const [a, c] = b.loc.key.split('|'); const A = cellPx(a), C = cellPx(c);
-      s += piece(b.type, (A.x + C.x) / 2, (A.y + C.y) / 2, col, 1.05, `${who}: ${B.name}`);
+      s += piece(b.type, (A.x + C.x) / 2, (A.y + C.y) / 2, col, S * 0.26, `${who}: ${B.name}`);
     } else if (b.loc.kind === 'vertex') {
       const cs = b.loc.key.split('|').map(cellPx);
-      s += piece('market', (cs[0].x + cs[1].x + cs[2].x) / 3, (cs[0].y + cs[1].y + cs[2].y) / 3, col, 1.05, `${who}: Market`);
+      s += piece('market', (cs[0].x + cs[1].x + cs[2].x) / 3, (cs[0].y + cs[1].y + cs[2].y) / 3, col, S * 0.27, `${who}: Market`);
     }
   });
   ui.builtOnce = true;
@@ -386,7 +387,7 @@ function renderMap() {
     us.forEach(u => {
       const sel = t && t.sel === u.id; const moved = t && t.moved.includes(u.id) && u.owner === p.id;
       let px, py;
-      if (u.type === 'explorer') { px = x + (ex.indexOf(u) - (ex.length - 1) / 2) * 17; py = y - S * 0.48; }
+      if (u.type === 'explorer') { px = x + (ex.indexOf(u) - (ex.length - 1) / 2) * 17; py = y + S * 0.5; } // explorers stand in front of the centre building
       else {
         const run = shipRun(u); const slot = shipSlots[run] = (shipSlots[run] || 0) + 1;
         const w = waterPoint(cell.def, cell.rot, cellRuns(cell)[run] || [0], slot - 1); px = x + w.x; py = y + w.y;
