@@ -30,7 +30,7 @@ function cardFace(kind, id) {
     theme = k.startsWith('nature') ? 'nature' : k.startsWith('shaman') ? 'shaman' : 'royal';
     title = theme === 'shaman' ? 'Shaman Prediction' : theme === 'royal' ? 'Royal Challenge' : E.name;
     if (theme !== 'nature') sub = E.name;
-    art = `<img src="cards/art/event${id}.png" alt="" loading="lazy">`;
+    art = `<img src="cards/art/event${id}.png" alt="">`;
     text = esc(E.text);
     if (theme === 'royal') {
       const [mv, dec, pp, sk] = E.reward;
@@ -46,14 +46,14 @@ function cardFace(kind, id) {
     foot = 'By order of the King';
   } else if (kind === 'skill') {
     const K = SKILLS[id]; theme = 'skill'; title = K.name;
-    art = `<img src="cards/art/skill${id}.png" alt="" loading="lazy">`;
+    art = `<img src="cards/art/skill${id}.png" alt="">`;
     text = esc(K.text);
     const b = SKILL_BADGE[id];
     if (b || !SKILL_ICON_MISSING.includes(id)) extra = `<div class="tc-badge">${SKILL_ICON_MISSING.includes(id) ? '' : `<img src="cards/art/skillicon${id}.png" alt="">`}${b ? `<span>${resText(b).replace(/(\d)p\b/g, '$1 ⭐').replace(/Rs\b/g, ' res.')}</span>` : ''}</div>`;
     foot = 'Expedition skill';
   } else {
     const T = TREASURES[id]; theme = T.kind; title = T.name;
-    art = `<img src="cards/art/treasure${id}.png" alt="" loading="lazy">`;
+    art = `<img src="cards/art/treasure${id}.png" alt="">`;
     if (T.kind === 'gem') text = `<b>Trade</b> for ${T.value} MV<br>or <b>end of expedition</b><br>${T.value} ⭐`;
     else if (T.kind === 'relic') text = esc(T.text).replace(/(\d+) Prestige/, '<b>$1 ⭐</b>');
     else text = `<b>End of expedition</b><br>5 / 15 / 25 / 35 ⭐<br>for 1 / 2 / 3 / 4 parts of ${esc(T.set)}`;
@@ -67,6 +67,14 @@ function cardImg(kind, id, cls = '') {
   const alt = esc(CARD_ALT[kind](id)); const f = cardFace(kind, id);
   return `<div class="tc tc-${f.theme} c-${kind} ${cls}" role="img" aria-label="${alt}" title="${alt}">${f.html}</div>`;
 }
+// Card pictures load in the background as soon as the page is ready, so a card shows its art the moment it appears.
+const CARD_ART_CACHE = [];
+function preloadCardArt() {
+  const urls = [...Object.keys(EVENTS).map(i => `cards/art/event${i}.png`), ...Object.keys(SKILLS).map(i => `cards/art/skill${i}.png`),
+    ...Object.keys(SKILLS).filter(i => !SKILL_ICON_MISSING.includes(+i)).map(i => `cards/art/skillicon${i}.png`), ...Object.keys(TREASURES).map(i => `cards/art/treasure${i}.png`)];
+  urls.forEach(u => { const im = new Image(); im.src = u; CARD_ART_CACHE.push(im); if (im.decode) im.decode().catch(() => {}); });
+}
+window.addEventListener('load', () => (window.requestIdleCallback || setTimeout)(preloadCardArt));
 function cardThumb(kind, id) {
   const f = cardFace(kind, id);
   return `<div class="tc mini tc-${f.theme} c-${kind}" title="Click to enlarge" onclick="event.stopPropagation();zoomCard('${kind}',${id})">${f.html}</div>`;

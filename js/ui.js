@@ -347,7 +347,13 @@ function renderMap() {
   });
   s += volcanoFX();
   // links
-  G.links.forEach(l => { s += bridgeSVG(l.key, l.mat, false, bridgeDur(l)); });
+  // a new bridge is laid plank by plank from one bank to the other
+  if (ui.linkG !== G) { ui.linkG = G; ui.linkSeen = new Set(G.links.map(l => l.key)); }
+  G.links.forEach(l => {
+    if (!ui.linkSeen.has(l.key)) fxAdd('bridge', { key: l.key }, 1900);
+    s += bridgeSVG(l.key, l.mat, false, bridgeDur(l), fxActive('bridge').find(f => f.key === l.key));
+  });
+  ui.linkSeen = new Set(G.links.map(l => l.key));
   if (ui.hoverOpt && ui.hoverOpt.type === 'bridge') s += bridgeSVG(ui.hoverOpt.key, ui.hoverMat || 'wood', true);
   // buildings: the same shapes as on the player board, in the owner's colour
   let dropC = '', site = null;

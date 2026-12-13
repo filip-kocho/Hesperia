@@ -307,7 +307,7 @@ function bridgeSpotLocal(defId, rot, i) {
 // Bridges are drawn as small painted figurines seen from above at a slight angle, like the wooden pieces:
 // a cast shadow, the bridge's thickness in a darker tone, then the deck in its material.
 // Gold pips on the deck = crossings left (hollow pips = already spent).
-function bridgeSVG(key, mat, ghost, dur) {
+function bridgeSVG(key, mat, ghost, dur, fx) { // fx: a bridge being laid plank by plank
   const [a, b] = key.split('|'); const ca = G.cells[a], cb = G.cells[b]; if (!ca || !cb) return '';
   let i = 0; while (i < 6 && nbKey(a, i) !== b) i++; if (i === 6) return '';
   const A = cellPx(a), B = cellPx(b);
@@ -316,7 +316,8 @@ function bridgeSVG(key, mat, ghost, dur) {
   const len = Math.hypot(x2 - x1, y2 - y1), ang = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI;
   const cx = (x1 + x2) / 2, cy = (y1 + y2) / 2;
   const L = len + 6, h = 4.6, x0 = -L / 2;
-  const R = (inner, dy = 0, extra = '') => `<g transform="translate(${f1(cx)},${f1(cy + dy)}) rotate(${f1(ang)})" ${extra}>${inner}</g>`;
+  const lay = fx ? `<g class="lay" style="transform-origin:${f1(-(len + 6) / 2)}px 0px;${fxDelay(fx)}">` : '';
+  const R = (inner, dy = 0, extra = '') => `<g transform="translate(${f1(cx)},${f1(cy + dy)}) rotate(${f1(ang)})" ${extra}>${lay}${inner}${lay ? '</g>' : ''}</g>`;
   const deckPath = `<rect x="${f1(x0)}" y="${-h}" width="${f1(L)}" height="${2 * h}" rx="1"/>`;
   let s = '';
   const depth = mat === 'stone' ? 3.4 : mat === 'metal' ? 2.6 : 2.2;
@@ -358,7 +359,14 @@ function bridgeSVG(key, mat, ghost, dur) {
   const max = (BRIDGES[mat] || BRIDGES.wood).dur, left = dur === undefined ? max : dur;
   let pips = '';
   for (let k = 0; k < max; k++) { const px = cx + (k - (max - 1) / 2) * 3.6; pips += k < left ? `<circle cx="${f1(px)}" cy="${f1(cy)}" r="1.35" fill="#f6c936" stroke="#5a3a00" stroke-width="0.6"/>` : `<circle cx="${f1(px)}" cy="${f1(cy)}" r="1.1" fill="rgba(0,0,0,.35)" stroke="#fff" stroke-width="0.4"/>`; }
-  return `<g class="bridge"><title>${(BRIDGES[mat] || BRIDGES.wood).name} bridge: ${left} crossing${left === 1 ? '' : 's'} left</title>${s}${pips}</g>`;
+  let tools = '';
+  if (fx) { // dust at both ends, a hammer working on the deck, then the durability pips appear
+    const d = fxDelay(fx);
+    tools = [[x1, y1], [x2, y2]].map(([x, y], j) => [-3, 3].map((o, i) => `<circle cx="${f1(x + o)}" cy="${f1(y + 3)}" r="3.2" class="dust" style="--bx:${o * 1.2}px;${d.replace(/-(\d+)ms/, (m, n) => '-' + (+n + (j * 2 + i) * 160) + 'ms')}"/>`).join('')).join('')
+      + `<g transform="translate(${f1(cx + 5)},${f1(cy - 3)})"><g class="hammer" style="${d}"><path d="M0,0 L0,-9" stroke="#6b4318" stroke-width="1.6" stroke-linecap="round"/><rect x="-3.2" y="-11.5" width="6.4" height="3" rx="0.6" fill="#8d97a0" stroke="#3b4248" stroke-width="0.6"/></g></g>`;
+    pips = `<g class="pipsin" style="${d}">${pips}</g>`;
+  }
+  return `<g class="bridge"><title>${(BRIDGES[mat] || BRIDGES.wood).name} bridge: ${left} crossing${left === 1 ? '' : 's'} left</title>${s}${pips}${tools}</g>`;
 }
 
 // ---------- drawn icons (replace the resource and game emoji) ----------
