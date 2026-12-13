@@ -286,6 +286,7 @@ function nextPhase() {
 }
 
 function endTurn() {
+  checkPublicDecrees(cur());
   G.turnIdx++;
   if (G.turnIdx >= G.order.length) { endSeason(); G.turnIdx = 0; if (G.gameOver) return; }
   startTurn();
@@ -818,6 +819,28 @@ function takeDecree(p, id, pub) {
   capRes(p);
   return null;
 }
+// Public decrees lie open on the table with their owner's flag. Any player may complete one: it is checked at the
+// end of every turn (and once more when the expedition ends). The first player to meet the goal claims it and gains
+// its public prestige at once; if that is not the flag owner, the owner loses the decree's public penalty.
+// Priority when several meet it at the same moment: the player whose turn ends, then the owner, then turn order.
+function checkPublicDecrees(first) {
+  const cache = new Map(); const mOf = q => { if (!cache.has(q.id)) cache.set(q.id, metrics(q)); return cache.get(q.id); };
+  const turnOrder = G.order.map(id => G.players[id]);
+  G.players.forEach(owner => owner.decrees.forEach(d => {
+    if (!d.pub || d.claimedBy !== undefined) return;
+    const D = DECREES[d.id];
+    const cand = [first, owner, ...turnOrder].filter((q, i, a) => q && a.indexOf(q) === i);
+    const who = cand.find(q => mOf(q)[D.metric] >= D.thr); if (!who) return;
+    d.claimedBy = who.id;
+    const win = D.pubWin + (hasSkill(who, 26) ? 2 : 0);
+    who.pp += win; cache.clear();
+    if (who === owner) log(`🚩 ${who.name} completes their public decree #${D.id} "${D.goal}" (+${win} prestige).`, 'good');
+    else {
+      owner.pp += D.pubLose;
+      log(`🚩 ${who.name} completes ${owner.name}'s public decree #${D.id} "${D.goal}" (+${win} prestige); ${owner.name} loses ${-D.pubLose}.`, 'big');
+    }
+  }));
+}
 
 // ---------- metrics & scoring ----------
 function waterLakes() {
@@ -898,14 +921,15 @@ function metrics(p) {
     buildingsLinks: buildingsOf(p).length + G.links.filter(l => l.key.split('|').some(c => pres.has(c))).length,
     areas: pres.size,
   };
-  m.publicDone = 0;
+  // public decrees this player has completed (their own or others'), for decree 29
+  m.publicDone = G.players.reduce((a, o) => a + o.decrees.filter(d => d.pub && d.id !== 29 && d.claimedBy === p.id).length, 0);
   return m;
 }
 function decreeResult(p, d, m) {
   const D = DECREES[d.id]; const val = m[D.metric];
   const done = val >= D.thr;
   let pts;
-  if (d.pub) pts = done ? D.pubWin : D.pubLose;
+  if (d.pub) return { done: d.claimedBy !== undefined, pts: d.claimedBy !== undefined ? 0 : D.pubLose, claimedBy: d.claimedBy }; // claims were scored on the track
   else {
     pts = done ? D.secWin : D.secLose;
     if (done && D.extraPP && D.extraStep) pts += Math.floor((val - D.thr) / D.extraStep) * D.extraPP;
@@ -918,15 +942,13 @@ function decreeResult(p, d, m) {
 }
 function computeScore(p) {
   const m = metrics(p);
-  // public decrees completed (needed for decree 29)
-  m.publicDone = p.decrees.filter(d => d.pub && d.id !== 29 && m[DECREES[d.id].metric] >= DECREES[d.id].thr).length;
   const rows = [];
   const bp = buildingParts(p);
-  rows.push(['Prestige track (events, challenges, relics, bridges)', p.pp]);
+  rows.push(['Prestige track (events, challenges, relics, bridges, public decrees)', p.pp]);
   rows.push(['Buildings on the map', bp.slots]);
   rows.push([`Pentagon bonuses${bp.pents.length ? ' – ' + bp.pents.map(x => `${x[0]} ${x[1]}`).join(', ') : ' (no complete row)'}`, bp.pentTotal]);
   let dec = 0; p.decrees.forEach(d => { dec += decreeResult(p, d, m).pts; });
-  rows.push(['Royal Decrees', dec]);
+  rows.push(['Royal Decrees (secret, and public ones nobody completed)', dec]);
   let gems = 0, maps = 0;
   p.treasures.forEach(tid => { const t = TREASURES[tid]; if (t.kind === 'gem') gems += t.value + (hasSkill(p, 21) ? 3 : 0); });
   ['Lost Ruins', 'Secret Garden', 'Monolith'].forEach(set => { const c = p.treasures.filter(t => TREASURES[t].set === set).length; maps += MAP_SET_PP[c]; });
@@ -940,6 +962,7 @@ function computeScore(p) {
   return { rows, total };
 }
 function finishGame() {
+  checkPublicDecrees(cur());
   G.gameOver = true;
   const scores = G.players.map(p => ({ p, s: computeScore(p) })).sort((a, b) => b.s.total - a.s.total);
   G.final = scores.map(x => ({ pid: x.p.id, total: x.s.total, rows: x.s.rows }));

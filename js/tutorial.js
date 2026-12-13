@@ -50,7 +50,7 @@ const TUT_STEPS = [
   { title: 'Your player board', target: '#boardDock', pos: 'top', enter: () => { ui.showBoard = true; }, html: `<p>Every piece starts on your board and moves to the map when you build or invoke it. Each spot shows its <b>benefit</b> (green), <b>cost</b> (grey), <b>prestige</b> (yellow) and <b>food</b> (red).</p>
       <p>A camp's prestige counts while the explorer with the same number is on the map. Completing a row earns its pentagon bonus.</p>` },
   { title: 'Your cards', target: 'details.cards', html: `<p>You hold a secret <b>Royal Decree</b> – a goal that scores at the end. Your first decree is always secret.</p>
-      <p>Decrees you win later must be decided at once: <b>public</b> 🚩 (reward now, fewer points at the end, at most 3 flags) or <b>secret</b> (more points, bigger penalty). A decree in your hand never changes side.</p>
+      <p>Decrees you win later must be decided at once: <b>public</b> 🚩 (reward now, but every player can see it and complete it – if someone else does, you lose points; at most 3 flags) or <b>secret</b> (more points, bigger penalty). A decree in your hand never changes side.</p>
       <p><b>Skills</b> come from Royal Challenges and <b>Treasures</b> from ★ tokens. Click any card picture to enlarge it.</p>` },
   { title: 'Golden apples', target: '#maparea', html: `<p>The great prize: every explorer or ship on <b>Volcano Island</b> collects one golden apple 🍏 in each Collect phase.</p>
       <p>Apples score <b>1 + 2 + 3 + …</b> – 4 apples are worth 10 ⭐, 6 apples 21 ⭐. Explore toward the centre!</p>

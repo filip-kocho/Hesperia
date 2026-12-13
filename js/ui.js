@@ -442,15 +442,35 @@ function phaseHTML(p, t) {
   return s;
 }
 
+// a small flag in a player's colour (public decrees)
+function flagSVG(col, size = 14) {
+  return `<svg class="flagic" viewBox="0 0 16 18" width="${size}" height="${size}" aria-hidden="true"><path d="M3,1 L3,17" stroke="#4a2a10" stroke-width="1.8" stroke-linecap="round"/><path d="M3.8,2 Q8,0 10,2.4 T15,2.6 L15,9.4 Q12,11.6 9.8,9.2 T3.8,9 Z" fill="${col}" stroke="rgba(0,0,0,.45)" stroke-width="0.8"/><path d="M4.5,3 Q7.5,1.8 9.5,3.4" stroke="rgba(255,255,255,.55)" stroke-width="0.9" fill="none"/></svg>`;
+}
 function cardsHTML(p) {
   let s = `<details class="cards" open><summary>🃏 Cards</summary>`;
   const m = metrics(p);
-  s += `<div class="sub"><b>📜 Royal Decrees</b> (🚩 ${flagsLeft(p)} flags left)</div>`;
-  p.decrees.forEach((d, i) => {
+  s += `<div class="sub"><b>📜 Royal Decrees</b> (${flagSVG(pcol(p.id))} ${flagsLeft(p)} flags left)</div>`;
+  const pubStatus = (owner, d, D) => {
+    if (d.claimedBy === undefined) return '';
+    const w = G.players[d.claimedBy];
+    return `<div class="dstat ${d.claimedBy === owner.id ? 'won' : 'lost'}">✔ completed by <b style="color:${pcol(w.id)}">${esc(w.name)}</b> (+${D.pubWin}${d.claimedBy === owner.id ? '' : `; ${esc(owner.name)} ${D.pubLose}`})</div>`;
+  };
+  p.decrees.forEach(d => {
     const D = DECREES[d.id]; const val = m[D.metric]; const ok = val >= D.thr;
-    s += `<div class="decree${d.pub ? ' pub' : ''}">${cardThumb('decree', D.id)}<div><b>${d.pub ? '🚩 Public' : '🔒 Secret'} #${D.id}:</b> ${esc(D.goal)} <span class="${ok ? 'ok' : 'no'}">(${val}/${D.thr})</span></div>
-      <small>${d.pub ? `Complete: +${D.pubWin} / else ${D.pubLose}` : `Secret: +${D.secWin}${D.extraPP ? ` (+${D.extraPP} per extra ${D.extraStep})` : ''}${DECREE_EXTRA_TEXT[D.id] ? ' (' + DECREE_EXTRA_TEXT[D.id] + ')' : ''} / else ${D.secLose} · Public reward: ${D.gain.replace(/D/, '+ secret decree')}, then +${D.pubWin}/${D.pubLose}`}</small></div>`;
+    const thumb = `<div class="dthumb">${cardThumb('decree', D.id)}${d.pub ? `<span class="dflag">${flagSVG(pcol(p.id), 20)}</span>` : ''}</div>`;
+    s += `<div class="decree${d.pub ? ' pub' : ''}">${thumb}<div><b>${d.pub ? 'Public' : '🔒 Secret'} #${D.id}:</b> ${esc(D.goal)} ${d.pub && d.claimedBy !== undefined ? '' : `<span class="${ok ? 'ok' : 'no'}">(${val}/${D.thr})</span>`}</div>
+      <small>${d.pub ? (d.claimedBy !== undefined ? '' : `Open to everyone: the first to complete it gains +${D.pubWin}; if that is not you, you lose ${-D.pubLose}. Nobody by the end: ${D.pubLose}.`) : `Secret: +${D.secWin}${D.extraPP ? ` (+${D.extraPP} per extra ${D.extraStep})` : ''}${DECREE_EXTRA_TEXT[D.id] ? ' (' + DECREE_EXTRA_TEXT[D.id] + ')' : ''} / else ${D.secLose}`}</small>${d.pub ? pubStatus(p, d, D) : ''}</div>`;
   });
+  // the other players' public decrees: on the table for everyone, each with its owner's flag
+  const others = G.players.filter(o => o.id !== p.id).flatMap(o => o.decrees.filter(d => d.pub).map(d => ({ o, d })));
+  if (others.length) {
+    s += `<div class="sub"><b>🚩 Public decrees of other players</b></div>`;
+    others.forEach(({ o, d }) => {
+      const D = DECREES[d.id]; const val = m[D.metric]; const ok = val >= D.thr;
+      s += `<div class="decree pub other" style="--fc:${pcol(o.id)}"><div class="dthumb">${cardThumb('decree', D.id)}<span class="dflag">${flagSVG(pcol(o.id), 20)}</span></div><div><b style="color:${pcol(o.id)}">${esc(o.name)}'s</b> #${D.id}: ${esc(D.goal)} ${d.claimedBy === undefined ? `<span class="${ok ? 'ok' : 'no'}">(you: ${val}/${D.thr})</span>` : ''}</div>
+        <small>${d.claimedBy === undefined ? `Complete it first: you gain +${D.pubWin} and ${esc(o.name)} loses ${-D.pubLose}.` : ''}</small>${pubStatus(o, d, D)}</div>`;
+    });
+  }
   s += `<div class="sub"><b>🎓 Skills</b></div>` + (p.skills.map(id => `<div class="skill" title="${esc(SKILLS[id].text)}">${cardThumb('skill', id)}<b>${SKILLS[id].name}</b> – ${esc(SKILLS[id].text)}</div>`).join('') || '<i class="small">Win Royal Challenges to gain skills.</i>');
   s += `<div class="sub"><b>💰 Treasures</b></div>` + (p.treasures.map(tid => {
     const T = TREASURES[tid];
@@ -483,7 +503,7 @@ function showPlayer(pid) {
   const p = G.players[pid]; const me = cur();
   const secretVisible = pid === me.id || hasSkill(me, 19) || G.gameOver;
   openModal(`<h2 style="color:${pcol(pid)}">${esc(p.name)}</h2>${boardHTML(p)}
-    <div class="sub"><b>Decrees</b></div><div class="cgrid">${p.decrees.map(d => d.pub || secretVisible ? `<div class="hand">${cardImg('decree', d.id)}<div>${d.pub ? '🚩 Public' : '🔒 Secret'}</div></div>` : '<div class="hand cback">🔒 Secret decree</div>').join('') || '—'}</div>
+    <div class="sub"><b>Decrees</b></div><div class="cgrid">${p.decrees.map(d => d.pub || secretVisible ? `<div class="hand">${cardImg('decree', d.id)}<div>${d.pub ? `${flagSVG(pcol(p.id))} Public${d.claimedBy !== undefined ? ` – completed by ${esc(G.players[d.claimedBy].name)}` : ''}` : '🔒 Secret'}</div></div>` : '<div class="hand cback">🔒 Secret decree</div>').join('') || '—'}</div>
     <div class="sub"><b>Skills</b></div><div class="cgrid">${p.skills.map(id => `<div class="hand">${cardImg('skill', id)}</div>`).join('') || '—'}</div>
     <div class="sub"><b>Treasures</b></div><div class="cgrid">${p.treasures.map(t => `<div class="hand">${cardImg('treasure', t)}</div>`).join('') || '—'}</div>
     <div class="mbtns">${btn('Close', 'closeModal()', { cls: 'primary' })}</div>`, 'wide');
@@ -543,7 +563,7 @@ function resolveMV() {
 function decreeChoice(p, id, call) {
   const D = DECREES[id]; const can = flagsLeft(p) > 0;
   return `<div class="dchoice">${cardImg('decree', id)}<div class="dbtns">
-    ${btn(`🚩 Public – take ${esc(resText(D.gain))} now`, call.replace('PUB', 'true'), { cls: 'primary', disabled: !can, title: can ? `Scores +${D.pubWin} / ${D.pubLose} at the end` : 'No flags left (3 public decrees)' })}
+    ${btn(`🚩 Public – take ${esc(resText(D.gain))} now`, call.replace('PUB', 'true'), { cls: 'primary', disabled: !can, title: can ? `Open to every player: whoever completes it first gains +${D.pubWin}; if someone else does, you lose ${-D.pubLose}. Nobody: ${D.pubLose} at the end.` : 'No flags left (3 public decrees)' })}
     ${btn(`🔒 Secret`, call.replace('PUB', 'false'), { title: `Scores +${D.secWin} / ${D.secLose} at the end` })}</div></div>`;
 }
 function resolveDecreeSide(pub) {

@@ -117,9 +117,10 @@ function rulesChapters() {
       <h4>Royal Decrees</h4>
       <p>Decrees are goals that score at the end. You start with one decree, which is always <b>secret</b>.</p>
       <p>Whenever you take a new decree later (for example as a Royal Challenge reward), you must decide <b>at once</b> how to take it:</p>
-      <ul class="rlist"><li><b>Public</b> 🚩 – place a flag (at most 3): take its public reward immediately; at the end it scores its public value (+ if completed, − if not).</li>
+      <ul class="rlist"><li><b>Public</b> 🚩 – place one of your flags on it (at most 3) and take its public reward immediately. The card is laid open for <b>all players</b>, marked with your flag.</li>
         <li><b>Secret</b> – no reward now; at the end it scores more if completed, and costs more if failed.</li></ul>
       <div class="rbox">A decree in your hand never changes side: a secret decree cannot be made public later.</div>
+      <p><b>Completing public decrees.</b> Every public decree can be completed by <b>any</b> player. At the end of each turn (and once more when the expedition ends) the decrees are checked: the first player who meets the goal completes it and gains its public prestige at once. If that player is not the one whose flag is on the card, the flag owner <b>loses</b> the decree's public penalty. If several players meet it at the same moment, the player whose turn just ended goes first, then the flag owner, then turn order. A public decree nobody completed costs its owner the penalty at the end.</p>
       <h4>Skills</h4><p>Permanent abilities won in Royal Challenges.</p>
       <h4>Treasures</h4>
       <ul class="rlist"><li><b>Gemstones</b> – trade for MV at any time, or keep them for prestige at the end.</li>
