@@ -83,7 +83,7 @@ function gChest(x, y) {
   return `<g transform="translate(${f1(x)},${f1(y)})${UP()}"><rect x="-5" y="-2" width="10" height="6" rx="1" fill="#7a4818" stroke="#3d2208" stroke-width="0.6"/>`
     + `<path d="M-5,-2 Q0,-6.5 5,-2 Z" fill="#94591f" stroke="#3d2208" stroke-width="0.6"/><rect x="-1.2" y="-1.6" width="2.4" height="2.6" fill="#ffd23d"/></g>`;
 }
-function gHarbour(x, y, th) {
+function gHarbor(x, y, th) {
   // dock on the coastline, long side along the coast (as on the printed tiles)
   return `<g transform="translate(${f1(x)},${f1(y)}) rotate(${f1(th + 90)})"><rect x="-7" y="-4.4" width="14" height="8.8" rx="1.4" fill="rgba(120,140,170,0.55)" stroke="#555" stroke-width="0.6" stroke-dasharray="1.6 1"/>`
     + `<path d="M-5,-3 L5,-3 L4,3 L-4,3 Z" fill="#1f3864" stroke="#9db4e2" stroke-width="0.6"/></g>`;
@@ -123,14 +123,14 @@ function volcanoCone(LR) {
   return s;
 }
 
-// ---------- geometry shared with the map (harbour docks, bridge spots, ship water) ----------
+// ---------- geometry shared with the map (harbor docks, bridge spots, ship water) ----------
 const SAND = 4.2;
 const lrCache = {};
 function tileLR(defId, rot = 0) { // land radius along a map angle for a land turned by rot
   const L0 = lrCache[defId] || (lrCache[defId] = makeLandRadius(TILES[defId].edges, artHash(defId)));
   return th => L0(th - 60 * rot);
 }
-function harborDock(defId, rot, j) { // position of harbour spot j in tile coordinates
+function harborDock(defId, rot, j) { // position of harbor spot j in tile coordinates
   const sp = harborSpots(defId, rot)[j] || harborSpots(defId, rot)[0]; if (!sp) return { x: 0, y: 0, th: 0 };
   const p = polar(sp.th, tileLR(defId, rot)(sp.th).r + 1.6); return { x: p.x, y: p.y, th: sp.th };
 }
@@ -217,9 +217,9 @@ function tileArt(defId, rot, opts = {}) {
   s += `</g><polygon points="${hexPts(S + 1)}" fill="url(#tqShade)"/></g>`; // end turn, rim shading, end hex clip
 
   s += `<g${turn}>`;
-  // coast markings: harbour docks on the coast at a corner of the water, bridge spots facing each ocean edge
+  // coast markings: harbor docks on the coast at a corner of the water, bridge spots facing each ocean edge
   const docks = harborSpots(defId, 0).map(sp => { const p = polar(sp.th, LR(sp.th).r + 1.6); return { x: p.x, y: p.y, th: sp.th }; });
-  docks.forEach(d => { s += gHarbour(d.x, d.y, d.th); });
+  docks.forEach(d => { s += gHarbor(d.x, d.y, d.th); });
   const oceanEdges = [0, 1, 2, 3, 4, 5].filter(i => e[i] === 'O');
   const bspots = oceanEdges.map(i => { const mid = -90 + 60 * i; return { ...polar(mid, LR(mid).r + BRIDGE_SPOT_OUT), mid }; });
   bspots.forEach(q => {

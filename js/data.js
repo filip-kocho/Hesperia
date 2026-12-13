@@ -37,7 +37,7 @@ const SPOT = {
   V: { type: 'volcano', name: 'Volcano Island', color: '#4a4a4a', icon: '🍏' },
 };
 
-// Tile catalogue (84 tiles). [count, edges N..NW (O ocean / F forest / M mountain), centre spot, resources, treasures, market corners, harbour spots]
+// Tile catalogue (84 tiles). [count, edges N..NW (O ocean / F forest / M mountain), centre spot, resources, treasures, market corners, harbor spots]
 // resources: w wood, f fish (small fish group), F big fish (= 2 fish), s stone, m metal.
 // Every forest edge carries a half sawmill spot + road end, every mountain edge a half quarry spot.
 const TILE_ROWS = [
@@ -128,7 +128,7 @@ const WONDER_COST = { w: 8, s: 8, m: 3 };
 const BOARD = {
   camp: { name: 'Camp', icon: '⛺', max: 4, cost: [{}, { w: 2, s: 1 }, { w: 4, s: 2 }, { w: 6, s: 3 }], pp: [0, 3, 6, 9], bonus: 6, benefit: 'Base: +1🐟 +1🪵 · others: gather the tile' },
   explorer: { name: 'Explorer', icon: '🚶', max: 4, cost: [{}, { w: 1 }, { w: 2 }, { w: 3 }], feed: [1, 2, 3, 4], benefit: '1 move, gathers the land of its tile' },
-  harbor: { name: 'Harbour', icon: '⚓', max: 3, cost: [{ w: 2, s: 1 }, { w: 4, s: 2 }, { w: 6, s: 3 }], pp: [3, 6, 9], bonus: 6, benefit: '+2🐟' },
+  harbor: { name: 'Harbor', icon: '⚓', max: 3, cost: [{ w: 2, s: 1 }, { w: 4, s: 2 }, { w: 6, s: 3 }], pp: [3, 6, 9], bonus: 6, benefit: '+2🐟' },
   ship: { name: 'Ship', icon: '⛵', max: 3, cost: [{ w: 1 }, { w: 4 }, { w: 6 }], feed: [1, 2, 3], benefit: '1 sail, gathers the fish of its tile' },
   sawmill: { name: 'Sawmill', icon: '🪚', max: 3, cost: [{ w: 4, m: 1 }, { w: 4, m: 2 }, { w: 4, m: 3 }], pp: [4, 7, 10], bonus: 7, benefit: '+1🪵' },
   quarry: { name: 'Quarry', icon: '⛏️', max: 3, cost: [{ s: 2, m: 1 }, { s: 2, m: 2 }, { s: 2, m: 3 }], pp: [4, 7, 10], bonus: 7, benefit: '+1🪨' },
@@ -169,17 +169,17 @@ const TILES_PER_PLAYER = 14;
 // ---------- Royal Decrees ----------
 // [id, goal, metric, threshold, public gain, pubWin, pubLose, secWin, secLose, extraPP, extraStep]
 const DECREE_ROWS = [
-  [1, 'Have 2+ Shipyards (Harbours)', 'harbors', 2, '6W 3S 3M', 5, -2, 9, -3, 3, 1],
-  [2, 'Have 3 Shipyards (Harbours)', 'harbors', 3, '8W 4S 2M', 9, -3, 18, -6, 0, 0],
-  [3, 'Have 2+ Camps (no Base)', 'camps', 2, '4W 2S D', 5, -2, 9, -3, 3, 1],
-  [4, 'Have 3 Camps (no Base)', 'camps', 3, '4W 3S', 9, -3, 18, -6, 0, 0],
+  [1, 'Have 2+ Harbors', 'harbors', 2, '6W 3S 3M', 5, -2, 9, -3, 3, 1],
+  [2, 'Have 3 Harbors', 'harbors', 3, '8W 4S 2M', 9, -3, 18, -6, 0, 0],
+  [3, 'Have 2+ Camps (not counting the Base Camp)', 'camps', 2, '4W 2S D', 5, -2, 9, -3, 3, 1],
+  [4, 'Have 3 Camps (not counting the Base Camp)', 'camps', 3, '4W 3S', 9, -3, 18, -6, 0, 0],
   [5, 'Have 2+ Sawmills', 'sawmills', 2, '4W 2M', 6, -2, 11, -3, 4, 1],
   [6, 'Have 3 Sawmills', 'sawmills', 3, '4W 3M', 11, -3, 21, -7, 0, 0],
   [7, 'Have 2+ Quarries', 'quarries', 2, '2S 2M', 6, -2, 11, -3, 4, 1],
   [8, 'Have 3 Quarries', 'quarries', 3, '2S 3M', 11, -3, 21, -7, 0, 0],
   [9, 'Have 2+ Markets', 'markets', 2, '6W 3S 2M', 7, -2, 13, -4, 5, 1],
   [10, 'Have 3 Markets', 'markets', 3, '8W 4S 3M', 12, -4, 24, -8, 0, 0],
-  [11, 'Control 3+ Bridges', 'bridges', 3, '2MV D', 3, -1, 6, -2, 2, 2],
+  [11, 'Control 3+ Bridges (touching your lands)', 'bridges', 3, '2MV D', 3, -1, 6, -2, 2, 2],
   [12, 'Control 3+ Bridges touching your lands', 'bridges', 3, '2MV D', 3, -1, 6, -2, 2, 2],
   [13, 'Have 3+ Explorers', 'explorers', 3, '1MV D', 2, -1, 3, -2, 2, 1],
   [14, 'Have 4 Explorers', 'explorers', 4, '2MV', 3, -2, 5, -3, 0, 0],
@@ -188,31 +188,31 @@ const DECREE_ROWS = [
   [17, 'Have Lighthouse, Temple or Monument', 'wonders', 1, '8W 4S 2M', 5, -2, 9, -3, 0, 0],
   [18, 'Have 3+ Skills', 'skills', 3, '3MV', 3, -2, 5, -3, 2, 1],
   [19, 'Have 4+ Treasures', 'treasures', 4, '2MV', 3, -2, 5, -3, 2, 1],
-  [20, 'Have 3+ Spyglasses', 'spyglasses', 3, '2MV', 3, -2, 5, -3, 1, 1],
-  [21, 'Control 4+ Fishing areas', 'fishing', 4, '4W 2S 1M', 3, -1, 5, -2, 1, 2],
-  [22, 'Control 4+ Foresting areas', 'foresting', 4, '4F 2S 1M', 3, -1, 5, -2, 1, 2],
+  [20, 'Have 3+ Distant Discoveries', 'spyglasses', 3, '2MV', 3, -2, 5, -3, 1, 1],
+  [21, 'Control 4+ Fishing lands', 'fishing', 4, '4W 2S 1M', 3, -1, 5, -2, 1, 2],
+  [22, 'Control 4+ Forest lands', 'foresting', 4, '4F 2S 1M', 3, -1, 5, -2, 1, 2],
   [23, 'Control 2+ Islands', 'islands', 2, '2F 2W 1S', 5, -2, 10, -3, 0, 0],
   [24, 'Control 2+ Mountains', 'mountains', 2, '6W 3S 3M', 5, -2, 10, -3, 5, 1],
-  [25, 'Control Base Island (Volcano Island)', 'volcano', 1, '2MV', 3, -2, 5, -3, 0, 0],
+  [25, 'Control Volcano Island', 'volcano', 1, '2MV', 3, -2, 5, -3, 0, 0],
   [26, 'Control 3+ Islands', 'islands', 3, '2MV', 3, -2, 5, -3, 2, 1],
   [27, 'Control 1+ Lake', 'lakes', 1, '2MV', 4, -2, 7, -4, 3, 1],
   [28, 'Collect 5+ Golden Apples', 'apples', 5, '2MV', 8, -3, 15, -5, 3, 5],
-  [29, 'Complete 3+ Public decrees', 'publicDone', 3, '2MV', 5, -2, 10, -3, 2, 1],
-  [30, 'Collect 10+ Metals', 'metal', 10, '4F 4W 2S', 4, -2, 8, -4, 3, 5],
-  [31, 'Collect 10+ Stones', 'stone', 10, '4F 4W 1M', 3, -2, 6, -3, 2, 5],
-  [32, 'Collect 10+ Woods', 'wood', 10, '4F 2S 1M', 2, -1, 4, -2, 1, 5],
-  [33, 'Collect 10+ Fishes', 'fish', 10, '4W 2S 1M', 2, -1, 4, -2, 1, 5],
-  [34, 'Have Camp and Market on same area', 'campMarket', 1, '3MV', 4, -2, 8, -3, 0, 0],
-  [35, 'Have Sawmill and Market on same area', 'sawMarket', 1, '3MV', 4, -2, 8, -3, 0, 0],
-  [36, 'Have Quarry and Market on same area', 'quarryMarket', 1, '3MV', 4, -2, 8, -3, 0, 0],
+  [29, 'Complete 3+ Public Decrees', 'publicDone', 3, '2MV', 5, -2, 10, -3, 2, 1],
+  [30, 'Have 10+ Metal', 'metal', 10, '4F 4W 2S', 4, -2, 8, -4, 3, 5],
+  [31, 'Have 10+ Stone', 'stone', 10, '4F 4W 1M', 3, -2, 6, -3, 2, 5],
+  [32, 'Have 10+ Wood', 'wood', 10, '4F 2S 1M', 2, -1, 4, -2, 1, 5],
+  [33, 'Have 10+ Fish', 'fish', 10, '4W 2S 1M', 2, -1, 4, -2, 1, 5],
+  [34, 'Have a Camp and a Market on the same land', 'campMarket', 1, '3MV', 4, -2, 8, -3, 0, 0],
+  [35, 'Have a Sawmill and a Market on the same land', 'sawMarket', 1, '3MV', 4, -2, 8, -3, 0, 0],
+  [36, 'Have a Quarry and a Market on the same land', 'quarryMarket', 1, '3MV', 4, -2, 8, -3, 0, 0],
 ];
 // Decrees kept out of the deck (none at the moment). Decree 12 was 'Control 3+ Canals'; now bridges touching your lands.
 const DECREES_OUT = [10]; // "Have 3 Markets" – impossible with two markets per player
 const DECREE_EXTRA_TEXT = {
   23: '+5 if you also control Volcano Island',
-  34: '+2 for a Sawmill and/or +2 for a Quarry on a market area',
-  35: '+3 if you also have a Camp on a market area',
-  36: '+3 if you also have a Camp on a market area',
+  34: '+2 for a Sawmill and/or +2 for a Quarry on a Market land',
+  35: '+3 if you also have a Camp on a Market land',
+  36: '+3 if you also have a Camp on a Market land',
 };
 const DECREES = {};
 DECREE_ROWS.forEach(r => {
@@ -222,21 +222,21 @@ DECREE_ROWS.forEach(r => {
 
 // ---------- Events ----------
 const EVENTS = {
-  1: { name: 'Thunder', kind: 'nature', text: 'Lose (upper) half of Woods in reserves.', fx: { half: 'w' } },
-  2: { name: 'Flood', kind: 'nature', text: 'Lose (upper) half of Fishes in reserves.', fx: { half: 'f' } },
-  3: { name: 'Landslide', kind: 'nature', text: 'Lose (upper) half of Stones in reserves.', fx: { half: 's' } },
-  4: { name: 'Eruption', kind: 'nature', text: 'Lose (upper) half of Metals in reserves.', fx: { half: 'm' } },
-  5: { name: 'Earthquake', kind: 'nature', text: 'Destroy all buildings around the centre.', fx: { quake: true } },
-  6: { name: 'Plague', kind: 'nature', text: 'Return all Explorers and Ships.', fx: { plague: true } },
-  7: { name: 'Forestation', kind: 'nature+', text: 'Gain 5 Woods.', fx: { gain: { w: 5 } } },
-  8: { name: 'Tide', kind: 'nature+', text: 'Gain 5 Fishes.', fx: { gain: { f: 5 } } },
-  9: { name: 'Stonesmithing', kind: 'nature+', text: 'Gain 5 Stones.', fx: { gain: { s: 5 } } },
-  10: { name: 'Metalsmithing', kind: 'nature+', text: 'Gain 5 Metals.', fx: { gain: { m: 5 } } },
+  1: { name: 'Thunder', kind: 'nature', text: 'Lose half of your Wood (rounded up).', fx: { half: 'w' } },
+  2: { name: 'Flood', kind: 'nature', text: 'Lose half of your Fish (rounded up).', fx: { half: 'f' } },
+  3: { name: 'Landslide', kind: 'nature', text: 'Lose half of your Stone (rounded up).', fx: { half: 's' } },
+  4: { name: 'Eruption', kind: 'nature', text: 'Lose half of your Metal (rounded up).', fx: { half: 'm' } },
+  5: { name: 'Earthquake', kind: 'nature', text: 'All buildings on the lands around Volcano Island return to their boards (Base Camps are safe).', fx: { quake: true } },
+  6: { name: 'Plague', kind: 'nature', text: 'All your Explorers and Ships return to your player board.', fx: { plague: true } },
+  7: { name: 'Forestation', kind: 'nature+', text: 'Gain 5 Wood.', fx: { gain: { w: 5 } } },
+  8: { name: 'Tide', kind: 'nature+', text: 'Gain 5 Fish.', fx: { gain: { f: 5 } } },
+  9: { name: 'Stonesmithing', kind: 'nature+', text: 'Gain 5 Stone.', fx: { gain: { s: 5 } } },
+  10: { name: 'Metalsmithing', kind: 'nature+', text: 'Gain 5 Metal.', fx: { gain: { m: 5 } } },
   11: { name: 'Royal Help', kind: 'nature+', text: 'Build one Building for free this year (if possible) and gain its prestige.', fx: { freeBuild: 1 } },
   12: { name: 'Inspiration', kind: 'nature+', text: 'Invoke all possible Explorers and Ships for free.', fx: { inspire: true } },
-  13: { name: 'Terrible Fire', kind: 'shaman-', text: 'You will produce and collect −2 Woods this year.', fx: { collect: { w: -2 } } },
+  13: { name: 'Terrible Fire', kind: 'shaman-', text: 'You will produce and collect −2 Wood this year.', fx: { collect: { w: -2 } } },
   14: { name: 'Great Starvation', kind: 'shaman-', text: 'You will collect −1 Fish this year.', fx: { collect: { f: -1 } } },
-  15: { name: "Mountain's Dance", kind: 'shaman-', text: 'You will produce and collect −2 Stones this year.', fx: { collect: { s: -2 } } },
+  15: { name: "Mountain's Dance", kind: 'shaman-', text: 'You will produce and collect −2 Stone this year.', fx: { collect: { s: -2 } } },
   16: { name: 'Angry Volcanos', kind: 'shaman-', text: 'You will produce and collect −2 Metal this year.', fx: { collect: { m: -2 } } },
   17: { name: 'Tremble Earth', kind: 'shaman-', text: 'You will build only 1 Building per turn this year (Bridges not included).', fx: { buildLimit: 1 } },
   18: { name: 'Depression', kind: 'shaman-', text: 'You will invoke only 1 Explorer or Ship per turn this year.', fx: { invokeLimit: 1 } },
@@ -245,62 +245,62 @@ const EVENTS = {
   21: { name: 'Sleepy Mountain', kind: 'shaman+', text: 'You will produce and collect +1 Stone this year.', fx: { collect: { s: 1 } } },
   22: { name: 'Singing Volcano', kind: 'shaman+', text: 'You will produce and collect +1 Metal this year.', fx: { collect: { m: 1 } } },
   23: { name: 'Royal Intervention', kind: 'shaman+', text: 'Your Buildings cost 1 resource less this year.', fx: { buildDiscount: 1 } },
-  24: { name: 'Festive Lights', kind: 'shaman+', text: 'Your Explorers and Ships feed 1 resource less this year.', fx: { feedDiscount: 1 } },
+  24: { name: 'Festive Lights', kind: 'shaman+', text: 'Each of your Explorers and Ships needs 1 Fish or Wood less to feed this year.', fx: { feedDiscount: 1 } },
   25: { name: 'Most Wood', kind: 'challenge', when: [3], metric: 'wood', best: 'max', reward: [1, 2, 3, 1], text: 'Most Wood – end of Winter.' },
   26: { name: 'Most Fish', kind: 'challenge', when: [0], metric: 'fish', best: 'max', reward: [1, 2, 3, 1], text: 'Most Fish – end of Spring.' },
   27: { name: 'Most Stone', kind: 'challenge', when: [2], metric: 'stone', best: 'max', reward: [2, 2, 5, 1], text: 'Most Stone – end of Autumn.' },
   28: { name: 'Most Metal', kind: 'challenge', when: [1], metric: 'metal', best: 'max', reward: [3, 2, 5, 1], text: 'Most Metal – end of Summer.' },
   29: { name: 'Most Building Prestige', kind: 'challenge', when: [0, 1, 2, 3], metric: 'buildingPP', best: 'max', reward: [2, 2, 6, 1], text: 'Most Building Prestige – end of each Season.' },
   30: { name: 'Most Explorers and Ships', kind: 'challenge', when: [0, 1, 2, 3], metric: 'units', best: 'max', reward: [2, 2, 5, 1], text: 'Most Explorers and Ships – end of each Season.' },
-  31: { name: 'Most Buildings', kind: 'challenge', when: [3], metric: 'buildingsLinks', best: 'max', reward: [4, 3, 8, 2], text: 'Most Buildings incl. controlled Bridges – end of Year.' },
+  31: { name: 'Most Buildings', kind: 'challenge', when: [3], metric: 'buildingsLinks', best: 'max', reward: [4, 3, 8, 2], text: 'Most Buildings, plus Bridges touching your lands – end of Year.' },
   32: { name: 'Most Golden Apples', kind: 'challenge', when: [3], metric: 'apples', best: 'max', reward: [4, 3, 8, 2], text: 'Most Golden Apples – end of Year.' },
   33: { name: 'Most Skills', kind: 'challenge', when: [3], metric: 'skills', best: 'max', reward: [4, 3, 8, 2], text: 'Most Skills – end of Year.' },
   34: { name: 'Most Treasures', kind: 'challenge', when: [3], metric: 'treasures', best: 'max', reward: [4, 3, 8, 2], text: 'Most Treasures – end of Year.' },
-  35: { name: 'Least Spyglasses', kind: 'challenge', when: [3], metric: 'spyglasses', best: 'min', reward: [4, 3, 8, 2], text: 'Least Spyglasses – end of Year.' },
-  36: { name: 'Most Controlling Areas', kind: 'challenge', when: [3], metric: 'areas', best: 'max', reward: [4, 3, 8, 2], text: 'Most Controlling Areas – end of Year.' },
+  35: { name: 'Fewest Distant Discoveries', kind: 'challenge', when: [3], metric: 'spyglasses', best: 'min', reward: [4, 3, 8, 2], text: 'Fewest Distant Discoveries – end of Year.' },
+  36: { name: 'Most Controlled Lands', kind: 'challenge', when: [3], metric: 'areas', best: 'max', reward: [4, 3, 8, 2], text: 'Most Controlled Lands – end of Year.' },
 };
 
 // ---------- Skills ----------
 const SKILLS = {
-  1: { name: 'Navigators', text: 'Ships move two water areas as move action.' },
-  2: { name: 'Miners', text: 'Explorers gather +1 Stone.' },
-  3: { name: 'Lumberjacks', text: 'Explorers gather +1 Wood.' },
-  4: { name: 'Blacksmiths', text: 'Explorers gather +1 Metal.' },
-  5: { name: 'Fishermen', text: 'Explorers can gather Fish.' },
-  6: { name: 'Pathfinders', text: 'Explorers move two land areas as move action.' },
-  7: { name: 'Scouts', text: 'Distant lands exploring costs 1 resource less.' },
-  8: { name: 'Traders', text: 'Market trades give +1 resource.' },
-  9: { name: 'Strategists', text: 'Use 2 Wood or 2 Fish instead of Metal when conquering.' },
-  10: { name: 'Diplomats', text: 'Use 1 resource less from cost when destroying.' },
-  11: { name: 'Architects', text: 'Use 1 resource less when building.' },
-  12: { name: 'Cartographers', text: 'Discovered maps worth +3 Prestige.' },
-  13: { name: 'Treasure Hunters', text: 'When you discover a treasure choose from two.' },
-  14: { name: 'Guardians', text: 'Expedition protected from nature disasters.' },
-  15: { name: 'Engineers', text: 'Wooden Bridges cost you only 2 Woods.' },
-  16: { name: 'Medics', text: 'A starving Explorer returns to the base camp (free).' },
-  17: { name: 'Scholars', text: 'When a map is discovered, play it and discover another treasure.' },
-  18: { name: 'Alchemists', text: 'When a relic is discovered, gain 5 Prestige.' },
-  19: { name: 'Spies', text: "Spy on other expeditions' decree cards." },
-  20: { name: 'Merchants', text: 'Trade gemstones for +2 MV.' },
-  21: { name: 'Geologists', text: 'End of expedition gemstones worth +3 Prestige.' },
-  22: { name: 'Archaeologists', text: 'When a treasure is discovered gain +1 MV.' },
-  23: { name: 'Sailors', text: 'Ships gather +1 Fish.' },
-  24: { name: 'Survivalists', text: 'Explorers feed 1 Fish less.' },
-  25: { name: 'Tacticians', text: 'Won challenges give +1 MV and +1 Prestige.' },
-  26: { name: 'Ambassadors', text: 'Completed decrees worth +2 Prestige.' },
-  27: { name: 'Inventors', text: 'Change 1 resource for another in a building cost.' },
-  28: { name: 'Historians', text: 'When exploring choose from two lands.' },
-  29: { name: 'Sawyers', text: 'Sawmills produce +1 Wood.' },
-  30: { name: 'Stonecutters', text: 'Quarries produce +1 Stone.' },
-  31: { name: 'Occultists', text: 'Negative Shaman predictions do not affect you.' },
-  32: { name: 'Adventurers', text: 'End of expedition distant lands worth +2 Prestige each.' },
+  1: { name: 'Navigators', text: 'Your Ships sail 2 water steps instead of 1.' },
+  2: { name: 'Miners', text: 'Your Explorers gather +1 Stone.' },
+  3: { name: 'Lumberjacks', text: 'Your Explorers gather +1 Wood.' },
+  4: { name: 'Blacksmiths', text: 'Your Explorers gather +1 Metal.' },
+  5: { name: 'Fishermen', text: 'Your Explorers also gather the Fish of their land.' },
+  6: { name: 'Pathfinders', text: 'Your Explorers walk 2 lands instead of 1.' },
+  7: { name: 'Scouts', text: 'Placing a Distant Discovery costs you 1 resource less.' },
+  8: { name: 'Traders', text: 'Your Market exchanges give +1 resource.' },
+  9: { name: 'Strategists', text: 'When conquering, pay 2 Wood or 2 Fish instead of the extra 1 Metal.' },
+  10: { name: 'Diplomats', text: 'Conquering costs you 1 resource less.' },
+  11: { name: 'Architects', text: 'Buildings and Bridges cost you 1 resource less.' },
+  12: { name: 'Cartographers', text: 'Each Treasure Map is worth +3 Prestige at the end.' },
+  13: { name: 'Treasure Hunters', text: 'When you find a Treasure, draw two and keep one.' },
+  14: { name: 'Guardians', text: 'Nature disasters (Thunder, Flood, Landslide, Eruption, Earthquake, Plague) do not affect you.' },
+  15: { name: 'Engineers', text: 'Your Wooden Bridges cost only 2 Wood.' },
+  16: { name: 'Medics', text: 'If you cannot feed your Explorers, they return to your Base Camp instead of starving (no Fish paid).' },
+  17: { name: 'Scholars', text: 'When you find a Treasure Map, keep it and find another Treasure.' },
+  18: { name: 'Alchemists', text: 'When you find a Relic, gain 5 Prestige.' },
+  19: { name: 'Spies', text: "You may look at the other players' secret Royal Decrees." },
+  20: { name: 'Merchants', text: 'Your Gemstones trade for +2 MV.' },
+  21: { name: 'Geologists', text: 'Each Gemstone you keep is worth +3 Prestige at the end.' },
+  22: { name: 'Archaeologists', text: 'When you find a Treasure, gain +1 MV.' },
+  23: { name: 'Sailors', text: 'Your Ships gather +1 Fish.' },
+  24: { name: 'Survivalists', text: 'Each of your Explorers needs 1 Fish less to feed.' },
+  25: { name: 'Tacticians', text: 'Each Royal Challenge you win gives +1 MV and +1 Prestige.' },
+  26: { name: 'Ambassadors', text: 'Each Royal Decree you complete is worth +2 Prestige.' },
+  27: { name: 'Inventors', text: 'In each building cost, you may pay 1 resource with another of your choice.' },
+  28: { name: 'Historians', text: 'When exploring, draw two lands and keep one.' },
+  29: { name: 'Sawyers', text: 'Your Sawmills produce +1 Wood.' },
+  30: { name: 'Stonecutters', text: 'Your Quarries produce +1 Stone.' },
+  31: { name: 'Occultists', text: 'Bad Shaman predictions do not affect you.' },
+  32: { name: 'Adventurers', text: 'Each Distant Discovery is worth +2 Prestige at the end.' },
 };
 
 // ---------- Treasures ----------
 const TREASURES = {};
 [['Opal', 4], ['Quartz', 4], ['Pearls', 4], ['Gold', 4], ['Amethyst', 6], ['Tanzanite', 6], ['Turquoise', 6], ['Onyx', 6],
  ['Diamonds', 8], ['Emeralds', 8], ['Sapphires', 8], ['Rubies', 8]].forEach(([n, v], i) => {
-  TREASURES[i + 1] = { name: n, kind: 'gem', value: v, icon: '💎', text: `Trade for ${v} MV or ${v} Prestige at the end of the expedition.` };
+  TREASURES[i + 1] = { name: n, kind: 'gem', value: v, icon: '💎', text: `Trade for ${v} MV at any time, or keep it for ${v} Prestige at the end.` };
 });
 [['Captain\'s Skull', [0, 1, 2, 3], 1], ['Golden Compass', [0, 1, 2, 3], 1], ['Ancient Sextant', [0, 1, 2, 3], 1], ['Ivory Pipe', [0, 1, 2, 3], 1],
  ['Black Pearl', [1, 3], 2], ["Kraken's Eye", [1, 2], 2], ['Atlantis Stone', [0, 2], 2], ['Siren Shell', [0, 3], 2],
@@ -310,7 +310,7 @@ const TREASURES = {};
 });
 ['Lost Ruins', 'Secret Garden', 'Monolith'].forEach((set, si) => {
   ['North', 'South', 'East', 'West'].forEach((dir, di) => {
-    TREASURES[25 + si * 4 + di] = { name: `${set} ${dir}`, kind: 'map', set, icon: '🗺️', text: 'End of expedition 5/15/25/35 Prestige for 1/2/3/4 map parts of this set.' };
+    TREASURES[25 + si * 4 + di] = { name: `${set} ${dir}`, kind: 'map', set, icon: '🗺️', text: 'At the end: 5/15/25/35 Prestige for 1/2/3/4 parts of this map.' };
   });
 });
 const MAP_SET_PP = [0, 5, 15, 25, 35];

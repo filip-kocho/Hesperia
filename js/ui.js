@@ -285,7 +285,7 @@ function renderMap() {
       const { x, y } = cellPx(b.loc.cell); const cell = G.cells[b.loc.cell];
       const j = b.loc.spot !== undefined ? b.loc.spot : harborsAt(b.loc.cell).indexOf(b);
       const d = harborDock(cell.def, cell.rot, j);
-      s += piece('harbor', x + d.x, y + d.y, col, 0.95, `${who}: Harbour`);
+      s += piece('harbor', x + d.x, y + d.y, col, 0.95, `${who}: Harbor`);
     } else if (b.loc.kind === 'edge') {
       const [a, c] = b.loc.key.split('|'); const A = cellPx(a), C = cellPx(c);
       s += piece(b.type, (A.x + C.x) / 2, (A.y + C.y) / 2, col, 1.05, `${who}: ${B.name}`);
@@ -421,15 +421,24 @@ function phaseHTML(p, t) {
     }).join('') || '<i>No units on the map.</i>'}</div>`;
     ['explorer', 'ship'].forEach(type => {
       const err = canDeploy(p, type); const cost = countOf(p, type) < BOARD[type].max ? deployCost(p, type) : null;
-      s += btn(`${BOARD[type].icon} Invoke ${BOARD[type].name}${cost ? ' (' + costStr(cost) + ')' : ''}`, `startDeploy('${type}')`, { disabled: !!err, title: err || 'Place it on one of your ' + (type === 'explorer' ? 'camps' : 'harbours'), cls: t.deploy === type ? 'on' : '' });
+      s += btn(`${BOARD[type].icon} Invoke ${BOARD[type].name}${cost ? ' (' + costStr(cost) + ')' : ''}`, `startDeploy('${type}')`, { disabled: !!err, title: err || 'Place it on one of your ' + (type === 'explorer' ? 'camps' : 'harbors'), cls: t.deploy === type ? 'on' : '' });
     });
-    if (t.deploy) s += `<p class="hint">Click a <span class="b">blue</span> highlighted ${t.deploy === 'explorer' ? 'camp' : 'harbour'} to place the ${t.deploy}.</p>`;
+    if (t.deploy) s += `<p class="hint">Click a <span class="b">blue</span> highlighted ${t.deploy === 'explorer' ? 'camp' : 'harbor'} to place the ${t.deploy}.</p>`;
     const cf = conflicts(p);
     if (cf.length) {
-      s += `<div class="sub"><b>⚔️ Conflicts</b> – each of your Explorers or Ships may destroy one enemy piece where it stands (1🔩 + your last spot cost):</div>`;
+      s += `<div class="sub"><b>⚔️ Conflicts</b> – each of your Explorers or Ships may conquer one enemy piece on its land. Explorers and Ships guard the buildings on their land.</div>`;
       cf.forEach(c => {
         const cost = conquerCost(p, c); const owner = G.players[c.obj.owner]; const free = attackersFor(p, c).length > 0;
-        s += `<div class="row" onmouseenter="hoverCells(['${c.cell}'])" onmouseleave="hoverCells(null)"><span style="color:${pcol(owner.id)}">■</span> ${esc(owner.name)}'s ${BOARD[c.obj.type].name} ${free ? btn('Conquer ' + costStr(cost), `act(()=>attack(${c.obj.id}))`, { disabled: !canPay(p, cost, 'destroy') }) : '<small title="each Explorer or Ship destroys only one piece per turn">your unit there has already fought</small>'}</div>`;
+        const guards = guardsOf(c); const name = BOARD[c.obj.type].name;
+        let act;
+        if (guards.length) act = `<small title="conquer the defenders first">🛡️ guarded by ${guards.map(u => BOARD[u.type].name).join(' + ')}</small>`;
+        else if (!free) act = '<small title="each Explorer or Ship conquers only one piece per turn">your unit there has already fought</small>';
+        else {
+          const r = resolveConquest(p, c, true);
+          const res = r.why ? `${r.gainPP ? `+${r.gainPP}⭐ ` : ""}⚔️⚔️ (${r.why})` : `your ${name} here${r.gainPP ? ` +${r.gainPP}⭐` : ''} ⚔️`;
+          act = btn('Conquer ' + costStr(cost), `act(()=>attack(${c.obj.id}))`, { disabled: !canPay(p, cost, 'destroy'), title: `${owner.name} loses ${r.lost}⭐` }) + `<small class="cres">→ ${esc(res)}${r.lost ? ` · ${esc(owner.name)} −${r.lost}⭐` : ''}</small>`;
+        }
+        s += `<div class="row conq" onmouseenter="hoverCells(${esc(JSON.stringify(c.kind === 'unit' ? [c.obj.cell] : locCells(c.obj.loc)))})" onmouseleave="hoverCells(null)"><span style="color:${pcol(owner.id)}">■</span> ${esc(owner.name)}'s ${name} ${act}</div>`;
       });
     }
     s += btn('Next: IV. Build ▶', 'act(nextPhase)', { cls: 'primary' });

@@ -44,7 +44,7 @@ function waterRunsE(e) {
 }
 function cellRuns(cell) { return waterRunsE(edgesOfDefRot(cell.def, cell.rot)); }
 function runIndexAt(cell, edge) { return cellRuns(cell).findIndex(r => r.includes(edge)); }
-// Harbour spots of a land: on the coast at a corner between two ocean edges (else facing an ocean edge).
+// Harbor spots of a land: on the coast at a corner between two ocean edges (else facing an ocean edge).
 // th = angle (deg) in the rotated tile, edge = an ocean edge of that water.
 function harborSpots(defId, rot = 0) {
   const def = TILES[defId]; const e = def.edges; if (!def.hb) return [];
@@ -77,7 +77,7 @@ function waterRunsE(e) {
 }
 function cellRuns(cell) { return waterRunsE(edgesOfDefRot(cell.def, cell.rot)); }
 function runIndexAt(cell, edge) { return cellRuns(cell).findIndex(r => r.includes(edge)); }
-// Harbour spots of a land: on the coast at a corner between two ocean edges (else facing an ocean edge).
+// Harbor spots of a land: on the coast at a corner between two ocean edges (else facing an ocean edge).
 // th = angle (deg) in the rotated tile, edge = an ocean edge of that water.
 function harborSpots(defId, rot = 0) {
   const def = TILES[defId]; const e = def.edges; if (!def.hb) return [];
@@ -176,7 +176,7 @@ function presenceCells(p, unitsOnly) {
 function enemiesAt(p, k) {
   const out = [];
   G.units.forEach(u => { if (u.owner !== p.id && u.cell === k) out.push({ kind: 'unit', obj: u }); });
-  G.buildings.forEach(b => { if (b.owner !== p.id && locCells(b.loc).includes(k)) out.push({ kind: 'building', obj: b }); }); // the base camp can be conquered too
+  G.buildings.forEach(b => { if (b.owner !== p.id && locCells(b.loc).includes(k)) out.push({ kind: 'building', obj: b }); });
   return out;
 }
 
@@ -359,7 +359,7 @@ function collectPreview(p) {
     if (b.type === 'camp') {
       if (b.base) add({ f: 1, w: 1 }, '⛺ Base camp');
       else add(tdef(cellAt(b.loc.cell)).res, '⛺ Camp');
-    } else if (b.type === 'harbor') add({ f: 2 }, '⚓ Harbour');
+    } else if (b.type === 'harbor') add({ f: 2 }, '⚓ Harbor');
     else if (b.type === 'sawmill') add({ w: 1 + (hasSkill(p, 29) ? 1 : 0) }, '🪚 Sawmill');
     else if (b.type === 'quarry') add({ s: 1 + (hasSkill(p, 30) ? 1 : 0) }, '⛏️ Quarry');
     else if (b.type === 'forge') add({ m: 1 }, '⚒️ Forge');
@@ -604,7 +604,7 @@ function canDeploy(p, type) {
   const t = G.turn; const n = countOf(p, type);
   if (n >= BOARD[type].max) return `All ${BOARD[type].name}s are out.`;
   const homes = type === 'explorer' ? countOf(p, 'camp') : countOf(p, 'harbor');
-  if (n >= homes) return type === 'explorer' ? 'Build another Camp to invoke more Explorers.' : 'Build a Harbour to launch a Ship.';
+  if (n >= homes) return type === 'explorer' ? 'Build another Camp to invoke more Explorers.' : 'Build a Harbor to launch a Ship.';
   const lim = evFx(p, 'invokeLimit'); if (lim && t.invokes >= lim) return 'Depression: only 1 invoke per turn this year.';
   if (!canPay(p, deployCost(p, type), 'deploy')) return `Costs ${costStr(deployCost(p, type))}.`;
   return null;
@@ -616,7 +616,7 @@ function deployHomes(p, type) {
 function deploy(type, k) {
   const p = cur(); const t = G.turn;
   const err = canDeploy(p, type); if (err) return err;
-  if (!deployHomes(p, type).includes(k)) return 'Choose one of your ' + (type === 'explorer' ? 'camps.' : 'harbours.');
+  if (!deployHomes(p, type).includes(k)) return 'Choose one of your ' + (type === 'explorer' ? 'camps.' : 'harbors.');
   doPay(p, deployCost(p, type), 'deploy');
   const before = buildingPP(p);
   const h = type === 'ship' ? buildingsOf(p, 'harbor').find(b => b.loc.cell === k) : null;
@@ -625,19 +625,16 @@ function deploy(type, k) {
   log(`${type === 'ship' ? '⛵' : '🚶'} ${p.name} invokes a new ${BOARD[type].name}${gainPP ? ` (+${gainPP} prestige)` : ''}.`);
   return null;
 }
-// Conflict: 1 Metal + cost of the "last free spot" of that type on the attacker's own board.
+// Conflict: the most expensive space of that piece's row + 1 Metal (fixed, the same for everyone).
+function conquerBase(type) { const c = BOARD[type].cost; return { ...c[c.length - 1] }; }
 function conquerCost(p, target) {
-  const type = target.kind === 'unit' ? target.obj.type : target.obj.type;
-  const n = countOf(p, type);
-  const slot = Math.max(0, Math.min(BOARD[type].max - 1, n - 1));
-  const base = { ...BOARD[type].cost[n === 0 ? 0 : slot] };
-  if (hasSkill(p, 9)) {
-    const alt = { ...base };
-    if (p.res.w >= (alt.w || 0) + 2) alt.w = (alt.w || 0) + 2; else alt.f = (alt.f || 0) + 2;
-    return effectiveCost(p, alt, 'destroy');
+  const base = conquerBase(target.obj.type);
+  if (hasSkill(p, 9)) { // Strategists: 2 Wood or 2 Fish instead of the extra Metal
+    const withW = effectiveCost(p, { ...base, w: (base.w || 0) + 2 }, 'destroy');
+    const withF = effectiveCost(p, { ...base, f: (base.f || 0) + 2 }, 'destroy');
+    return canPay(p, withW, 'destroy') || !canPay(p, withF, 'destroy') ? withW : withF;
   }
-  base.m = (base.m || 0) + 1;
-  return effectiveCost(p, base, 'destroy');
+  return effectiveCost(p, { ...base, m: (base.m || 0) + 1 }, 'destroy');
 }
 function conflicts(p) {
   const out = [];
@@ -646,26 +643,67 @@ function conflicts(p) {
   const seen = new Set();
   return out.filter(x => { const id = x.obj.id; if (seen.has(id)) return false; seen.add(id); return true; });
 }
-// Each explorer or ship may destroy one enemy piece (explorer, ship or building) per turn, standing where that piece is.
+// Defenders: a building is guarded while its owner has an Explorer or Ship on a land it stands on.
+function guardsOf(c) {
+  if (c.kind === 'unit') return [];
+  const cells = locCells(c.obj.loc);
+  return G.units.filter(u => u.owner === c.obj.owner && cells.includes(u.cell));
+}
+// Each explorer or ship may conquer one enemy piece (explorer, ship or building) per turn, standing where that piece is.
 function attackersFor(p, c) {
   const cells = c.kind === 'unit' ? [c.obj.cell] : locCells(c.obj.loc);
   const used = G.turn.attacked || [];
   return unitsOf(p).filter(u => cells.includes(u.cell) && !used.includes(u.id));
 }
+// Why the conqueror cannot put their own piece in its place (null = they can).
+function replaceBlock(p, victim, type) {
+  const B = BOARD[type];
+  if (type === 'camp' && countOf(victim, 'camp') <= 1) return `it is ${victim.name}'s last Camp, which stays`;
+  if (countOf(p, type) >= B.max) return `no ${B.name} left on the board`;
+  if (type === 'explorer' && countOf(p, 'explorer') >= countOf(p, 'camp')) return 'no spare Camp for another Explorer';
+  if (type === 'ship' && countOf(p, 'ship') >= countOf(p, 'harbor')) return 'no spare Harbor for another Ship';
+  return null;
+}
+// The piece returns to its owner's board (they lose the prestige of their last filled space).
+// The conqueror puts the same piece of their own there (normal prestige) and takes 1 conquering token;
+// if they cannot, they gain the prestige the owner lost and 2 tokens. A player's last Camp is never
+// removed (no one can be knocked out): conquering it gives only the 2 tokens. dry = only work it out.
+function resolveConquest(p, c, dry) {
+  const victim = P(c.obj.owner); const type = c.obj.type;
+  const saved = { units: G.units, buildings: G.buildings, nextId: G.nextId };
+  const why = replaceBlock(p, victim, type);
+  const vBefore = buildingPP(victim), aBefore = buildingPP(p);
+  const lastCamp = type === 'camp' && countOf(victim, 'camp') <= 1;
+  if (c.kind === 'unit') G.units = G.units.filter(u => u.id !== c.obj.id);
+  else if (!lastCamp) G.buildings = G.buildings.filter(b => b.id !== c.obj.id);
+  const lost = vBefore - buildingPP(victim);
+  let placed = null;
+  if (!why) placed = c.kind === 'unit' ? addUnit(p, type, c.obj.cell, c.obj.run) : addBuilding(p, type, { ...c.obj.loc });
+  const gainPP = why ? lost : buildingPP(p) - aBefore;
+  const out = { victim, type, why, lost, gainPP, tokens: why ? 2 : 1, placed };
+  if (dry) { G.units = saved.units; G.buildings = saved.buildings; G.nextId = saved.nextId; }
+  return out;
+}
 function attack(targetId) {
-  const p = cur();
+  const p = cur(); const t = G.turn;
   const c = conflicts(p).find(x => x.obj.id === targetId);
   if (!c) return 'No such conflict.';
+  if (guardsOf(c).length) return `Guarded: first conquer ${P(c.obj.owner).name}'s Explorers and Ships on that land.`;
   const by = attackersFor(p, c)[0];
-  if (!by) return 'Each Explorer or Ship can destroy only one piece per turn – none of yours there is free.';
+  if (!by) return 'Each Explorer or Ship can conquer only one piece per turn – none of yours there is free.';
   const cost = conquerCost(p, c);
-  if (!doPay(p, cost, 'destroy')) return `Conflict costs ${costStr(cost)}.`;
-  const victim = P(c.obj.owner); const vBefore = buildingPP(victim);
-  (G.turn.attacked = G.turn.attacked || []).push(by.id);
-  if (c.kind === 'unit') G.units = G.units.filter(u => u.id !== c.obj.id);
-  else G.buildings = G.buildings.filter(b => b.id !== c.obj.id);
-  p.conquest++;
-  log(`⚔️ ${p.name} conquers ${victim.name}'s ${BOARD[c.obj.type].name} (paid ${costStr(cost)}) and takes a conquering token.${buildingPP(victim) < vBefore ? ` ${victim.name} loses ${vBefore - buildingPP(victim)} prestige.` : ''}`, 'warn');
+  if (!doPay(p, cost, 'destroy')) return `Conquering costs ${costStr(cost)}.`;
+  (t.attacked = t.attacked || []).push(by.id);
+  const r = resolveConquest(p, c, false);
+  const name = BOARD[r.type].name;
+  if (r.placed && c.kind === 'unit') { t.moved.push(r.placed.id); t.attacked.push(r.placed.id); }
+  if (r.why) p.pp += r.lost;
+  p.conquest += r.tokens;
+  const lostRes = c.kind === 'building' && r.type === 'camp' ? capRes(r.victim) : {};
+  const lostStr = Object.keys(lostRes).length ? ` ${r.victim.name}'s storehouse shrinks: −${costStr(lostRes)}.` : '';
+  const vStr = r.lost ? ` ${r.victim.name} loses ${r.lost} prestige.` : '';
+  if (r.why) log(`⚔️ ${p.name} conquers ${r.victim.name}'s ${name} (paid ${costStr(cost)}).${vStr} No ${name} to put in its place (${r.why}): ${p.name} ${r.gainPP ? `gains ${r.gainPP} prestige and` : "takes"} 2 conquering tokens.${lostStr}`, 'warn');
+  else log(`⚔️ ${p.name} conquers ${r.victim.name}'s ${name} (paid ${costStr(cost)}) and puts their own ${name} there${r.gainPP ? ` (+${r.gainPP} prestige)` : ''}, taking a conquering token.${vStr}${lostStr}`, 'warn');
   return null;
 }
 
@@ -679,7 +717,7 @@ function buildOptions(p) {
     // centre spot
     const sp = SPOT[def.spot];
     if (sp && sp.type !== 'volcano' && !buildingAtCenter(k)) push({ id: 'c:' + k, type: sp.type, loc: { kind: 'center', cell: k }, cells: [k] });
-    // harbour spots
+    // harbor spots
     if (def.hb > 0 && harborsAt(k).length < def.hb) {
       const used = harborsAt(k).map((b, j) => b.loc.spot !== undefined ? b.loc.spot : j);
       const spot = [...Array(def.hb).keys()].find(j => !used.includes(j));
@@ -793,7 +831,7 @@ function doFeed() {
   const ne = countOf(p, 'explorer'), ns = countOf(p, 'ship');
   report.unshift(`Paid ${costStr(n)} to feed ${ne} explorer${ne === 1 ? '' : 's'}${ne > 1 ? ` (${Array.from({ length: ne }, (_, i) => i + 1).join('+')}🐟)` : ''} and repair ${ns} ship${ns === 1 ? '' : 's'}.`);
   const lost = ppBefore - buildingPP(p);
-  if (lost > 0) report.push(`⭐ −${lost} prestige: a camp or harbour lost its explorer/ship.`);
+  if (lost > 0) report.push(`⭐ −${lost} prestige: a camp or harbor lost its explorer/ship.`);
   t.feedReport = report;
   report.forEach(r => log(`${p.name}: ${r}`, r.startsWith('💀') || r.startsWith('🪵 A') || r.startsWith('⭐') ? 'warn' : ''));
 }
@@ -871,7 +909,8 @@ function waterLakes() {
 }
 
 // Building prestige is live: gained when placed, lost when the piece goes back to the board.
-// Camps pair with explorers and harbours with ships: a pair's points count only while both are on the map.
+// Pentagon bonuses for complete rows are scored only at the end (computeScore).
+// Camps pair with explorers and harbors with ships: a pair's points count only while both are on the map.
 const PAIRED = { camp: 'explorer', harbor: 'ship' };
 const plural = n => (n.endsWith('y') ? n.slice(0, -1) + 'ies' : n + 's');
 // split: points of the placed pieces, and the pentagon bonuses for complete rows
@@ -890,10 +929,8 @@ function buildingPP(p) {
   BUILDING_TYPES.forEach(type => {
     const n = PAIRED[type] ? Math.min(countOf(p, type), countOf(p, PAIRED[type])) : countOf(p, type);
     for (let i = 0; i < n; i++) pp += BOARD[type].pp[i] || 0;
-    if (n >= BOARD[type].max) pp += BOARD[type].bonus;
   });
-  if (countOf(p, 'lighthouse') && countOf(p, 'temple') && countOf(p, 'monument')) pp += WONDERS_ALL_BONUS;
-  return pp;
+  return pp; // pentagon (row) bonuses are not included: they score only at the end of the expedition
 }
 
 function metrics(p) {
@@ -946,7 +983,7 @@ function computeScore(p) {
   const bp = buildingParts(p);
   rows.push(['Prestige track (events, challenges, relics, bridges, public decrees)', p.pp]);
   rows.push(['Buildings on the map', bp.slots]);
-  rows.push([`Pentagon bonuses${bp.pents.length ? ' – ' + bp.pents.map(x => `${x[0]} ${x[1]}`).join(', ') : ' (no complete row)'}`, bp.pentTotal]);
+  rows.push([`Pentagon bonuses – end of game${bp.pents.length ? ' – ' + bp.pents.map(x => `${x[0]} ${x[1]}`).join(', ') : ' (no complete row)'}`, bp.pentTotal]);
   let dec = 0; p.decrees.forEach(d => { dec += decreeResult(p, d, m).pts; });
   rows.push(['Royal Decrees (secret, and public ones nobody completed)', dec]);
   let gems = 0, maps = 0;

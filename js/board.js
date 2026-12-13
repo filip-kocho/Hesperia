@@ -97,7 +97,7 @@ function boardHTML(p) {
   // a labelled panel: plate with the title, how many are out on the map, and the bonus for completing the set
   const panel = (cls, title, body, info = '') => `<section class="bp ${cls}"><header class="bp-h"><span class="bp-t">${title}</span>${info}</header><div class="bp-b">${body}</div></section>`;
   const prog = (type, label) => `<span class="bp-n" title="${built(type)} of ${max(type)} ${label || BOARD[type].name}s on the map">${built(type)}/${max(type)}</span>`;
-  const setBonus = (type, n) => `<span class="bp-bonus${built(type) >= max(type) ? ' done' : ''}" title="all ${max(type)} built: +${n} prestige">${pent(n, true)}</span>`;
+  const setBonus = (type, n) => `<span class="bp-bonus${built(type) >= max(type) ? ' done' : ''}" title="all ${max(type)} on the map at the end: +${n} prestige">${pent(n, true)}</span>`;
 
   // ----- camps and explorers: four houses; beneath each house its storehouse (5 of each resource) -----
   // As on the printed board: a resource goes into the houses from left to right, and a house's
@@ -150,7 +150,7 @@ function boardHTML(p) {
     return `<div class="marker${avail ? '' : ' used'}" title="${avail ? 'next Distant Discovery gets this marker' : 'covering a stored land'}"><span class="mv">${m}</span><div class="mcost">${bCost(MARKER_COST[String(m)])}</div></div>`;
   }).join('');
 
-  // ----- harbours and ships, workshops, wonders -----
+  // ----- harbors and ships, workshops, wonders -----
   const ships = [...Array(max('harbor')).keys()].map(i => `<div class="pair">${bSlot(p, 'harbor', i)}${bSlot(p, 'ship', i)}</div>`).join('');
   const slotsOf = type => [...Array(max(type)).keys()];
   const shop = (type, cls) => `<div class="shop ${cls}"><div class="shop-h">${BOARD[type].name}${prog(type)}${setBonus(type, BOARD[type].bonus)}</div><div class="bgroup ${cls}">${slotsOf(type).map(i => bSlot(p, type, i)).join('')}</div></div>`;
@@ -162,14 +162,14 @@ function boardHTML(p) {
 
   return `<div class="pboard" style="--pc:${col};--pl:${light}">
     <div class="bhead">${crest}<span class="bname">${esc(p.name)}'s expedition</span><ol class="bphase">${phases}</ol>
-      <span class="bscore" title="prestige now (track + buildings on the map)">⭐ ${p.pp + buildingPP(p)}</span><span class="bapples" title="golden apples">🍏 ${p.apples}</span><span class="btok" title="conquering tokens, 1 prestige each at the end">⚔️ ${p.conquest}</span>${p.freeBuild ? `<span title="free buildings">free ×${p.freeBuild}</span>` : ''}</div>
+      <span class="bscore" title="prestige now (track + buildings on the map; pentagon bonuses count at the end)">⭐ ${p.pp + buildingPP(p)}</span><span class="bapples" title="golden apples">🍏 ${p.apples}</span><span class="btok" title="conquering tokens, 1 prestige each at the end">⚔️ ${p.conquest}</span>${p.freeBuild ? `<span title="free buildings">free ×${p.freeBuild}</span>` : ''}</div>
     <div class="bgrid">
       ${panel('p-camps', 'Camps, Explorers &amp; Storehouses', `<div class="houses">${houses}</div>`, campInfo)}
       ${panel('p-basket', 'Golden Apples', basket)}
-      ${panel('p-harbor', 'Harbours &amp; Ships', `<div class="boat">${ships}</div>`, `${prog('harbor')}<span class="bp-n" title="ships at sea">${built('ship')}/3 ⛵</span>${setBonus('harbor', BOARD.harbor.bonus)}`)}
+      ${panel('p-harbor', 'Harbors &amp; Ships', `<div class="boat">${ships}</div>`, `${prog('harbor')}<span class="bp-n" title="ships at sea">${built('ship')}/3 ⛵</span>${setBonus('harbor', BOARD.harbor.bonus)}`)}
       ${panel('p-dist', 'Distant Discoveries', `<div class="compasses">${comp}${spy}</div><div class="markers">${markers}</div>`, `<span class="bp-n" title="distant lands stored">${p.distant.length}</span>`)}
       ${panel('p-shops', 'Workshops', `${shop('market', 'mk')}${shop('sawmill', 'cloud')}${shop('quarry', 'cloud')}${shop('forge', 'cloud')}`)}
-      ${panel('p-wonders', 'Wonders', `${wonder('lighthouse')}${wonder('temple')}${wonder('monument')}`, `<span class="bp-bonus${allW ? ' done' : ''}" title="one of each wonder: +${WONDERS_ALL_BONUS} prestige">all three ${pent(WONDERS_ALL_BONUS, true)}</span>`)}
+      ${panel('p-wonders', 'Wonders', `${wonder('lighthouse')}${wonder('temple')}${wonder('monument')}`, `<span class="bp-bonus${allW ? ' done' : ''}" title="one of each wonder at the end: +${WONDERS_ALL_BONUS} prestige">all three ${pent(WONDERS_ALL_BONUS, true)}</span>`)}
       <div class="bstats"><span><b>${buildingPP(p)}</b> prestige from buildings now</span><span><b>${p.conquest}</b> conquering token${p.conquest === 1 ? '' : 's'} = ${p.conquest * CONQUEST_PP} at the end</span><span><b>${p.markers.length}</b> spyglass markers left</span></div>
     </div>
   </div>`;

@@ -6,7 +6,7 @@ function rulesTable(head, rows, cls = '') {
   return `<table class="rtab ${cls}"><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
 }
 const RULE_WHERE = {
-  camp: 'centre spot with the green camp sign', harbor: 'a blue harbour dock on the coast', sawmill: 'a forest edge shared by two lands (two brown half-spots)',
+  camp: 'centre spot with the green camp sign', harbor: 'a blue harbor dock on the coast', sawmill: 'a forest edge shared by two lands (two brown half-spots)',
   quarry: 'a mountain edge shared by two lands (two dark half-spots)', forge: 'centre spot with the yellow forge sign', market: 'a corner where three yellow market thirds meet',
   lighthouse: 'centre spot with the orange lighthouse sign', temple: 'centre spot with the purple temple sign', monument: 'centre spot with the blue monument sign',
 };
@@ -22,7 +22,7 @@ function rulesChapters() {
   return [
     ['story', 'The expedition', `
       <p class="rlead">The King sends 2–6 explorer groups into the Unknown World. Somewhere at its heart a volcano rises from the sea, and on its slopes grow the <b>golden apples of Hesperia</b>.</p>
-      <p>Each player leads one expedition. You explore the unknown by laying land tiles, gather fish, wood, stone and metal, raise camps, harbours, workshops and wonders, sail and march across the map, and win the favour of the court.</p>
+      <p>Each player leads one expedition. You explore the unknown by laying land tiles, gather fish, wood, stone and metal, raise camps, harbors, workshops and wonders, sail and march across the map, and win the favour of the court.</p>
       <div class="rbox"><b>Goal:</b> have the most <b>prestige ⭐</b> when the expedition ends. The expedition ends at the end of the season in which the bag of lands runs empty <b>or</b> a player gathers ${APPLE_END} golden apples.</div>`],
     ['parts', 'What is in the game', `
       <h4>The map</h4>
@@ -33,7 +33,7 @@ function rulesChapters() {
         <li><b>Centre spot</b> – the dashed hexagon in the middle. Its sign tells which building may stand there: camp, forge, lighthouse, temple or monument.</li>
         <li><b>Edge half-spots</b> – brown halves on forest edges (sawmill) and dark halves on mountain edges (quarry). When two lands meet, the two halves form one spot.</li>
         <li><b>Market thirds</b> – yellow corners. Where three of them meet, a market can be built.</li>
-        <li><b>Harbour docks</b> – blue docks on the coastline.</li>
+        <li><b>Harbor docks</b> – blue docks on the coastline.</li>
         <li><b>Bridge spots</b> – small grey squares facing the water. Two facing spots on neighbouring lands can carry a bridge.</li>
         <li><b>Resources</b> – pictured fish 🐟, trees 🪵, rocks 🪨 and ore 🔩 are what the land yields.</li>
         <li><b>Treasure chests</b> – a ★ token is placed on each when the land is explored.</li>
@@ -52,7 +52,7 @@ function rulesChapters() {
       </ul>`],
     ['res', 'Resources & storage', `
       ${rulesTable(['Resource', 'From', 'Market value'], [
-        ['🐟 Fish', 'ocean lands, harbours, ships, base camp', '4 = 1 MV'], ['🪵 Wood', 'forests, sawmills, base camp', '4 = 1 MV'],
+        ['🐟 Fish', 'ocean lands, harbors, ships, base camp', '4 = 1 MV'], ['🪵 Wood', 'forests, sawmills, base camp', '4 = 1 MV'],
         ['🪨 Stone', 'mountains, quarries', '2 = 1 MV'], ['🔩 Metal', 'ore on lands, forges', '1 = 1 MV']])}
       <p><b>MV (Market Value)</b> is how cards pay you: when told to take MV, mix resources freely at these rates.</p>
       <div class="rbox"><b>Storage:</b> you may keep <b>${CAPACITY_PER_CAMP} of each resource for every camp</b> on the map (base camp included: 5, then 10, 15, 20). On your board each camp house has its own storehouse beneath it; a storehouse opens when its camp stands on the map. Anything above the limit is lost at once.</div>`],
@@ -68,7 +68,7 @@ function rulesChapters() {
       <p>Gather from everything you have on the map:</p>
       ${rulesTable(['Piece', 'Gathers'], [
         ['Base camp', '+1🐟 +1🪵'], ['Other camps', 'all resources pictured on their land'], ['Explorers', 'the land resources (🪵🪨🔩) of the land they stand on'],
-        ['Ships', 'the fish of the water they are in'], ['Harbour', '+2🐟'], ['Sawmill / Quarry / Forge', '+1🪵 / +1🪨 / +1🔩'], ['Market', 'all resources pictured on its three lands'], ['Temple', '+1 of each resource'],
+        ['Ships', 'the fish of the water they are in'], ['Harbor', '+2🐟'], ['Sawmill / Quarry / Forge', '+1🪵 / +1🪨 / +1🔩'], ['Market', 'all resources pictured on its three lands'], ['Temple', '+1 of each resource'],
         ['Explorer or ship on Volcano Island', '+1 🍏 golden apple into your basket']])}
       <p><b>Markets</b> (at most 2 per player) gather like a camp on all three lands they touch, and after collecting each of your markets allows one exchange at 4🐟 = 4🪵 = 2🪨 = 1🔩.</p>`],
     ['explore', 'II. Explore', `
@@ -87,16 +87,26 @@ function rulesChapters() {
         <li>Moving onto a ★ token takes it: draw a <b>Treasure</b> card.</li>
       </ul>
       <h4>Invoking new units</h4>
-      <p>Pay the cost of the next explorer or ship on your board and place it on one of your camps (explorers) or harbours (ships).</p>
+      <p>Pay the cost of the next explorer or ship on your board and place it on one of your camps (explorers) or harbors (ships).</p>
       ${rulesTable(['Unit', 'Cost', 'Feed each turn', 'Does'], unitRows)}
       <h4>Conflicts</h4>
-      <p>Where your unit stands with an enemy piece, you may remove that piece – an explorer, a ship or a building, base camps too. <b>Each of your explorers or ships can destroy only one piece per turn.</b> Pay <b>1🔩 + the cost of your own last placed piece of that type</b>. The piece returns to its owner's board and you take a <b>conquering token</b> (+${CONQUEST_PP} ⭐ at the end).</p>`],
+      <p>Where your Explorer or Ship stands on the same land as an enemy piece, you may <b>conquer</b> that piece – an Explorer, a Ship or a building. <b>Each of your Explorers or Ships can conquer only one piece per turn.</b></p>
+      <ul class="rlist">
+        <li><b>Defenders:</b> a building cannot be conquered while its owner has an Explorer or Ship on a land the building stands on. Conquer those first.</li>
+        <li><b>Cost:</b> the most expensive space of that piece's row + 1🔩, the same for everyone (table below).</li>
+        <li>The conquered piece returns to the <b>last filled space</b> of its owner's row, so they lose that space's prestige (a Camp or Harbor also loses its points when its Explorer or Ship goes back).</li>
+        <li>You put the <b>same piece of your own</b> in its place, from your next free space, gain its prestige normally and take <b>1 conquering token</b>.</li>
+        <li>If you cannot – that row is all on the map, you have no Camp for another Explorer or Harbor for another Ship – you gain the prestige the owner lost and <b>2 conquering tokens</b> instead, and the space stays empty.</li>
+        <li><b>Last Camp:</b> a player's only Camp is never removed, so no one is knocked out. Conquering it gives you just <b>2 conquering tokens</b>.</li>
+        <li>Each conquering token is worth +${CONQUEST_PP} ⭐ at the end. Bridges cannot be conquered.</li>
+      </ul>
+      ${rulesTable(['Piece', 'Conquering cost'], ['explorer', 'camp', 'ship', 'harbor', 'market', 'sawmill', 'quarry', 'forge', 'lighthouse'].map(t => [t === 'lighthouse' ? '🗼🛕🗿 Any Wonder' : `${BOARD[t].icon} ${BOARD[t].name}`, costStr({ ...conquerBase(t), m: (conquerBase(t).m || 0) + 1 })]), 'small')}`],
     ['build', 'IV. Build', `
       <p>You may build on every land where one of your <b>explorers or ships</b> stands. Pay the cost of the <b>next</b> piece of that type on your board; its prestige counts at once.</p>
       ${rulesTable(['Building', 'Where', 'Cost (1st, 2nd…)', 'Prestige', 'Row bonus', 'Benefit'], buildRows, 'small')}
       <ul class="rlist">
-        <li><b>Pairs:</b> the prestige of a camp counts only while the explorer of the same number is on the map too; the same for harbours and ships.</li>
-        <li><b>Row bonus (pentagon):</b> when every piece of a row is on the map, its pentagon bonus counts. One Lighthouse, Temple and Monument together earn the big pentagon: <b>+${WONDERS_ALL_BONUS}</b>.</li>
+        <li><b>Pairs:</b> the prestige of a camp counts only while the explorer of the same number is on the map too; the same for harbors and ships.</li>
+        <li><b>Row bonus (pentagon):</b> scored only at the <b>end of the expedition</b>, for every row whose pieces are all on the map then. One Lighthouse, Temple and Monument together earn the big pentagon: <b>+${WONDERS_ALL_BONUS}</b>.</li>
         <li><b>Wonders</b>: each player may build only <b>one</b> Lighthouse, one Temple and one Monument; each costs ${costStr(WONDER_COST)}.</li>
         <li><b>Bridges</b> join two facing bridge spots across water. They belong to nobody: the builder gains their prestige at once, and every explorer may walk over them (a bridge counts as a road). A ship in that water blocks the bridge, and a bridge blocks ships.
           <table class="rtab"><tr><th>Bridge</th><th>Cost</th><th>Prestige</th><th>Lasts</th></tr>${BRIDGE_MATS.slice().reverse().map(m => `<tr><td>${BRIDGES[m].name}</td><td>${costStr(BRIDGES[m].cost)}</td><td>+${BRIDGES[m].pp} ⭐</td><td>${BRIDGES[m].dur} crossing${BRIDGES[m].dur === 1 ? '' : 's'}</td></tr>`).join('')}</table>
@@ -131,7 +141,8 @@ function rulesChapters() {
       <ul class="rlist"><li>the bag of lands runs empty, or</li><li>a player has gathered <b>${APPLE_END} golden apples</b> in their basket.</li></ul>
       <p>The current season is always played to its end, so every player gets the same number of turns in it. Then add to the prestige track:</p>
       <ul class="rlist">
-        <li>Royal Decrees (public and secret, won or failed)</li>
+        <li>Pentagon bonuses for every complete row (and +${WONDERS_ALL_BONUS} for all three Wonders)</li>
+        <li>Royal Decrees (secret ones, and your public ones nobody completed)</li>
         <li>Gemstones and relics kept, and treasure map sets</li>
         <li>+${CONQUEST_PP} for each conquering token</li>
         <li>Golden apples (1 + 2 + 3 …)</li>
@@ -148,7 +159,7 @@ function rulesChapters() {
       </ul>
       <p>New to the game? Try the <a href="#" onclick="startTutorial();return false;">interactive tutorial</a>.</p>`],
     ['notes', "Designer's notes", `
-      <p class="small">Interpretations used in this digital edition: MV = Market Value (1 MV = 4🐟 = 4🪵 = 2🪨 = 1🔩, mixed freely); "Shipyards" = harbours; "Base / Volcano Island" = the centre island; islands = all-ocean lands; mountains = lands with 3+ mountain edges; lakes = fully enclosed waters; the big ⭐${WONDERS_ALL_BONUS} pentagon = one Lighthouse, Temple and Monument. These are easy to tune in <code>js/data.js</code>.</p>`],
+      <p class="small">Interpretations used in this digital edition: MV = Market Value (1 MV = 4🐟 = 4🪵 = 2🪨 = 1🔩, mixed freely); Volcano Island = the centre island; to control a land = to have an Explorer, Ship or building on it; islands = all-ocean lands; mountains = lands with 3+ mountain edges; lakes = fully enclosed waters; the big ⭐${WONDERS_ALL_BONUS} pentagon = one Lighthouse, Temple and Monument. These are easy to tune in <code>js/data.js</code>.</p>`],
   ];
 }
 function showRules(fromSetup) {

@@ -37,18 +37,18 @@ const TUT_STEPS = [
     todo: 'Press Next: III. Conquer.', when: tutAt('conquer') },
   { title: 'III. Conquer – move', target: '.units, #maparea', html: `<p>Each unit may move once. <b>Explorers</b> walk one land (farther along roads once you own Monuments); <b>ships</b> sail through connected water.</p>`,
     todo: 'Click your explorer, then a yellow space.', when: () => tutPast('conquer')() || G.turn.moved.length > 0 },
-  { title: 'More units, and conflicts', target: '.phasebox', html: `<p>Here you can also <b>invoke</b> new units: explorers appear at your camps, ships at your harbours. The buttons show their cost.</p>
-      <p>Where your unit meets an enemy piece you may <b>conquer</b> it – each explorer or ship can destroy one piece per turn. You pay metal, the piece goes back to its owner and you take a conquering token.</p>`,
+  { title: 'More units, and conflicts', target: '.phasebox', html: `<p>Here you can also <b>invoke</b> new units: explorers appear at your camps, ships at your harbors. The buttons show their cost.</p>
+      <p>Where your unit meets an enemy piece you may <b>conquer</b> it – each explorer or ship can conquer one piece per turn, and enemy explorers and ships must be conquered before the buildings they guard. The piece goes back to its owner, you put your own piece of that kind in its place and take a conquering token.</p>`,
     todo: 'When ready, press Next: IV. Build.', when: tutAt('build') },
   { title: 'IV. Build', target: '.phasebox', html: `<p>You may build on every land where your explorer or ship stands. Hover an option to see its spot on the map; each shows its cost and the prestige ⭐ it brings.</p>
-      <p><b>Camps</b> raise storage, <b>harbours</b> launch ships, <b>sawmills, quarries, forges</b> produce, <b>markets</b> trade, and <b>wonders</b> give great prestige.</p>`,
+      <p><b>Camps</b> raise storage, <b>harbors</b> launch ships, <b>sawmills, quarries, forges</b> produce, <b>markets</b> trade, and <b>wonders</b> give great prestige.</p>`,
     todo: 'Build something if you can afford it, then press Next: V. Feed.', when: tutAt('feed') },
   { title: 'V. Feed', target: '.phasebox', html: `<p>Explorers eat fish 🐟 – the 1st eats 1, the 2nd 2, the 3rd 3… Ships need wood 🪵 for repairs. A unit you cannot feed returns to your board.</p>`,
     todo: 'Press End turn.', when: () => !tutMe() },
   { title: "The Rival's turn", wait: true, html: `<p>The Rival is playing its turn…</p>`, when: () => tutMe() && !TUT.busy && !G.pending.length },
   { title: 'The Chronicle', target: 'details.log', enter: () => { ui.showLog = true; }, html: `<p>Your turn again! The <b>Chronicle</b> lists everything that happened – open it to see what the Rival did.</p>` },
   { title: 'Your player board', target: '#boardDock', pos: 'top', enter: () => { ui.showBoard = true; }, html: `<p>Every piece starts on your board and moves to the map when you build or invoke it. Each spot shows its <b>benefit</b> (green), <b>cost</b> (grey), <b>prestige</b> (yellow) and <b>food</b> (red).</p>
-      <p>A camp's prestige counts while the explorer with the same number is on the map. Completing a row earns its pentagon bonus.</p>` },
+      <p>A camp's prestige counts while the explorer with the same number is on the map. Completing a row earns its pentagon bonus at the end of the expedition.</p>` },
   { title: 'Your cards', target: 'details.cards', html: `<p>You hold a secret <b>Royal Decree</b> – a goal that scores at the end. Your first decree is always secret.</p>
       <p>Decrees you win later must be decided at once: <b>public</b> 🚩 (reward now, but every player can see it and complete it – if someone else does, you lose points; at most 3 flags) or <b>secret</b> (more points, bigger penalty). A decree in your hand never changes side.</p>
       <p><b>Skills</b> come from Royal Challenges and <b>Treasures</b> from ★ tokens. Click any card picture to enlarge it.</p>` },
@@ -112,6 +112,11 @@ function tutRivalTurn() {
             - (G.units.some(o => o.owner === p.id && o.id !== u.id && o.cell === k) ? 10 : 0);
           const best = r.reduce((a, k) => score(k) > score(a) ? k : a, u.cell);
           if (best !== u.cell) moveUnit(u.id, best);
+        }
+        // conquer: defenders first, then what they guarded
+        for (let pass = 0; pass < 2; pass++) for (const c of conflicts(p).sort((a, b) => (a.kind === 'unit' ? 0 : 1) - (b.kind === 'unit' ? 0 : 1))) {
+          if (guardsOf(c).length || !attackersFor(p, c).length || !canPay(p, conquerCost(p, c), 'destroy')) continue;
+          if (Math.random() < 0.8) attack(c.obj.id);
         }
         for (const type of ['explorer', 'ship']) if (!canDeploy(p, type)) { const h = deployHomes(p, type); if (h.length) deploy(type, h.reduce((a, k) => open(k) > open(a) ? k : a, h[0])); }
       } else if (G.phase === 'build') {
