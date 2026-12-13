@@ -98,14 +98,14 @@ const TILE_ROWS = [
   [1, 'MFFOFF', 'C', 'wwsf', 0, '14', 0],
   [1, 'FMFOFF', 'C', 'wwsf', 0, '54', 0],
   [1, 'FFMOFF', 'C', 'wwfs', 0, '504', 0],
-  [1, 'FFFOMM', 'G', 'wmsf', 0, '1', 0],
+  [1, 'FFFOMM', 'G', 'wmsf', 0, '01', 0],
   [1, 'MFFOFM', 'G', 'wmsf', 0, '1', 0],
   [1, 'MMFOFF', 'G', 'wmsf', 0, '4', 0],
   [1, 'FMMOFF', 'G', 'wmsf', 0, '54', 0],
   [1, 'FFFFFF', 'C', 'ww', 1, '012345', 0],
   [1, 'FFFMFF', 'C', 'wws', 0, '5014', 0],
-  [1, 'FFFMMF', 'G', 'wwm', 0, '5014', 0],
-  [1, 'FFFMMM', 'M', 'sw', 2, '1', 0],
+  [1, 'FFFMMF', 'G', 'wwm', 0, '501', 0],
+  [1, 'FFFMMM', 'M', 'sw', 2, '01', 0],
   [1, 'MFFMMM', 'M', 'sw', 2, '1', 0],
 ];
 
