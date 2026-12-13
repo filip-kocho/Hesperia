@@ -534,6 +534,26 @@
       linear-gradient(90deg,transparent 0 13px,#4e5056 13px 14px) 0 0/27px 6px repeat-x border-box,
       linear-gradient(90deg,transparent 0 6px,#4e5056 6px 7px,transparent 7px 20px,#4e5056 20px 21px) 0 100%/27px 6px repeat-x border-box,
       linear-gradient(#a3a5ab,#7d8087) border-box; }
+  /* toppers: each workshop frame wears a crest the same height as the market awning */
+  /* Sawmill: a long two-man saw blade with its teeth pointing down, wooden grips at both ends */
+  .bgroup.f-sawmill::before { content:''; position:absolute; left:-4px; right:-4px; top:-21px; height:13px;
+    background:linear-gradient(90deg,#7a4a22 0 9px,transparent 9px calc(100% - 9px),#7a4a22 calc(100% - 9px)),
+      linear-gradient(#f2f4f6,#a9afb7 60%,#7d848d);
+    -webkit-mask:linear-gradient(#000,#000) 0 0/100% 8px no-repeat, linear-gradient(135deg,#000 50%,transparent 50%) 9px 8px/7px 5px repeat-x, linear-gradient(90deg,#000 0 9px,transparent 9px calc(100% - 9px),#000 calc(100% - 9px)) 0 0/100% 100% no-repeat;
+            mask:linear-gradient(#000,#000) 0 0/100% 8px no-repeat, linear-gradient(135deg,#000 50%,transparent 50%) 9px 8px/7px 5px repeat-x, linear-gradient(90deg,#000 0 9px,transparent 9px calc(100% - 9px),#000 calc(100% - 9px)) 0 0/100% 100% no-repeat;
+    filter:drop-shadow(0 1px 1px rgba(0,0,0,.45)); }
+  .bgroup.f-sawmill::after { content:''; position:absolute; left:-6px; right:-6px; top:-8px; height:4px; border-radius:2px; background:linear-gradient(#a86c34,#5a3214); }
+  /* Quarry: a rough crag of broken rock */
+  .bgroup.f-quarry { position:relative; }
+  .bgroup.f-quarry::before { content:''; position:absolute; left:-7px; right:-7px; top:-23px; height:19px;
+    clip-path:polygon(0 100%,0 62%,7% 40%,13% 55%,21% 18%,29% 46%,36% 30%,44% 0,52% 36%,60% 22%,68% 50%,75% 12%,83% 44%,90% 30%,96% 52%,100% 46%,100% 100%);
+    background:linear-gradient(115deg,transparent 0 30%,rgba(255,255,255,.25) 30% 33%,transparent 33% 62%,rgba(0,0,0,.18) 62% 65%,transparent 65%),
+      linear-gradient(#c9cbd0,#8b8e95 70%,#6d7077); }
+  /* Forge: an iron hood with a chimney and a glowing rim */
+  .bgroup.f-forge::before { content:''; position:absolute; left:-4px; right:-4px; top:-23px; height:19px;
+    clip-path:polygon(0 100%,14% 34%,62% 34%,62% 0,76% 0,76% 34%,86% 34%,100% 100%);
+    background:linear-gradient(90deg,rgba(255,255,255,.12),transparent 40%), linear-gradient(#6b7078,#2f3238 85%); }
+  .bgroup.f-forge::after { content:''; position:absolute; left:-6px; right:-6px; top:-7px; height:3px; border-radius:2px; background:linear-gradient(90deg,#ff7a1a,#ffd27a,#ff7a1a); box-shadow:0 0 6px rgba(255,130,30,.9); }
   .p-shops .shop { gap:0; }
   .p-shops .shop-h { height:16px; }
   .p-shops .bp-b { align-items:stretch; }
