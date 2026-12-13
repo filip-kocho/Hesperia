@@ -96,8 +96,10 @@ function boardHTML(p) {
   const built = type => countOf(p, type), max = type => BOARD[type].max;
   // a labelled panel: plate with the title, how many are out on the map, and the bonus for completing the set
   const panel = (cls, title, body, info = '') => `<section class="bp ${cls}"><header class="bp-h"><span class="bp-t">${title}</span>${info}</header><div class="bp-b">${body}</div></section>`;
-  const prog = (type, label) => `<span class="bp-n" title="${built(type)} of ${max(type)} ${label || BOARD[type].name}s on the map">${built(type)}/${max(type)}</span>`;
-  const setBonus = (type, n) => `<span class="bp-bonus${built(type) >= max(type) ? ' done' : ''}" title="all ${max(type)} on the map at the end: +${n} prestige">${pent(n, true)}</span>`;
+  // purple = end-of-expedition prestige; the row's pentagon sits just right of its group and lights up while the row is complete
+  const endPent = (n, done, title) => `<div class="endpent${done ? ' done' : ''}" title="${title}">${pent(n)}</div>`;
+  const rowN = type => PAIRED[type] ? Math.min(built(type), built(PAIRED[type])) : built(type); // a camp/harbor row counts with its explorers/ships
+  const rowPent = type => endPent(BOARD[type].bonus, rowN(type) >= max(type), `end of the expedition: +${BOARD[type].bonus} prestige if all ${max(type)} ${plural(BOARD[type].name)} are on the map`);
 
   // ----- camps and explorers: four houses; beneath each house its storehouse (5 of each resource) -----
   // As on the printed board: a resource goes into the houses from left to right, and a house's
@@ -108,6 +110,7 @@ function boardHTML(p) {
     const campOpts = h === 0 ? { ben: BEN.campBase } : {};
     houses += `<div class="roof${h < openH ? ' open' : ''}"><div class="pair">${bSlot(p, 'camp', h, campOpts)}${bSlot(p, 'explorer', h)}</div></div>`;
   }
+  houses += `<div class="hpent">${rowPent('camp')}</div>`;
   houses += `<div class="hlegend">${RES.map(r => `<div class="hl t-${r}" title="${RES_NAME[r]}: ${p.res[r]} of ${cap}"><span class="hl-i">${RES_ICON[r]}</span><b>${p.res[r]}</b></div>`).join('')}</div>`;
   for (let h = 0; h < 4; h++) {
     const open = h < openH;
@@ -121,7 +124,7 @@ function boardHTML(p) {
     }).join('');
     houses += `<div class="wall${open ? ' open' : ' shut'}" title="${open ? `storehouse open: room up to ${(h + 1) * CAPACITY_PER_CAMP} of each resource` : `opens when camp ${h + 1} stands on the map`}">${rows}${open ? '' : '<span class="lock">🔒</span>'}</div>`;
   }
-  const campInfo = `${prog('camp')}<span class="bp-n" title="explorers on the map">${built('explorer')}/4 👣</span>${setBonus('camp', BOARD.camp.bonus)}`;
+  houses += '<div></div>';
 
   // ----- golden apple basket (scores 1+2+3+... at the end) -----
   const na = p.apples; const shown = Math.min(na, 21);
@@ -135,27 +138,28 @@ function boardHTML(p) {
       <path d="M8,50 L92,50 L82,82 L18,82 Z" fill="url(#bkWood)" stroke="#5a3512" stroke-width="1.4"/>
       <path d="M14,60 L86,60 M17,70 L83,70 M30,50 L33,82 M50,50 L50,82 M70,50 L67,82" stroke="#7a4818" stroke-width="1.3"/>
       <path d="M8,50 L92,50" stroke="#e2b06a" stroke-width="2"/></svg>
-    <div class="aseal">🍏 ${na} = <b>${applePP(na)}</b>⭐</div><div class="asub">1+2+3+… at the end</div></div>`;
+    <div class="aseal">🍏 ${na} = <b class="eg">${applePP(na)}</b>⭐</div><div class="asub">1+2+3+… at the end</div></div>`;
 
   // ----- distant discoveries and spyglass markers -----
   let comp = '';
   for (let i = 0; i < 5; i++) {
     const d = p.distant[i];
-    comp += `<div class="compass">${d ? `<svg viewBox="-56 -50 112 100" width="44" height="40">${tileArt(d.def, 0, { tr: TILES[d.def].tr })}</svg><div class="mk">${d.marker}</div>` : `<svg viewBox="-30 -30 60 60" width="34" height="34" class="rose">${compassRose(0, 0, 26, '#7a6a4a', '#e8dcc0')}</svg>`}</div>`;
+    comp += `<div class="compass">${d ? `<svg viewBox="-56 -50 112 100" width="44" height="40">${tileArt(d.def, 0, { tr: TILES[d.def].tr })}</svg><div class="mk eg">${d.marker}</div>` : `<svg viewBox="-30 -30 60 60" width="34" height="34" class="rose">${compassRose(0, 0, 26, '#7a6a4a', '#e8dcc0')}</svg>`}</div>`;
   }
   const extras = p.distant.slice(5);
-  const spy = `<div class="spybox" title="extra distant lands: −10 prestige each"><div class="s-pp">−10</div><div class="spyin">${extras.length ? extras.map(d => `<svg viewBox="-56 -50 112 100" width="34" height="30">${tileArt(d.def, 0, {})}</svg>`).join('') : `<svg viewBox="-30 -30 60 60" width="26" height="26" class="rose">${compassRose(0, 0, 26, '#4a6a8a', '#dbe7f4')}</svg>`}<div class="s-cost">${bCost(MARKER_COST['-10'])}</div></div></div>`;
+  const spy = `<div class="spybox" title="extra distant lands: −10 prestige each at the end"><div class="s-pp eg">−10</div><div class="spyin">${extras.length ? extras.map(d => `<svg viewBox="-56 -50 112 100" width="34" height="30">${tileArt(d.def, 0, {})}</svg>`).join('') : `<svg viewBox="-30 -30 60 60" width="26" height="26" class="rose">${compassRose(0, 0, 26, '#4a6a8a', '#dbe7f4')}</svg>`}<div class="s-cost">${bCost(MARKER_COST['-10'])}</div></div></div>`;
   const markers = MARKERS.map(m => {
     const avail = p.markers.includes(m);
-    return `<div class="marker${avail ? '' : ' used'}" title="${avail ? 'next Distant Discovery gets this marker' : 'covering a stored land'}"><span class="mv">${m}</span><div class="mcost">${bCost(MARKER_COST[String(m)])}</div></div>`;
+    return `<div class="marker${avail ? '' : ' used'}" title="${avail ? 'next Distant Discovery gets this marker (prestige lost at the end)' : 'covering a stored land'}"><span class="mv eg">${m}</span><div class="mcost">${bCost(MARKER_COST[String(m)])}</div></div>`;
   }).join('');
 
   // ----- harbors and ships, workshops, wonders -----
   const ships = [...Array(max('harbor')).keys()].map(i => `<div class="pair">${bSlot(p, 'harbor', i)}${bSlot(p, 'ship', i)}</div>`).join('');
   const slotsOf = type => [...Array(max(type)).keys()];
-  const shop = (type, cls) => `<div class="shop ${cls}"><div class="shop-h">${BOARD[type].name}${prog(type)}${setBonus(type, BOARD[type].bonus)}</div><div class="bgroup ${cls}">${slotsOf(type).map(i => bSlot(p, type, i)).join('')}</div></div>`;
-  const wonder = type => `<div class="shop"><div class="shop-h">${BOARD[type].name}${prog(type)}${BOARD[type].bonus ? setBonus(type, BOARD[type].bonus) : ''}</div><div class="bgroup wonders">${slotsOf(type).map(i => bSlot(p, type, i)).join('')}</div></div>`;
-  const allW = ['lighthouse', 'temple', 'monument'].every(t => built(t) >= 1);
+  const shop = type => `<div class="shop"><div class="shop-h">${plural(BOARD[type].name)}</div><div class="grp"><div class="bgroup f-${type}">${slotsOf(type).map(i => bSlot(p, type, i)).join('')}</div>${rowPent(type)}</div></div>`;
+  const WT = ['lighthouse', 'temple', 'monument'];
+  const allW = WT.every(t => built(t) >= 1);
+  const wonders = `<div class="grp"><div class="bgroup f-wonders">${WT.map(t => `<div class="wcol"><div class="wname">${BOARD[t].name}</div>${bSlot(p, t, 0)}</div>`).join('')}</div>${endPent(WONDERS_ALL_BONUS, allW, `end of the expedition: +${WONDERS_ALL_BONUS} prestige for one Lighthouse, Temple and Monument on the map`)}</div>`;
 
   const phases = PHASES.map(ph => `<li class="${G && G.phase === ph && cur().id === p.id ? 'on' : ''}">${PHASE_LABEL[ph].split('. ')[1]}</li>`).join('');
   const crest = `<svg viewBox="-12 -13 24 26" width="26" height="28" aria-hidden="true"><path d="M-10,-11 L10,-11 L10,1 Q10,9 0,13 Q-10,9 -10,1 Z" fill="${col}" stroke="#2a1a08" stroke-width="1.3"/><path d="M-10,-11 L10,-11 L10,-6 L-10,-6Z" fill="#f2c94c" stroke="#2a1a08" stroke-width="1"/><g transform="translate(0,2) scale(0.42)"><use href="#i-apple" x="-12" y="-14" width="24" height="26"/></g></svg>`;
@@ -164,12 +168,12 @@ function boardHTML(p) {
     <div class="bhead">${crest}<span class="bname">${esc(p.name)}'s expedition</span><ol class="bphase">${phases}</ol>
       <span class="bscore" title="prestige now (track + buildings on the map; pentagon bonuses count at the end)">⭐ ${p.pp + buildingPP(p)}</span><span class="bapples" title="golden apples">🍏 ${p.apples}</span><span class="btok" title="conquering tokens, 1 prestige each at the end">⚔️ ${p.conquest}</span>${p.freeBuild ? `<span title="free buildings">free ×${p.freeBuild}</span>` : ''}</div>
     <div class="bgrid">
-      ${panel('p-camps', 'Camps, Explorers &amp; Storehouses', `<div class="houses">${houses}</div>`, campInfo)}
+      ${panel('p-camps', 'Camps, Explorers &amp; Storehouses', `<div class="houses">${houses}</div>`)}
       ${panel('p-basket', 'Golden Apples', basket)}
-      ${panel('p-harbor', 'Harbors &amp; Ships', `<div class="boat">${ships}</div>`, `${prog('harbor')}<span class="bp-n" title="ships at sea">${built('ship')}/3 ⛵</span>${setBonus('harbor', BOARD.harbor.bonus)}`)}
-      ${panel('p-dist', 'Distant Discoveries', `<div class="compasses">${comp}${spy}</div><div class="markers">${markers}</div>`, `<span class="bp-n" title="distant lands stored">${p.distant.length}</span>`)}
-      ${panel('p-shops', 'Workshops', `${shop('market', 'mk')}${shop('sawmill', 'cloud')}${shop('quarry', 'cloud')}${shop('forge', 'cloud')}`)}
-      ${panel('p-wonders', 'Wonders', `${wonder('lighthouse')}${wonder('temple')}${wonder('monument')}`, `<span class="bp-bonus${allW ? ' done' : ''}" title="one of each wonder at the end: +${WONDERS_ALL_BONUS} prestige">all three ${pent(WONDERS_ALL_BONUS, true)}</span>`)}
+      ${panel('p-harbor', 'Harbors &amp; Ships', `<div class="grp"><div class="boat">${ships}</div>${rowPent('harbor')}</div>`)}
+      ${panel('p-dist', 'Distant Discoveries', `<div class="compasses">${comp}${spy}</div><div class="markers">${markers}</div>`)}
+      ${panel('p-shops', 'Workshops', `${shop('market')}${shop('sawmill')}${shop('quarry')}${shop('forge')}`)}
+      ${panel('p-wonders', 'Wonders', wonders)}
       <div class="bstats"><span><b>${buildingPP(p)}</b> prestige from buildings now</span><span><b>${p.conquest}</b> conquering token${p.conquest === 1 ? '' : 's'} = ${p.conquest * CONQUEST_PP} at the end</span><span><b>${p.markers.length}</b> spyglass markers left</span></div>
     </div>
   </div>`;
