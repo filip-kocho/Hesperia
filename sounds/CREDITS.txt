@@ -1,0 +1,12 @@
+Sounds and music in Hesperia - all released under CC0 (public domain): https://creativecommons.org/publicdomain/zero/1.0/
+
+Music
+  music/bards_tale.mp3   "Medieval: The Bard's Tale" by RandomMind - https://opengameart.org/content/medieval-the-bards-tale
+
+Sea waves
+  fx/waves.flac          "Beach Ocean Waves" by jasinski (from freesound.org #18363) - https://opengameart.org/content/beach-ocean-waves
+
+Effects and jingles by Kenney (www.kenney.nl)
+  RPG Audio, Impact Sounds, Interface Sounds, Music Jingles - https://kenney.nl/assets/category:Audio
+
+The birds, crickets and wind of the seasons are synthesised in js/sound.js.

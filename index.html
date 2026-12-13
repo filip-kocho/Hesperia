@@ -703,6 +703,15 @@
   .cback { width:160px; height:120px; display:flex; align-items:center; justify-content:center; background:#e9dcc0; border-radius:6px; }
   .landc { line-height:normal; background:#fff; padding:4px; border-radius:6px; cursor:default; text-align:center; box-shadow:0 2px 5px rgba(0,0,0,.2); }
   .landc .lcount { font-size:11px; font-weight:700; }
+  /* music and sound panel */
+  .sndbtn { min-width:34px; }
+  .sndpanel { position:fixed; z-index:1000; width:250px; padding:12px 14px; border-radius:12px; background:#fbf3df; color:#3a2a14;
+    border:1px solid #c9a75a; box-shadow:0 10px 30px rgba(0,0,0,.35); display:flex; flex-direction:column; gap:8px; font-size:14px; }
+  .sndpanel label { display:flex; align-items:center; gap:8px; }
+  .sndpanel label span { width:92px; white-space:nowrap; }
+  .sndpanel input[type=range] { flex:1; accent-color:#b5852a; }
+  .sndpanel .sndon { font-weight:600; }
+  .sndpanel small { color:#7a6440; font-size:11px; line-height:1.35; }
 </style>
 </head>
 <body>
@@ -711,7 +720,7 @@
   <div id="yearbox"></div>
   <div id="eventbox"></div>
   <div id="bagbox"></div>
-  <div class="hbtns"><button onclick="showRules()">Rules</button><button onclick="showCatalog()">Cards</button><button onclick="ui.showBoard=!ui.showBoard;render()">Board</button><button onclick="newGameAsk()">New game</button></div>
+  <div class="hbtns"><button onclick="showRules()">Rules</button><button onclick="showCatalog()">Cards</button><button onclick="ui.showBoard=!ui.showBoard;render()">Board</button><button onclick="newGameAsk()">New game</button><button id="sndbtn" class="sndbtn" onclick="sndPanel()" title="Music and sound" aria-label="Music and sound">🔊</button></div>
   <div id="players"></div>
 </header>
 <main>
@@ -739,5 +748,6 @@
 <script src="js/catalog.js"></script>
 <script src="js/rules.js"></script>
 <script src="js/tutorial.js"></script>
+<script src="js/sound.js"></script>
 </body>
 </html>

@@ -203,6 +203,7 @@ function volcanoFX() {
 // Each effect remembers when it started; a redraw replays it with a negative animation-delay, so it simply continues.
 const reducedMotion = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 function fxAdd(kind, data, dur) {
+  if (typeof sndFx === 'function') sndFx(kind, data, dur);
   if (reducedMotion()) return;
   const f = { kind, ...data, t0: performance.now(), dur }; (ui.fx = ui.fx || []).push(f);
   setTimeout(() => { ui.fx = ui.fx.filter(x => x !== f); if (G) renderMap(); }, dur + 40);
@@ -665,7 +666,7 @@ function showPlayer(pid) {
     <div class="sub"><b>Treasures</b></div><div class="cgrid">${p.treasures.map(t => `<div class="hand">${cardImg('treasure', t)}</div>`).join('') || '—'}</div>
     <div class="mbtns">${btn('Close', 'closeModal()', { cls: 'primary' })}</div>`, 'wide');
 }
-function openModal(html, cls) { $('#modal').innerHTML = `<div class="mbox ${cls || ''}">${html}</div>`; $('#modal').classList.add('open'); fitBoards(); }
+function openModal(html, cls) { if (typeof sndPlay === 'function') sndPlay('open'); $('#modal').innerHTML = `<div class="mbox ${cls || ''}">${html}</div>`; $('#modal').classList.add('open'); fitBoards(); }
 // shrink a player board to the width of its box (never enlarge), so it never needs sideways scrolling
 function fitBoards() {
   document.querySelectorAll('.pboard').forEach(b => {
@@ -797,7 +798,7 @@ function showSetup() {
   openModal(`<div class="setup"><div class="hero-wrap">${heroArt()}<div class="hero-title"><h1>Hesperia</h1><p>The golden apples of the Unknown World</p></div></div><div class="inner"><div class="orn" aria-hidden="true"><span></span><i></i><span></span></div><p class="lead">The King sends 2–6 explorer groups into the Unknown World to find the mystical golden apples of Hesperia. Explore lands, gather resources, raise buildings and earn the most prestige.</p>
     <label>Number of expeditions <select id="np" onchange="setupNames()">${[2, 3, 4, 5, 6].map(n => `<option ${n === 3 ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
     <div id="names"></div>
-    <div class="mbtns">${saved ? btn('Continue saved game', 'continueSaved()') : ''}${btn('Rules', 'showRules(true)')}${btn('🎓 Tutorial', 'startTutorial()', { cls: 'tutbtn', title: 'Learn the game step by step in a guided first game' })}${btn('Start expedition ▶', 'startNew()', { cls: 'primary' })}</div></div></div>`);
+    <div class="mbtns">${saved ? btn('Continue saved game', 'continueSaved()') : ''}${btn('Rules', 'showRules(true)')}<button class="sndbtn" onclick="sndPanel(this)" title="Music and sound" aria-label="Music and sound">🔊</button>${btn('🎓 Tutorial', 'startTutorial()', { cls: 'tutbtn', title: 'Learn the game step by step in a guided first game' })}${btn('Start expedition ▶', 'startNew()', { cls: 'primary' })}</div></div></div>`);
   setupNames();
 }
 function setupNames() {
@@ -902,6 +903,7 @@ function render() {
   const dock = $('#boardDock'); dock.innerHTML = ui.showBoard && !G.gameOver ? boardHTML(cur()) + '<button class="dockx" onclick="ui.showBoard=false;render()" title="Hide board">✕</button>' : ''; dock.classList.toggle('open', !!(ui.showBoard && !G.gameOver));
   fitBoards();
   saveGame();
+  if (typeof sndWatch === 'function') sndWatch();
   if (!$('#modal').classList.contains('open') || G.pending.length || G.handoff) renderPending();
 }
 
