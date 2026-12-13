@@ -123,6 +123,22 @@ function volcanoCone(LR) {
   return s;
 }
 
+// a Volcano Island (a land tile with ocean on all sides): a small cone whose crater holds the building spot,
+// with lava running down to a dark beach
+function smallVolcano(LR) {
+  let s = `<circle r="${f1(S * 0.39)}" fill="url(#tqCone)" stroke="#120d0b" stroke-width="0.8"/>`;
+  [[-20, 1], [100, -1], [215, 1]].forEach(([th, w]) => {
+    const r0 = S * 0.31, r1 = Math.max(LR(th).r + 2.5, S * 0.42); let d = '';
+    for (let i = 0; i <= 5; i++) { const t = i / 5; const p = polar(th + w * Math.sin(t * 5) * 6 * t, r0 + (r1 - r0) * t); d += (i ? 'L' : 'M') + f1(p.x) + ',' + f1(p.y); }
+    s += `<path d="${d}" fill="none" stroke="#ff7a1a" stroke-opacity="0.55" stroke-width="3.6" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#ffd25a" stroke-width="1.3" stroke-linecap="round"/>`;
+  });
+  s += `<circle r="${f1(S * 0.32)}" fill="none" stroke="#ff8a2a" stroke-opacity="0.7" stroke-width="1.8"/>`;
+  // a wisp of smoke drifting from the crater rim
+  [[0, 0, 4.2], [4, -5, 5], [9, -11, 5.8]].forEach(([x, y, r], i) => { const o = polar(-55, S * 0.36);
+    s += `<circle cx="${f1(o.x + x)}" cy="${f1(o.y + y)}" r="${r}" fill="${i % 2 ? '#8a7e78' : '#a59a94'}" fill-opacity="${0.85 - i * 0.18}"/>`; });
+  return s;
+}
+
 // ---------- geometry shared with the map (harbor docks, bridge spots, ship water) ----------
 const SAND = 4.2;
 const lrCache = {};
@@ -153,7 +169,8 @@ function tileArt(defId, rot, opts = {}) {
   const R = 60 * (rot || 0); artRot = R;
   const island = e.every(x => x === 'O');
   const hasF = e.includes('F');
-  const baseLand = def.spot === 'V' ? ART.mtn1 : (hasF || island ? ART.forest : ART.mtn1);
+  const volcIsle = island && def.spot !== 'V'; // the island tiles are Volcano Islands
+  const baseLand = def.spot === 'V' || volcIsle ? ART.mtn1 : (hasF ? ART.forest : ART.mtn1);
   const landPath = radialPath(th => { const o = LR(th); return o.r + (o.w > 0.999 ? 2 : 0); });
   const sandPath = radialPath(th => LR(th).r + SAND);
   const tr = opts.tr !== undefined ? opts.tr : 0;
@@ -168,12 +185,13 @@ function tileArt(defId, rot, opts = {}) {
   s += `<path d="${sandPath}" fill="none" stroke="#fff" stroke-opacity="0.85" stroke-width="3.6" stroke-dasharray="5 2.2" stroke-linejoin="round"/>`;
   const volc = def.spot === 'V';
   if (volc) s += `<polygon points="${hexPts(S + 1)}" fill="url(#tqHotSea)"/>`;
-  s += volc ? `<path d="${sandPath}" fill="#3b302b" stroke="#1d1613" stroke-width="0.6"/><path d="${sandPath}" fill="url(#tqSandDots)"/>`
+  s += volc || volcIsle ? `<path d="${sandPath}" fill="#3b302b" stroke="#1d1613" stroke-width="0.6"/><path d="${sandPath}" fill="url(#tqSandDots)"/>`
     : `<path d="${sandPath}" fill="url(#tqSand)" stroke="#d9a94e" stroke-width="0.6"/><path d="${sandPath}" fill="url(#tqSandDots)"/>`;
   const isMtn = baseLand === ART.mtn1;
   s += `<path d="${landPath}" fill="${isMtn ? 'url(#tqMtn)' : 'url(#tqGrass)'}"/><path d="${landPath}" fill="${isMtn ? 'url(#tqMtnTex)' : 'url(#tqGrassTex)'}"/>`;
   s += `<path d="${landPath}" fill="none" stroke="${isMtn ? '#6b6457' : '#3d7a26'}" stroke-opacity="0.7" stroke-width="0.9"/>`;
   if (volc) s += volcanoCone(LR);
+  if (volcIsle) s += smallVolcano(LR);
 
   // mountain areas inside forest land (grey petals toward mountain edges)
   if (baseLand === ART.forest) {

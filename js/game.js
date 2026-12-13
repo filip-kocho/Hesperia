@@ -173,6 +173,13 @@ function presenceCells(p, unitsOnly) {
   if (!unitsOnly) buildingsOf(p).forEach(b => locCells(b.loc).forEach(c => { if (G.cells[c]) s.add(c); }));
   return s;
 }
+// A land is controlled by a player when only that player has pieces (Explorers, Ships, buildings) on it.
+function controlledCells(p) {
+  const owners = {}; const mark = (k, o) => { (owners[k] = owners[k] || new Set()).add(o); };
+  G.units.forEach(u => mark(u.cell, u.owner));
+  G.buildings.forEach(b => locCells(b.loc).forEach(c => { if (G.cells[c]) mark(c, b.owner); }));
+  return new Set(Object.keys(owners).filter(k => owners[k].size === 1 && owners[k].has(p.id)));
+}
 function enemiesAt(p, k) {
   const out = [];
   G.units.forEach(u => { if (u.owner !== p.id && u.cell === k) out.push({ kind: 'unit', obj: u }); });
@@ -330,6 +337,7 @@ function resolveChallenge(e) {
   const target = e.best === 'min' ? Math.min(...vals) : Math.max(...vals);
   if (e.best === 'max' && target <= 0) { log(`👑 Royal Challenge "${e.name}": nobody qualifies.`); return; }
   const winners = G.players.filter((p, i) => vals[i] === target);
+  if (e.best === 'min' && target === 0 && winners.length === G.players.length) { log(`👑 Royal Challenge "${e.name}": everyone has none, so nobody wins.`); return; }
   const [mv, dec, pp, sk] = e.reward;
   winners.forEach(p => {
     let mvN = mv, ppN = pp;
@@ -363,7 +371,7 @@ function collectPreview(p) {
     } else if (b.type === 'harbor') add({ f: 2 }, '⚓ Harbor');
     else if (b.type === 'sawmill') add({ w: 1 + (hasSkill(p, 29) ? 1 : 0) }, '🪚 Sawmill');
     else if (b.type === 'quarry') add({ s: 1 + (hasSkill(p, 30) ? 1 : 0) }, '⛏️ Quarry');
-    else if (b.type === 'forge') add({ m: 1 }, '⚒️ Forge');
+    else if (b.type === 'forge') add({ m: 1 + (hasSkill(p, 33) ? 1 : 0) }, '⚒️ Forge');
     else if (b.type === 'market') { const c = { f: 0, w: 0, s: 0, m: 0 }; locCells(b.loc).forEach(k => { const r = tdef(cellAt(k)).res; RES.forEach(x => { c[x] += r[x] || 0; }); }); add(c, '🏪 Market (3 lands)'); }
     else if (b.type === 'temple') add({ f: 1, w: 1, s: 1, m: 1 }, '🛕 Temple');
   });
@@ -388,7 +396,7 @@ function doCollect() {
   const pr = collectPreview(p);
   gain(p, pr.tot);
   if (pr.apples) { const before = p.apples; p.apples += pr.apples;
-    if (before < APPLE_END && p.apples >= APPLE_END) log(`🍏 ${p.name} has ${APPLE_END} golden apples – this is the last season of the expedition!`, 'big'); log(`🍏 ${p.name} puts ${pr.apples} golden apple${pr.apples > 1 ? 's' : ''} from Volcano Island in the basket (${p.apples} = ${applePP(p.apples)} prestige).`, 'good'); }
+    if (before < APPLE_END && p.apples >= APPLE_END) log(`🍏 ${p.name} has ${APPLE_END} golden apples – this is the last season of the expedition!`, 'big'); log(`🍏 ${p.name} puts ${pr.apples} golden apple${pr.apples > 1 ? 's' : ''} from Unknown Island in the basket (${p.apples} = ${applePP(p.apples)} prestige).`, 'good'); }
   const lost = capRes(p);
   t.collected = true; t.tradesLeft = countOf(p, 'market');
   t.collectReport = { ...pr, lost };
@@ -574,7 +582,7 @@ function moveUnit(uid, k) {
   }
   u.cell = k; t.moved.push(uid);
   const cell = G.cells[k];
-  log(`${u.type === 'ship' ? '⛵' : '🚶'} ${p.name} moves ${u.type === 'ship' ? 'a ship' : 'an explorer'}${cell.def === 'center' ? ' to Volcano Island 🍏' : ''}.`);
+  log(`${u.type === 'ship' ? '⛵' : '🚶'} ${p.name} moves ${u.type === 'ship' ? 'a ship' : 'an explorer'}${cell.def === 'center' ? ' to Unknown Island 🍏' : ''}.`);
   if (cell.tokens > 0) {
     const n = cell.tokens; cell.tokens = 0;
     log(`💰 ${p.name} finds ${n} treasure${n > 1 ? 's' : ''}!`, 'good');
@@ -852,7 +860,16 @@ function doFeed() {
 // A decree is made public or kept secret only at the moment it is taken (the starting decree is always secret);
 // a decree in hand never changes side. Public: at most 3 flags, its public reward is taken at once.
 const FLAGS = 3;
-const flagsLeft = p => FLAGS - p.decrees.filter(d => d.pub).length;
+// a flag comes back to its owner once the public decree is completed (by anyone)
+const flagsLeft = p => FLAGS - p.decrees.filter(d => d.pub && d.claimedBy === undefined).length;
+// Spies: once per expedition, a secret decree goes to the bottom of the deck and the top one is taken instead
+function spySwap(id) {
+  const p = cur(); if (!hasSkill(p, 19) || p.spySwapped) return 'Your Spies have already made their swap.';
+  const d = p.decrees.find(x => x.id === id && !x.pub); if (!d) return 'That is not one of your secret decrees.';
+  const nid = G.decks.decree.pop(); if (!nid) return 'The decree deck is empty.';
+  G.decks.decree.unshift(id); d.id = nid; p.spySwapped = true;
+  log(`🕵️ ${p.name}'s Spies swap a secret decree for a new one.`);
+}
 function takeDecree(p, id, pub) {
   if (pub && flagsLeft(p) <= 0) pub = false;
   p.decrees.push({ id, pub });
@@ -880,7 +897,7 @@ function checkPublicDecrees(first) {
     if (!d.pub || d.claimedBy !== undefined) return;
     const D = DECREES[d.id];
     const cand = [first, owner, ...turnOrder].filter((q, i, a) => q && a.indexOf(q) === i);
-    const who = cand.find(q => mOf(q)[D.metric] >= D.thr); if (!who) return;
+    const who = cand.find(q => { const r = decreeProgress(D, mOf(q)); return r.val >= r.thr; }); if (!who) return;
     d.claimedBy = who.id;
     const win = D.pubWin + (hasSkill(who, 26) ? 2 : 0);
     who.pp += win; cache.clear();
@@ -893,6 +910,22 @@ function checkPublicDecrees(first) {
 }
 
 // ---------- metrics & scoring ----------
+// Islands are formed by tiles: a body of land (forest and mountain, joined across shared land edges) with ocean on
+// every side. A body that still has a land edge facing unexplored sea is not an island yet.
+function landIslands() {
+  const parent = {}; const find = x => (parent[x] === x ? x : (parent[x] = find(parent[x]))); const uni = (a, b) => { parent[find(a)] = find(b); };
+  const open = {}; const keys = Object.keys(G.cells); keys.forEach(k => { parent[k] = k; });
+  keys.forEach(k => {
+    for (let i = 0; i < 6; i++) {
+      if (edgeOf(G.cells[k], i) === 'O') continue;
+      const nk = nbKey(k, i); if (G.cells[nk]) uni(k, nk); else open[k] = true;
+    }
+  });
+  const comps = {};
+  keys.forEach(k => { const r = find(k); (comps[r] = comps[r] || { cells: new Set(), open: false }); comps[r].cells.add(k); if (open[k]) comps[r].open = true; });
+  return Object.values(comps).filter(c => !c.open);
+}
+// Lakes are formed by tiles: a body of water with land (forest or mountain) on every side.
 function waterLakes() {
   // ocean runs per tile (contiguous ocean edges), joined across shared ocean edges; closed bodies are lakes.
   const parent = {}; const find = x => (parent[x] === x ? x : (parent[x] = find(parent[x]))); const uni = (a, b) => { parent[find(a)] = find(b); };
@@ -946,37 +979,44 @@ function buildingPP(p) {
 }
 
 function metrics(p) {
-  const pres = presenceCells(p);
-  const cells = [...pres].map(k => G.cells[k]).filter(Boolean);
+  const pres = presenceCells(p); const ctrl = controlledCells(p);
+  const cells = [...ctrl].map(k => G.cells[k]).filter(Boolean); // controlled lands
   const marketCells = new Set(); buildingsOf(p, 'market').forEach(b => locCells(b.loc).forEach(c => marketCells.add(c)));
   const campOnMarket = buildingsOf(p, 'camp').some(b => marketCells.has(b.loc.cell));
   const sawOnMarket = buildingsOf(p, 'sawmill').some(b => locCells(b.loc).some(c => marketCells.has(c)));
   const quaOnMarket = buildingsOf(p, 'quarry').some(b => locCells(b.loc).some(c => marketCells.has(c)));
-  const lakes = waterLakes().filter(l => [...l.cells].some(c => pres.has(c))).length;
+  const lakes = waterLakes().filter(l => [...l.cells].some(c => ctrl.has(c))).length;
+  const centre = hkey(0, 0);
   const m = {
     harbors: countOf(p, 'harbor'), camps: buildingsOf(p, 'camp').filter(b => !b.base).length,
-    sawmills: countOf(p, 'sawmill'), quarries: countOf(p, 'quarry'), markets: countOf(p, 'market'),
+    sawmills: countOf(p, 'sawmill'), quarries: countOf(p, 'quarry'), forges: countOf(p, 'forge'), markets: countOf(p, 'market'),
     bridges: G.links.filter(l => l.key.split('|').some(c => pres.has(c))).length, // neutral: bridges touching your areas
     explorers: countOf(p, 'explorer'), ships: countOf(p, 'ship'),
     wonders: countOf(p, 'lighthouse') + countOf(p, 'temple') + countOf(p, 'monument'),
     skills: p.skills.length, treasures: p.treasures.length, spyglasses: p.distant.length,
     fishing: cells.filter(c => tdef(c).res.f > 0).length, foresting: cells.filter(c => tdef(c).res.w > 0).length,
-    islands: cells.filter(isIsland).length, volcano: pres.has(hkey(0, 0)) ? 1 : 0,
+    islands: landIslands().filter(l => [...l.cells].some(c => ctrl.has(c))).length, volcano: ctrl.has(centre) ? 1 : 0,
+    nearCentre: DIRS.map((_, i) => nbKey(centre, i)).filter(k => pres.has(k)).length,
     mountains: cells.filter(c => tdef(c).edges.filter(e => e === 'M').length >= 3).length,
     lakes, apples: p.apples,
     metal: p.res.m, stone: p.res.s, wood: p.res.w, fish: p.res.f,
     campMarket: campOnMarket ? 1 : 0, sawMarket: sawOnMarket ? 1 : 0, quarryMarket: quaOnMarket ? 1 : 0,
     buildingPP: buildingPP(p), units: countOf(p, 'explorer') + countOf(p, 'ship'),
     buildingsLinks: buildingsOf(p).length + G.links.filter(l => l.key.split('|').some(c => pres.has(c))).length,
-    areas: pres.size,
+    areas: ctrl.size,
   };
   // public decrees this player has completed (their own or others'), for decree 29
   m.publicDone = G.players.reduce((a, o) => a + o.decrees.filter(d => d.pub && d.id !== 29 && d.claimedBy === p.id).length, 0);
   return m;
 }
+// progress toward a decree: one number against its threshold, or, for decrees with several parts, the parts met
+function decreeProgress(D, m) {
+  if (D.need) { const parts = Object.entries(D.need); return { val: parts.filter(([k, v]) => m[k] >= v).length, thr: parts.length }; }
+  return { val: m[D.metric], thr: D.thr };
+}
 function decreeResult(p, d, m) {
-  const D = DECREES[d.id]; const val = m[D.metric];
-  const done = val >= D.thr;
+  const D = DECREES[d.id]; const { val, thr } = decreeProgress(D, m);
+  const done = val >= thr;
   let pts;
   if (d.pub) return { done: d.claimedBy !== undefined, pts: d.claimedBy !== undefined ? 0 : D.pubLose, claimedBy: d.claimedBy }; // claims were scored on the track
   else {

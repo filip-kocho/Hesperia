@@ -189,7 +189,7 @@ function weatherUpdate() {
   box.innerHTML = h;
 }
 
-// ---------- the living Volcano Island: a glow around the golden apples and smoke from the crater ----------
+// ---------- the living Unknown Island: a glow around the golden apples and smoke from the crater ----------
 function volcanoFX() {
   if (!G.cells[hkey(0, 0)]) return '';
   // a pulsing heat glow, a dark ash plume rising from the crater and sparks thrown into the air
@@ -432,7 +432,7 @@ function phaseHTML(p, t) {
   if (G.phase === 'collect') {
     if (!t.collected) {
       const pr = collectPreview(p);
-      s += `<p class="hint">Collect resources from the territories you control.</p><ul class="mini">${pr.lines.map(l => `<li>${l}</li>`).join('') || '<li>Nothing to collect.</li>'}${pr.apples ? `<li>🍏 Volcano Island: +${pr.apples} golden apple to your basket</li>` : ''}</ul>`;
+      s += `<p class="hint">Collect resources from the territories you control.</p><ul class="mini">${pr.lines.map(l => `<li>${l}</li>`).join('') || '<li>Nothing to collect.</li>'}${pr.apples ? `<li>🍏 Unknown Island: +${pr.apples} golden apple to your basket</li>` : ''}</ul>`;
       s += `<div class="total">Total: <b>${costStr(pr.tot)}</b></div>`;
       s += btn('🧺 Collect', 'act(collectAct)', { cls: 'primary' });
     } else {
@@ -557,9 +557,9 @@ function cardsHTML(p) {
     return `<div class="dstat ${d.claimedBy === owner.id ? 'won' : 'lost'}">✔ completed by <b style="color:${pcol(w.id)}">${esc(w.name)}</b> (+${D.pubWin}${d.claimedBy === owner.id ? '' : `; ${esc(owner.name)} ${D.pubLose}`})</div>`;
   };
   p.decrees.forEach(d => {
-    const D = DECREES[d.id]; const val = m[D.metric]; const ok = val >= D.thr;
+    const D = DECREES[d.id]; const { val, thr } = decreeProgress(D, m); const ok = val >= thr;
     const thumb = `<div class="dthumb">${cardThumb('decree', D.id)}${d.pub ? `<span class="dflag">${flagSVG(pcol(p.id), 20)}</span>` : ''}</div>`;
-    s += `<div class="decree${d.pub ? ' pub' : ''}">${thumb}<div><b>${d.pub ? 'Public' : '🔒 Secret'} #${D.id}:</b> ${esc(D.goal)} ${d.pub && d.claimedBy !== undefined ? '' : `<span class="${ok ? 'ok' : 'no'}">(${val}/${D.thr})</span>`}</div>
+    s += `<div class="decree${d.pub ? ' pub' : ''}">${thumb}<div><b>${d.pub ? 'Public' : '🔒 Secret'} #${D.id}:</b> ${esc(D.goal)} ${d.pub && d.claimedBy !== undefined ? '' : `<span class="${ok ? 'ok' : 'no'}">(${val}/${thr})</span>`}</div>
       <small>${d.pub ? (d.claimedBy !== undefined ? '' : `Open to everyone: the first to complete it gains +${D.pubWin}; if that is not you, you lose ${-D.pubLose}. Nobody by the end: ${D.pubLose}.`) : `Secret: +${D.secWin}${D.extraPP ? ` (+${D.extraPP} per extra ${D.extraStep})` : ''}${DECREE_EXTRA_TEXT[D.id] ? ' (' + DECREE_EXTRA_TEXT[D.id] + ')' : ''} / else ${D.secLose}`}</small>${d.pub ? pubStatus(p, d, D) : ''}</div>`;
   });
   // the other players' public decrees: on the table for everyone, each with its owner's flag
@@ -567,8 +567,8 @@ function cardsHTML(p) {
   if (others.length) {
     s += `<div class="sub"><b>🚩 Public decrees of other players</b></div>`;
     others.forEach(({ o, d }) => {
-      const D = DECREES[d.id]; const val = m[D.metric]; const ok = val >= D.thr;
-      s += `<div class="decree pub other" style="--fc:${pcol(o.id)}"><div class="dthumb">${cardThumb('decree', D.id)}<span class="dflag">${flagSVG(pcol(o.id), 20)}</span></div><div><b style="color:${pcol(o.id)}">${esc(o.name)}'s</b> #${D.id}: ${esc(D.goal)} ${d.claimedBy === undefined ? `<span class="${ok ? 'ok' : 'no'}">(you: ${val}/${D.thr})</span>` : ''}</div>
+      const D = DECREES[d.id]; const { val, thr } = decreeProgress(D, m); const ok = val >= thr;
+      s += `<div class="decree pub other" style="--fc:${pcol(o.id)}"><div class="dthumb">${cardThumb('decree', D.id)}<span class="dflag">${flagSVG(pcol(o.id), 20)}</span></div><div><b style="color:${pcol(o.id)}">${esc(o.name)}'s</b> #${D.id}: ${esc(D.goal)} ${d.claimedBy === undefined ? `<span class="${ok ? 'ok' : 'no'}">(you: ${val}/${thr})</span>` : ''}</div>
         <small>${d.claimedBy === undefined ? `Complete it first: you gain +${D.pubWin} and ${esc(o.name)} loses ${-D.pubLose}.` : ''}</small>${pubStatus(o, d, D)}</div>`;
     });
   }
@@ -579,6 +579,8 @@ function cardsHTML(p) {
   }).join('') || '<i class="small">Move onto ★ tokens to discover treasures.</i>');
   if (hasSkill(p, 19)) {
     s += `<div class="sub"><b>🕵️ Spies report</b></div>` + G.players.filter(o => o.id !== p.id).map(o => `<div class="small"><b>${esc(o.name)}:</b> ${o.decrees.map(d => '#' + d.id + ' ' + DECREES[d.id].goal).join('; ')}</div>`).join('');
+    const mine = p.decrees.filter(d => !d.pub);
+    if (!p.spySwapped && p === cur() && mine.length) s += `<div class="small">Once per expedition: ${mine.map(d => btn(`Swap #${d.id}`, `act(()=>spySwap(${d.id}))`, { cls: 'small' })).join(' ')}</div>`;
   }
   return s + `</details>`;
 }
