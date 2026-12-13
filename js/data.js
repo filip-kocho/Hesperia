@@ -126,21 +126,21 @@ TILES.center = makeTileDef('center', [1, 'OOOOOO', 'V', '', 0, '', 0]);
 // ---------- Player board ----------
 const WONDER_COST = { w: 8, s: 8, m: 3 };
 const BOARD = {
-  camp: { name: 'Camp', icon: '⛺', max: 4, cost: [{}, { w: 2, s: 1 }, { w: 4, s: 2 }, { w: 6, s: 3 }], pp: [0, 3, 6, 9], bonus: 6, benefit: 'Base: +1🐟 +1🪵 · others: gather the tile' },
+  camp: { name: 'Camp', icon: '⛺', max: 4, cost: [{}, { w: 2, s: 1 }, { w: 4, s: 2 }, { w: 6, s: 3 }], pp: [0, 2, 4, 5], bonus: 4, benefit: 'Base: +1🐟 +1🪵 · others: gather the tile' },
   explorer: { name: 'Explorer', icon: '🚶', max: 4, cost: [{}, { w: 1 }, { w: 2 }, { w: 3 }], feed: [1, 2, 3, 4], benefit: '1 move, gathers the land of its tile' },
-  harbor: { name: 'Harbor', icon: '⚓', max: 3, cost: [{ w: 2, s: 1 }, { w: 4, s: 2 }, { w: 6, s: 3 }], pp: [3, 6, 9], bonus: 6, benefit: '+2🐟' },
+  harbor: { name: 'Harbor', icon: '⚓', max: 3, cost: [{ w: 2, s: 1 }, { w: 4, s: 2 }, { w: 6, s: 3 }], pp: [2, 4, 5], bonus: 4, benefit: '+2🐟' },
   ship: { name: 'Ship', icon: '⛵', max: 3, cost: [{ w: 1 }, { w: 4 }, { w: 6 }], feed: [1, 2, 3], benefit: '1 sail, gathers the fish of its tile' },
-  sawmill: { name: 'Sawmill', icon: '🪚', max: 3, cost: [{ w: 4, m: 1 }, { w: 4, m: 2 }, { w: 4, m: 3 }], pp: [4, 7, 10], bonus: 8, benefit: '+1🪵' },
-  quarry: { name: 'Quarry', icon: '⛏️', max: 3, cost: [{ s: 2, m: 1 }, { s: 2, m: 2 }, { s: 2, m: 3 }], pp: [4, 7, 10], bonus: 8, benefit: '+1🪨' },
-  forge: { name: 'Forge', icon: '⚒️', max: 3, cost: [{ w: 4, s: 2 }, { w: 6, s: 3 }, { w: 8, s: 4 }], pp: [4, 7, 10], bonus: 8, benefit: '+1🔩' },
-  market: { name: 'Market', icon: '🏪', max: 2, cost: [{ w: 4, s: 2, m: 1 }, { w: 6, s: 3, m: 1 }], pp: [5, 8], bonus: 8, benefit: 'gathers all 3 lands + 1 exchange per turn (4🪵=4🐟=2🪨=1🔩)' },
+  sawmill: { name: 'Sawmill', icon: '🪚', max: 3, cost: [{ w: 4, m: 1 }, { w: 4, m: 2 }, { w: 4, m: 3 }], pp: [2, 4, 5], bonus: 5, benefit: '+1🪵' },
+  quarry: { name: 'Quarry', icon: '⛏️', max: 3, cost: [{ s: 2, m: 1 }, { s: 2, m: 2 }, { s: 2, m: 3 }], pp: [2, 4, 5], bonus: 5, benefit: '+1🪨' },
+  forge: { name: 'Forge', icon: '⚒️', max: 3, cost: [{ w: 4, s: 2 }, { w: 6, s: 3 }, { w: 8, s: 4 }], pp: [2, 4, 5], bonus: 5, benefit: '+1🔩' },
+  market: { name: 'Market', icon: '🏪', max: 2, cost: [{ w: 4, s: 2, m: 1 }, { w: 6, s: 3, m: 1 }], pp: [3, 5], bonus: 5, benefit: 'gathers all 3 lands + 1 exchange per turn (4🪵=4🐟=2🪨=1🔩)' },
   // Wonders: one of each per player, no row pentagon; the big pentagon rewards all three.
-  lighthouse: { name: 'Lighthouse', icon: '🗼', max: 1, cost: [WONDER_COST], pp: [12], bonus: 0, benefit: '+2 sail for ships' },
-  temple: { name: 'Temple', icon: '🛕', max: 1, cost: [WONDER_COST], pp: [10], bonus: 0, benefit: '+1🐟 +1🪵 +1🪨 +1🔩' },
-  monument: { name: 'Monument', icon: '🗿', max: 1, cost: [WONDER_COST], pp: [8], bonus: 0, benefit: '+2 road moves for explorers' },
+  lighthouse: { name: 'Lighthouse', icon: '🗼', max: 1, cost: [WONDER_COST], pp: [6], bonus: 0, benefit: '+2 sail for ships' },
+  temple: { name: 'Temple', icon: '🛕', max: 1, cost: [WONDER_COST], pp: [5], bonus: 0, benefit: '+1🐟 +1🪵 +1🪨 +1🔩' },
+  monument: { name: 'Monument', icon: '🗿', max: 1, cost: [WONDER_COST], pp: [4], bonus: 0, benefit: '+2 road moves for explorers' },
 };
 const BUILDING_TYPES = ['camp', 'harbor', 'sawmill', 'quarry', 'forge', 'market', 'lighthouse', 'temple', 'monument'];
-const WONDERS_ALL_BONUS = 12; // big pentagon: one Lighthouse, Temple and Monument
+const WONDERS_ALL_BONUS = 8; // big pentagon: one Lighthouse, Temple and Monument
 // Wonders: one of each per player (user decision); markets: two per player, gathering their three lands.
 const CAPACITY_PER_CAMP = 5;
 
@@ -151,9 +151,9 @@ const MARKER_COST = { '-1': {}, '-2': { w: 1 }, '-3': { w: 1, f: 1 }, '-4': { s:
 // Bridges are neutral. The builder gains their prestige at once; every crossing by any explorer
 // spends one durability, and a bridge with none left is lost.
 const BRIDGES = {
-  metal: { name: 'Metal', cost: { m: 2 }, pp: 3, dur: 3 },
-  stone: { name: 'Stone', cost: { s: 3 }, pp: 2, dur: 2 },
-  wood: { name: 'Wooden', cost: { w: 5 }, pp: 1, dur: 1 },
+  metal: { name: 'Metal', cost: { m: 2 }, pp: 2, dur: 3 },
+  stone: { name: 'Stone', cost: { s: 3 }, pp: 1, dur: 2 },
+  wood: { name: 'Wooden', cost: { w: 5 }, pp: 0, dur: 1 },
 };
 const BRIDGE_MATS = ['wood', 'stone', 'metal'];
 const ENGINEERS_WOOD_COST = { w: 2 }; // skill 15: your wooden bridges cost only this
@@ -304,8 +304,8 @@ const TREASURES = {};
   TREASURES[i + 1] = { name: n, kind: 'gem', value: v, icon: '💎', text: `Trade for ${v} MV at any time, or keep it for ${v} Prestige at the end.` };
 });
 [['Captain\'s Skull', [0, 1, 2, 3], 1], ['Golden Compass', [0, 1, 2, 3], 1], ['Ancient Sextant', [0, 1, 2, 3], 1], ['Ivory Pipe', [0, 1, 2, 3], 1],
- ['Black Pearl', [1, 3], 2], ["Kraken's Eye", [1, 2], 2], ['Atlantis Stone', [0, 2], 2], ['Siren Shell', [0, 3], 2],
- ['Mermaid Comb', [3], 5], ['Magic Runestones', [3], 5], ['Pirate Sword', [3], 5], ['Water of Life', [3], 5]].forEach(([n, seasons, pp], i) => {
+ ['Black Pearl', [1, 3], 1], ["Kraken's Eye", [1, 2], 1], ['Atlantis Stone', [0, 2], 1], ['Siren Shell', [0, 3], 1],
+ ['Mermaid Comb', [3], 3], ['Magic Runestones', [3], 3], ['Pirate Sword', [3], 3], ['Water of Life', [3], 3]].forEach(([n, seasons, pp], i) => {
   const when = seasons.length === 4 ? 'End of each Season' : seasons.length === 1 ? 'End of Year' : 'End of ' + seasons.map(s => SEASONS[s]).join(' and ');
   TREASURES[13 + i] = { name: n, kind: 'relic', seasons, pp, icon: '🏺', text: `${when}: ${pp} Prestige.` };
 });

@@ -786,7 +786,7 @@ function build(optId, opt2) {
     if (!doPay(p, cost, 'link')) return `Needs ${costStr(cost)}.`;
     G.links.push({ id: G.nextId++, key: o.key, kind: o.type, mat, dur: B.dur, by: p.id });
     p.pp += B.pp;
-    log(`🌉 ${p.name} builds a neutral ${B.name.toLowerCase()} bridge (+${B.pp} prestige, ${B.dur} crossing${B.dur === 1 ? '' : 's'}).`);
+    log(`🌉 ${p.name} builds a neutral ${B.name.toLowerCase()} bridge (${B.pp ? `+${B.pp} prestige, ` : ''}${B.dur} crossing${B.dur === 1 ? '' : 's'}).`);
     return null;
   }
   const useFree = opt2 === 'free' && p.freeBuild > 0;
