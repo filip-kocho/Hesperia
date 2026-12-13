@@ -18,7 +18,7 @@ const SFX = {
   step:    { f: ['fx/step1.ogg', 'fx/step2.ogg', 'fx/step3.ogg', 'fx/step4.ogg'], g: 0.45 },
   snow:    { f: ['fx/snow1.ogg', 'fx/snow2.ogg', 'fx/snow3.ogg', 'fx/snow4.ogg'], g: 0.5 },
   creak:   { f: ['fx/creak1.ogg', 'fx/creak2.ogg'], g: 0.5 },
-  splash:  { f: ['fx/waves.flac'], g: 0.5 },
+  splash:  { f: ['fx/waves.mp3'], g: 1.4 },
   hammer:  { f: ['fx/hammer1.ogg', 'fx/hammer2.ogg', 'fx/hammer3.ogg'], g: 0.55 },
   thud:    { f: ['fx/thud.ogg'], g: 0.6 },
   plank:   { f: ['fx/plank1.ogg', 'fx/plank2.ogg', 'fx/plank3.ogg'], g: 0.55 },
@@ -149,7 +149,7 @@ function sndAmbience() {
     if (S.whistle) snd.whF.frequency.setTargetAtTime(650 + r() * 700, t, 1.2);
   }
   // surf rolls in on the shore every few seconds
-  if (S.sea && r() < 0.05 && snd.buf['fx/waves.flac']) sndPlay('splash', { bus: snd.ambG, gain: S.sea * (0.6 + r() * 0.5), rate: 0.85 + r() * 0.2, pan: r() * 1.4 - 0.7 });
+  if (S.sea && r() < 0.05 && snd.buf['fx/waves.mp3']) sndPlay('splash', { bus: snd.ambG, gain: S.sea * (0.6 + r() * 0.5), rate: 0.85 + r() * 0.2, pan: r() * 1.4 - 0.7 });
   if (S.birds && r() < 0.045 * S.birds) sndBird(t + r() * 0.2);
   if (S.crickets && r() < 0.06) sndCrickets(t);
 }
