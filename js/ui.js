@@ -817,7 +817,9 @@ function setupNames() {
 function startNew() {
   const n = +$('#np').value; const names = Array.from({ length: n }, (_, i) => $('#pn' + i).value.trim() || PLAYER_COLORS[i].name);
   const bots = Array.from({ length: n }, (_, i) => (document.querySelector(`input[name="pt${i}"]:checked`) || {}).value === 'bot');
-  closeModal(); newGame(names); let nb = 0; G.players.forEach((p, i) => { p.bot = bots[i]; if (p.bot) p.style = nb++ % 2 === 0 ? 'apples' : 'builder'; }); // every other bot hunts golden apples view.x = 0; view.y = 0; fitView(); render();
+  closeModal(); newGame(names);
+  let nb = 0; G.players.forEach((p, i) => { p.bot = bots[i]; if (p.bot) p.style = nb++ % 2 === 0 ? 'apples' : 'builder'; }); // every other bot hunts golden apples
+  view.x = 0; view.y = 0; fitView(); render();
 }
 function continueSaved() { if (loadGame()) { closeModal(); fitView(); render(); } }
 // showRules lives in rules.js
