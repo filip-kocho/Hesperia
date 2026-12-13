@@ -353,9 +353,10 @@ function queueMV(p, n, why) { if (n > 0) G.pending.push({ t: 'mv', pid: p.id, n,
 
 // ---------- I. Collect ----------
 function collectPreview(p) {
-  const tot = { f: 0, w: 0, s: 0, m: 0 }; const lines = []; let apples = 0;
-  const add = (c, label) => { RES.forEach(r => { tot[r] += c[r] || 0; }); const s = costStr(c); if (s !== 'free') lines.push(`${label}: ${s}`); };
+  const tot = { f: 0, w: 0, s: 0, m: 0 }; const lines = []; let apples = 0; const src = []; let at = [];
+  const add = (c, label) => { RES.forEach(r => { tot[r] += c[r] || 0; }); const s = costStr(c); if (s !== 'free') { lines.push(`${label}: ${s}`); src.push({ cells: at, c }); } };
   buildingsOf(p).forEach(b => {
+    at = locCells(b.loc);
     if (b.type === 'camp') {
       if (b.base) add({ f: 1, w: 1 }, '⛺ Base camp');
       else add(tdef(cellAt(b.loc.cell)).res, '⛺ Camp');
@@ -367,6 +368,7 @@ function collectPreview(p) {
     else if (b.type === 'temple') add({ f: 1, w: 1, s: 1, m: 1 }, '🛕 Temple');
   });
   unitsOf(p).forEach(u => {
+    at = [u.cell];
     const cell = cellAt(u.cell); const r = tdef(cell).res;
     if (cell.def === 'center') apples++;
     if (u.type === 'explorer') {
@@ -378,7 +380,7 @@ function collectPreview(p) {
   });
   const mod = evFx(p, 'collect');
   if (mod) { RES.forEach(r => { if (mod[r]) { tot[r] = Math.max(0, tot[r] + mod[r]); } }); lines.push(`🔮 Shaman: ${RES.filter(r => mod[r]).map(r => (mod[r] > 0 ? '+' : '') + mod[r] + RES_ICON[r]).join(' ')}`); }
-  return { tot, lines, apples };
+  return { tot, lines, apples, src };
 }
 
 function doCollect() {
@@ -694,8 +696,10 @@ function attack(targetId) {
   const cost = conquerCost(p, c);
   if (!doPay(p, cost, 'destroy')) return `Conquering costs ${costStr(cost)}.`;
   (t.attacked = t.attacked || []).push(by.id);
+  const wasBase = c.kind === 'building' && c.obj.base;
   const r = resolveConquest(p, c, false);
   const name = BOARD[r.type].name;
+  const baseStr = wasBase && !G.buildings.includes(c.obj) ? moveBase(r.victim) : '';
   if (r.placed && c.kind === 'unit') { t.moved.push(r.placed.id); t.attacked.push(r.placed.id); }
   if (r.why) p.pp += r.lost;
   p.conquest += r.tokens;
@@ -704,7 +708,15 @@ function attack(targetId) {
   const vStr = r.lost ? ` ${r.victim.name} loses ${r.lost} prestige.` : '';
   if (r.why) log(`⚔️ ${p.name} conquers ${r.victim.name}'s ${name} (paid ${costStr(cost)}).${vStr} No ${name} to put in its place (${r.why}): ${p.name} ${r.gainPP ? `gains ${r.gainPP} prestige and` : "takes"} 2 conquering tokens.${lostStr}`, 'warn');
   else log(`⚔️ ${p.name} conquers ${r.victim.name}'s ${name} (paid ${costStr(cost)}) and puts their own ${name} there${r.gainPP ? ` (+${r.gainPP} prestige)` : ''}, taking a conquering token.${vStr}${lostStr}`, 'warn');
+  if (baseStr) log(baseStr);
   return null;
+}
+// A player always has a Base Camp: when it is conquered, their oldest remaining camp becomes the new one
+// (its +1🐟 +1🪵 income, and the place Medics send hungry explorers).
+function moveBase(p) {
+  const camps = buildingsOf(p, 'camp'); if (!camps.length || camps.some(b => b.base)) return '';
+  const nb = camps.reduce((a, b) => (b.id < a.id ? b : a)); nb.base = true; p.startCell = nb.loc.cell;
+  return `⛺ ${p.name}'s Base Camp moves to their oldest remaining camp.`;
 }
 
 // ---------- IV. Build ----------

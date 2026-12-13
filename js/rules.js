@@ -97,6 +97,7 @@ function rulesChapters() {
         <li>The conquered piece returns to the <b>last filled space</b> of its owner's row, so they lose that space's prestige (a Camp or Harbor also loses its points when its Explorer or Ship goes back).</li>
         <li>You put the <b>same piece of your own</b> in its place, from your next free space, gain its prestige normally and take <b>1 conquering token</b>.</li>
         <li>If you cannot – that row is all on the map, you have no Camp for another Explorer or Harbor for another Ship – you gain the prestige the owner lost and <b>2 conquering tokens</b> instead, and the space stays empty.</li>
+        <li><b>Base Camp:</b> you always have one. If yours is conquered, your oldest remaining camp becomes your new Base Camp, with its +1🐟 +1🪵.</li>
         <li><b>Last Camp:</b> a player's only Camp is never removed, so no one is knocked out. Conquering it gives you just <b>2 conquering tokens</b>.</li>
         <li>Each conquering token is worth +${CONQUEST_PP} ⭐ at the end. Bridges cannot be conquered.</li>
       </ul>

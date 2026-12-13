@@ -199,6 +199,67 @@ function volcanoFX() {
   return s + `</g>`;
 }
 
+// ---------- passing effects: short animations that survive redraws ----------
+// Each effect remembers when it started; a redraw replays it with a negative animation-delay, so it simply continues.
+const reducedMotion = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+function fxAdd(kind, data, dur) {
+  if (reducedMotion()) return;
+  const f = { kind, ...data, t0: performance.now(), dur }; (ui.fx = ui.fx || []).push(f);
+  setTimeout(() => { ui.fx = ui.fx.filter(x => x !== f); if (G) renderMap(); }, dur + 40);
+}
+function fxActive(kind) { const now = performance.now(); return (ui.fx || []).filter(f => f.kind === kind && now - f.t0 < f.dur); }
+const fxDelay = f => `animation-delay:-${Math.round(performance.now() - f.t0)}ms`;
+// a point of the map (average of some cells) on the screen
+function mapToScreen(cells) {
+  const svg = $('#map'); const r = svg.getBoundingClientRect(); const W = svg.clientWidth || 800, H = svg.clientHeight || 600;
+  const ps = cells.map(cellPx); const x = ps.reduce((a, q) => a + q.x, 0) / ps.length, y = ps.reduce((a, q) => a + q.y, 0) / ps.length;
+  return { x: r.left + W / 2 + view.x + x * view.k, y: r.top + H / 2 + view.y + y * view.k };
+}
+// Collect: the harvest flies from the lands and buildings into the supply bar
+function collectAct() {
+  const pr = collectPreview(cur()); const err = doCollect();
+  setTimeout(() => flyHarvest(pr.src), 0);
+  return err;
+}
+function flyHarvest(src) {
+  if (reducedMotion()) return;
+  const chips = [...document.querySelectorAll('.resbar .res')]; if (chips.length !== RES.length) return;
+  let n = 0;
+  src.forEach(({ cells, c }) => {
+    const from = mapToScreen(cells.filter(k => G.cells[k]).length ? cells.filter(k => G.cells[k]) : cells);
+    RES.forEach(r => {
+      for (let i = 0; i < Math.min(c[r] || 0, 3); i++) {
+        const to = chips[RES.indexOf(r)].getBoundingClientRect(); const tx = to.left + 14, ty = to.top + to.height / 2;
+        const el = document.createElement('div'); el.className = 'flyres'; el.innerHTML = iconSVG(r);
+        el.style.left = (from.x - 11 + (i - 1) * 9) + 'px'; el.style.top = (from.y - 11) + 'px'; document.body.appendChild(el);
+        const dx = tx - from.x - (i - 1) * 9, dy = ty - from.y;
+        const a = el.animate([{ transform: 'translate(0,0) scale(.4)', opacity: 0 }, { transform: 'translate(0,-18px) scale(1.15)', opacity: 1, offset: 0.18 },
+          { transform: `translate(${dx}px,${dy}px) scale(.75)`, opacity: 0.95 }], { duration: 950, delay: Math.min(n++, 24) * 70, easing: 'cubic-bezier(.45,0,.55,1)', fill: 'both' });
+        a.onfinish = () => { el.remove(); const t = document.querySelectorAll('.resbar .res')[RES.indexOf(r)]; if (t) { t.classList.remove('bump'); void t.offsetWidth; t.classList.add('bump'); } };
+      }
+    });
+  });
+}
+// Conquest: crossed swords flash where the piece was taken
+function conquerAct(id) {
+  const c = conflicts(cur()).find(x => x.obj.id === id);
+  const cells = c ? (c.kind === 'unit' ? [c.obj.cell] : locCells(c.obj.loc)) : null;
+  const err = attack(id);
+  if (!err && cells) fxAdd('clash', { cells }, 1500);
+  return err;
+}
+function clashSVG() {
+  const list = fxActive('clash'); if (!list.length) return '';
+  const blade = `<rect x="-2.3" y="-25" width="4.6" height="31" rx="1.2" fill="#eef2f6" stroke="#2b1d0e" stroke-width="1.1"/><path d="M-2.3,-25 L0,-30 L2.3,-25Z" fill="#eef2f6" stroke="#2b1d0e" stroke-width="1.1"/><rect x="-9" y="6" width="18" height="4" rx="1.5" fill="#d9a93a" stroke="#2b1d0e" stroke-width="1.1"/><rect x="-2" y="10" width="4" height="9" fill="#6b3e1a" stroke="#2b1d0e" stroke-width="1"/>`;
+  let s = `<defs><radialGradient id="tqClashGlow"><stop offset="0" stop-color="#fff7c8"/><stop offset="0.45" stop-color="#ffb23a" stop-opacity="0.8"/><stop offset="1" stop-color="#ff6a1a" stop-opacity="0"/></radialGradient></defs>`;
+  list.forEach(f => {
+    const ps = f.cells.filter(k => G.cells[k]).map(cellPx); if (!ps.length) return;
+    const x = ps.reduce((a, q) => a + q.x, 0) / ps.length, y = ps.reduce((a, q) => a + q.y, 0) / ps.length - S * 0.15;
+    s += `<g transform="translate(${f1(x)},${f1(y)})" pointer-events="none"><g class="clash" style="${fxDelay(f)}"><circle r="40" fill="url(#tqClashGlow)"/><g transform="rotate(40)">${blade}</g><g transform="rotate(-40)">${blade}</g></g></g>`;
+  });
+  return s;
+}
+
 // pieces that arrive since the last picture drop onto the table with a small bounce
 function dropClass(id) {
   if (ui.seenG !== G) { ui.seenG = G; ui.seen = new Set([...G.buildings.map(b => 'b' + b.id), ...G.units.map(u => 'u' + u.id)]); }
@@ -234,8 +295,12 @@ function renderMap() {
   s += trackSVG();
   // explored lands are thick cardboard tiles: a cast shadow, then the layered side, then the printed top
   const TH = TILE_THICK;
+  if (ui.cellG !== G) { ui.cellG = G; ui.cellSeen = new Set(Object.keys(G.cells)); }
+  Object.keys(G.cells).forEach(k => { if (!ui.cellSeen.has(k)) { ui.cellSeen.add(k); fxAdd('reveal', { k }, 1500); } });
+  const rising = new Map(fxActive('reveal').map(f => [f.k, f]));
   let sh = '', side = '';
   for (const k of Object.keys(G.cells)) {
+    if (rising.has(k)) continue; // drawn with the tile, so it rises with it
     const { x, y } = cellPx(k);
     sh += `<polygon points="${hexPts(S + 1, x + 5, y + TH + 6)}"/>`;
     side += `<polygon points="${hexPts(S, x, y + TH)}" fill="url(#tqTileSide)"/><polygon points="${hexPts(S, x, y + TH * 0.5)}" fill="none" stroke="#6a5536" stroke-width="0.7" stroke-opacity="0.6"/>`;
@@ -245,7 +310,10 @@ function renderMap() {
   for (const k of allMapKeys()) {
     const { x, y } = cellPx(k); const cell = G.cells[k];
     s += `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)})" data-cell="${k}" class="cell">`;
-    if (cell) {
+    if (cell && rising.has(k)) {
+      s += `<g class="rise" style="${fxDelay(rising.get(k))}"><polygon points="${hexPts(S + 1, 5, TH + 6)}" fill="#04161e" opacity="0.38"/><polygon points="${hexPts(S, 0, TH)}" fill="url(#tqTileSide)" stroke="#3e3020"/>`
+        + tileArt(cell.def, cell.rot, { tr: cell.tokens }) + tileBevel() + '</g>';
+    } else if (cell) {
       s += tileArt(cell.def, cell.rot, { tr: cell.tokens });
       s += tileBevel();
     } else {
@@ -258,6 +326,14 @@ function renderMap() {
     if (optCells.has(k)) s += `<polygon points="${hexPts(S - 3)}" class="hl-opt"/>`;
     s += `</g>`;
   }
+  // the mist parting around a land that has just been explored
+  rising.forEach((f, k) => {
+    const { x, y } = cellPx(k);
+    s += `<g transform="translate(${f1(x)},${f1(y)})" pointer-events="none" filter="url(#tqMistBlur)">` + [0, 1, 2, 3, 4, 5, 6, 7].map(i => {
+      const a = (i * 45 + 20) * Math.PI / 180;
+      return `<ellipse class="burst" style="${fxDelay(f)};--bx:${f1(Math.cos(a) * S * 0.9)}px;--by:${f1(Math.sin(a) * S * 0.75)}px" cx="${f1(Math.cos(a) * S * 0.18)}" cy="${f1(Math.sin(a) * S * 0.15)}" rx="${f1(S * 0.6)}" ry="${f1(S * 0.42)}" fill="${i % 2 ? '#e8eef0' : '#fbfdfd'}"/>`;
+    }).join('') + '</g>';
+  });
   s += volcanoFX();
   // links
   G.links.forEach(l => { s += bridgeSVG(l.key, l.mat, false, bridgeDur(l)); });
@@ -303,6 +379,7 @@ function renderMap() {
       s += `</g>`;
     });
   });
+  s += clashSVG();
   // ghost preview
   if (!G.gameOver && G.phase === 'explore' && t.draw && ui.hover && !G.cells[ui.hover] && inMap(ui.hover)) {
     const { x, y } = cellPx(ui.hover); const ok = valid.has(ui.hover);
@@ -357,7 +434,7 @@ function phaseHTML(p, t) {
       const pr = collectPreview(p);
       s += `<p class="hint">Collect resources from the territories you control.</p><ul class="mini">${pr.lines.map(l => `<li>${l}</li>`).join('') || '<li>Nothing to collect.</li>'}${pr.apples ? `<li>🍏 Volcano Island: +${pr.apples} golden apple to your basket</li>` : ''}</ul>`;
       s += `<div class="total">Total: <b>${costStr(pr.tot)}</b></div>`;
-      s += btn('🧺 Collect', 'act(doCollect)', { cls: 'primary' });
+      s += btn('🧺 Collect', 'act(collectAct)', { cls: 'primary' });
     } else {
       const r = t.collectReport;
       s += `<p>Collected <b>${costStr(r.tot)}</b>${r.apples ? ` and 🍏×${r.apples}` : ''}.${resSum(r.lost) ? ` <span class="warn">Storage full – lost ${costStr(r.lost)}.</span>` : ''}</p>`;
@@ -426,7 +503,7 @@ function phaseHTML(p, t) {
         else {
           const r = resolveConquest(p, c, true);
           const res = r.why ? `${r.gainPP ? `+${r.gainPP}⭐ ` : ""}⚔️⚔️ (${r.why})` : `your ${name} here${r.gainPP ? ` +${r.gainPP}⭐` : ''} ⚔️`;
-          act = btn('Conquer ' + costStr(cost), `act(()=>attack(${c.obj.id}))`, { disabled: !canPay(p, cost, 'destroy'), title: `${owner.name} loses ${r.lost}⭐` }) + `<small class="cres">→ ${esc(res)}${r.lost ? ` · ${esc(owner.name)} −${r.lost}⭐` : ''}</small>`;
+          act = btn('Conquer ' + costStr(cost), `act(()=>conquerAct(${c.obj.id}))`, { disabled: !canPay(p, cost, 'destroy'), title: `${owner.name} loses ${r.lost}⭐` }) + `<small class="cres">→ ${esc(res)}${r.lost ? ` · ${esc(owner.name)} −${r.lost}⭐` : ''}</small>`;
         }
         s += `<div class="row conq" onmouseenter="hoverCells(${esc(JSON.stringify(c.kind === 'unit' ? [c.obj.cell] : locCells(c.obj.loc)))})" onmouseleave="hoverCells(null)"><span style="color:${pcol(owner.id)}">■</span> ${esc(owner.name)}'s ${name} ${act}</div>`;
       });
@@ -517,7 +594,23 @@ function logHTML() {
   return `<details class="log" ${ui.showLog ? 'open' : ''} ontoggle="ui.showLog=this.open"><summary>📖 Chronicle</summary><div class="logbox">${G.log.slice(0, 80).map(l => `<div class="l ${l.cls}"><small>${l.t}</small> ${l.msg}</div>`).join('')}</div></details>`;
 }
 function finalHTML() {
-  return `<div class="final"><h2>🏆 Expedition complete</h2><p>${esc(G.endReason || '')}</p>${G.final.map((f, i) => `<div class="fs" style="--pc:${pcol(f.pid)}"><b>${i + 1}. ${esc(G.players[f.pid].name)} – ${f.total} ⭐</b><table>${f.rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</table></div>`).join('')}${btn('New expedition', 'showSetup()', { cls: 'primary' })}</div>`;
+  // one stacked bar per player: where their prestige came from (negatives to the left of zero); the tables stay below as the exact view
+  const CATS = [['Prestige track', r => r[0]], ['Buildings', r => r[1]], ['Royal Decrees', r => r[3]], ['Treasures', r => r[4] + r[5]],
+    ['Golden apples', r => r[7]], ['Conquering tokens', r => r[6]], ['Pentagon bonuses', r => r[2]], ['Distant discoveries', r => r[8]]];
+  const parts = G.final.map(f => CATS.map(([n, fn], i) => ({ n, i, v: fn(f.rows.map(x => x[1])) })));
+  const maxPos = Math.max(1, ...parts.map(ps => ps.filter(x => x.v > 0).reduce((a, x) => a + x.v, 0)));
+  const maxNeg = Math.max(0, ...parts.map(ps => -ps.filter(x => x.v < 0).reduce((a, x) => a + x.v, 0)));
+  const FIT = 0.84; // the longest positive bar fills this share of its side, leaving room for the total
+  const negW = maxNeg ? (maxNeg / (maxNeg + maxPos / FIT)) * 100 : 0; // same prestige-per-pixel on both sides of zero
+  const seg = (x, tot) => `<i style="width:${(Math.abs(x.v) / tot) * 100}%;background:var(--fs-${x.i + 1})" title="${esc(x.n)}: ${x.v}"></i>`;
+  const legend = `<div class="flegend">${CATS.map(([n], i) => `<span><i style="background:var(--fs-${i + 1})"></i>${n}</span>`).join('')}</div>`;
+  const bars = G.final.map((f, k) => {
+    const ps = parts[k]; const pos = ps.filter(x => x.v > 0), neg = ps.filter(x => x.v < 0).reverse();
+    return `<div class="frow"><div class="fname"><b>${k + 1}.</b> <span class="fdot" style="background:${pcol(f.pid)}"></span>${esc(G.players[f.pid].name)}</div>
+      <div class="fbar"><div class="fneg" style="width:${negW}%">${neg.map(x => seg(x, maxNeg)).join('')}</div><div class="fzero"></div><div class="fpos"><div class="fsegs" style="width:${(pos.reduce((a, x) => a + x.v, 0) / maxPos) * FIT * 100}%">${pos.map(x => seg(x, pos.reduce((a, y) => a + y.v, 0))).join('')}</div><b class="ftot">${f.total} ⭐</b></div></div></div>`;
+  }).join('');
+  const tables = G.final.map((f, i) => `<details class="fs" style="--pc:${pcol(f.pid)}"><summary><b>${i + 1}. ${esc(G.players[f.pid].name)} – ${f.total} ⭐</b></summary><table>${f.rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</table></details>`).join('');
+  return `<div class="final"><h2>🏆 Expedition complete</h2><p>${esc(G.endReason || '')}</p><div class="fchart">${legend}${bars}</div>${tables}${btn('New expedition', 'showSetup()', { cls: 'primary' })}</div>`;
 }
 
 // ---------- modals ----------
