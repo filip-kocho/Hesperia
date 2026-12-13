@@ -99,10 +99,19 @@ function sndApply() {
   sndMusic();
 }
 function sndMusic() {
-  if (!snd.audio) return;
-  if (snd.cfg.on && snd.cfg.music > 0 && !document.hidden) { const p = snd.audio.play(); if (p && p.catch) p.catch(() => {}); }
-  else snd.audio.pause();
+  const a = snd.audio; if (!a) return;
+  const want = snd.cfg.on && snd.cfg.music > 0 && !document.hidden;
+  a.muted = !want; // a second guard: even if something starts it, a muted track stays silent
+  if (want) { const p = a.play(); if (p && p.catch) p.catch(() => {}); }
+  else a.pause();
 }
+// another copy of the game (a second tab or window) changed the sound settings: follow them
+window.addEventListener('storage', e => {
+  if (e.key !== SND_KEY) return;
+  try { Object.assign(snd.cfg, JSON.parse(e.newValue) || {}); } catch (err) { return; }
+  sndApply(); sndButton();
+  const pn = document.getElementById('sndpanel'); if (pn) pn.remove();
+});
 
 // play an effect; opt: delay (s), rate, gain, pan
 function sndPlay(id, opt) {
@@ -137,6 +146,8 @@ function sndSeason(s, quiet) {
   snd.whG.gain.setTargetAtTime(S.whistle * 0.05, t, 2);
 }
 function sndAmbience() {
+  // the music must never run while sound is off or the music volume is zero
+  if (snd.audio && !snd.audio.paused && !(snd.cfg.on && snd.cfg.music > 0)) sndMusic();
   const c = snd.ctx; if (!c || c.state !== 'running') return;
   const s = typeof G !== 'undefined' && G ? (G.gameOver ? 1 : G.season) : 0;
   if (snd.season < 0) sndSeason(s, true);
