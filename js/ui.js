@@ -438,7 +438,7 @@ function renderHeader() {
   $('#players').innerHTML = G.order.map((pid, i) => {
     const p = G.players[pid]; const isCur = pid === me.id && !G.gameOver;
     return `<div class="pchip${isCur ? ' cur' : ''}" style="--pc:${pcol(pid)}" onclick="showPlayer(${pid})" title="Click for details">
-      <div class="pname">${i === 0 ? '🌙' : ''}☀️${i + 1} ${esc(p.name)}</div>
+      <div class="pname">${i === 0 ? '🌙' : ''}☀️${i + 1} ${p.bot ? '🤖 ' : ''}${esc(p.name)}</div>
       <div class="pstats">⭐${p.pp + buildingPP(p)} 🍏${p.apples} ⚔️${p.conquest} 🃏${p.decrees.length}</div></div>`;
   }).join('');
 }
@@ -596,6 +596,7 @@ function cardsHTML(p) {
     return `<div class="dstat ${d.claimedBy === owner.id ? 'won' : 'lost'}">✔ completed by <b style="color:${pcol(w.id)}">${esc(w.name)}</b> (+${D.pubWin}${d.claimedBy === owner.id ? '' : `; ${esc(owner.name)} ${D.pubLose}`})</div>`;
   };
   p.decrees.forEach(d => {
+    if (!d.pub && !canSeeSecrets(p.id)) { s += `<div class="decree"><div><b>🔒 Secret decree</b></div><small>Hidden while ${esc(p.name)} (bot) plays.</small></div>`; return; }
     const D = DECREES[d.id]; const { val, thr } = decreeProgress(D, m); const ok = val >= thr;
     const thumb = `<div class="dthumb">${cardThumb('decree', D.id)}${d.pub ? `<span class="dflag">${flagSVG(pcol(p.id), 20)}</span>` : ''}</div>`;
     s += `<div class="decree${d.pub ? ' pub' : ''}">${thumb}<div><b>${d.pub ? 'Public' : '🔒 Secret'} #${D.id}:</b> ${esc(D.goal)} ${d.pub && d.claimedBy !== undefined ? '' : `<span class="${ok ? 'ok' : 'no'}">(${val}/${thr})</span>`}</div>
@@ -657,9 +658,17 @@ function finalHTML() {
 // ---------- modals ----------
 function eventCardHTML(id) { return cardImg('event', id, 'big'); }
 function showEvent() { if (G.event) openModal(`<h2>Event of year ${G.year}</h2>${eventCardHTML(G.event)}<div class="mbtns">${btn('Close', 'closeModal()', { cls: 'primary' })}</div>`); }
+// whose secret decrees the person at the screen may see: their own (or everyone's with Spies), never a bot's
+function canSeeSecrets(pid) {
+  if (G.gameOver) return true;
+  const p = G.players[pid]; const humans = G.players.filter(q => !q.bot);
+  const viewer = !cur().bot ? cur() : humans.length === 1 ? humans[0] : null; // a bot's turn: the lone human still watches
+  if (!viewer) return false;
+  return pid === viewer.id || hasSkill(viewer, 19); // Spies see every secret decree
+}
 function showPlayer(pid) {
   const p = G.players[pid]; const me = cur();
-  const secretVisible = pid === me.id || hasSkill(me, 19) || G.gameOver;
+  const secretVisible = canSeeSecrets(pid);
   openModal(`<h2 style="color:${pcol(pid)}">${esc(p.name)}</h2>${boardHTML(p)}
     <div class="sub"><b>Decrees</b></div><div class="cgrid">${p.decrees.map(d => d.pub || secretVisible ? `<div class="hand">${cardImg('decree', d.id)}<div>${d.pub ? `${flagSVG(pcol(p.id))} Public${d.claimedBy !== undefined ? ` – completed by ${esc(G.players[d.claimedBy].name)}` : ''}` : '🔒 Secret'}</div></div>` : '<div class="hand cback">🔒 Secret decree</div>').join('') || '—'}</div>
     <div class="sub"><b>Skills</b></div><div class="cgrid">${p.skills.map(id => `<div class="hand">${cardImg('skill', id)}</div>`).join('') || '—'}</div>
@@ -803,17 +812,19 @@ function showSetup() {
 }
 function setupNames() {
   const n = +$('#np').value;
-  $('#names').innerHTML = Array.from({ length: n }, (_, i) => `<div class="nm"><span class="sw" style="background:${PLAYER_COLORS[i].hex}"></span><input id="pn${i}" value="${PLAYER_COLORS[i].name}" maxlength="16"></div>`).join('');
+  $('#names').innerHTML = Array.from({ length: n }, (_, i) => `<div class="nm"><span class="sw" style="background:${PLAYER_COLORS[i].hex}"></span><input id="pn${i}" value="${PLAYER_COLORS[i].name}" maxlength="16"><div class="who2" role="radiogroup" aria-label="${PLAYER_COLORS[i].name} is played by">${['human', 'bot'].map(k => `<label class="${(i === 0) === (k === 'human') ? 'on' : ''}"><input type="radio" name="pt${i}" value="${k}" ${(i === 0) === (k === 'human') ? 'checked' : ''} onchange="this.closest('.who2').querySelectorAll('label').forEach(l => l.classList.toggle('on', l.contains(this)))">${k === 'human' ? '🙂 Human' : '🤖 Bot'}</label>`).join('')}</div></div>`).join('');
 }
 function startNew() {
   const n = +$('#np').value; const names = Array.from({ length: n }, (_, i) => $('#pn' + i).value.trim() || PLAYER_COLORS[i].name);
-  closeModal(); newGame(names); view.x = 0; view.y = 0; fitView(); render();
+  const bots = Array.from({ length: n }, (_, i) => (document.querySelector(`input[name="pt${i}"]:checked`) || {}).value === 'bot');
+  closeModal(); newGame(names); G.players.forEach((p, i) => { p.bot = bots[i]; }); view.x = 0; view.y = 0; fitView(); render();
 }
 function continueSaved() { if (loadGame()) { closeModal(); fitView(); render(); } }
 // showRules lives in rules.js
 
 // ---------- interaction ----------
 function act(fn) {
+  if (G && !G.gameOver && cur().bot && !G.pending.length) return; // a bot is playing its turn
   const err = fn();
   if (typeof err === 'string' && err) toast(err);
   render();
@@ -828,7 +839,7 @@ function hoverOpt(id) { ui.hoverOpt = id ? buildOptions(cur()).find(o => o.id ==
 function hoverCells(cells) { ui.hoverOpt = cells ? { cells } : null; renderMap(); }
 
 function onMapClick(evt) {
-  if (G.gameOver || G.pending.length || G.handoff) return;
+  if (G.gameOver || G.pending.length || G.handoff || cur().bot) return;
   const p = cur(); const t = G.turn;
   const uEl = evt.target.closest('[data-unit]');
   if (uEl && G.phase === 'conquer') {
