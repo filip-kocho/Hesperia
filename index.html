@@ -703,16 +703,6 @@
   .cback { width:160px; height:120px; display:flex; align-items:center; justify-content:center; background:#e9dcc0; border-radius:6px; }
   .landc { line-height:normal; background:#fff; padding:4px; border-radius:6px; cursor:default; text-align:center; box-shadow:0 2px 5px rgba(0,0,0,.2); }
   .landc .lcount { font-size:11px; font-weight:700; }
-  /* ---------- one scrolling page: the header stays on top, the map stays in view beside the side panel,
-     the side panel runs its full length and the player board lies below at full size ---------- */
-  html, body { height:auto; }
-  body { overflow-x:hidden; overflow-y:auto; min-height:100vh; }
-  header { position:sticky; top:0; z-index:60; }
-  main { flex:none; align-items:flex-start; }
-  #mapwrap { position:sticky; top:var(--hdr, 92px); height:calc(100vh - var(--hdr, 92px)); }
-  aside#side { overflow:visible; align-self:stretch; min-height:calc(100vh - var(--hdr, 92px)); box-sizing:border-box; }
-  #boardDock { max-height:none; overflow-x:auto; overflow-y:visible; }
-  @media (max-width: 900px) { header { position:static; } main { align-items:stretch; } #mapwrap { position:relative; top:0; flex:none; height:62vh; } aside#side { height:auto; min-height:0; } }
 </style>
 </head>
 <body>
@@ -735,10 +725,9 @@
       Drag to pan · wheel to zoom · R / E / right-click to rotate a land
     </details>
     <div class="mapctl"><button onclick="zoomBy(1.2)">＋</button><button onclick="zoomBy(1/1.2)">－</button><button onclick="fitView();renderMap()" title="Fit">⤢</button></div>
-  </div></div>
+  </div><div id="boardDock"></div></div>
   <aside id="side"></aside>
 </main>
-<div id="boardDock"></div>
 <div id="modal"></div>
 <div id="toast"></div>
 <script src="js/data.js"></script>
