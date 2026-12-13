@@ -286,23 +286,61 @@ function bridgeSpotLocal(defId, rot, i) {
   const mid = -90 + 60 * i;
   return polar(mid, tileLR(defId, rot)(mid).r + BRIDGE_SPOT_OUT);
 }
-const BRIDGE_MAT = { wood: { deck: '#a0682f', plank: '#6e4218', rail: '#5a3512' }, stone: { deck: '#a9a9a9', plank: '#6f6f6f', rail: '#555' }, metal: { deck: '#7d8fa3', plank: '#3e4c5c', rail: '#2c3846' } };
-function bridgeSVG(key, mat, ghost) {
+// Bridges are drawn as small painted figurines seen from above at a slight angle, like the wooden pieces:
+// a cast shadow, the bridge's thickness in a darker tone, then the deck in its material.
+// Gold pips on the deck = crossings left (hollow pips = already spent).
+function bridgeSVG(key, mat, ghost, dur) {
   const [a, b] = key.split('|'); const ca = G.cells[a], cb = G.cells[b]; if (!ca || !cb) return '';
   let i = 0; while (i < 6 && nbKey(a, i) !== b) i++; if (i === 6) return '';
   const A = cellPx(a), B = cellPx(b);
   const sa = bridgeSpotLocal(ca.def, ca.rot, i), sb = bridgeSpotLocal(cb.def, cb.rot, (i + 3) % 6);
   const x1 = A.x + sa.x, y1 = A.y + sa.y, x2 = B.x + sb.x, y2 = B.y + sb.y;
   const len = Math.hypot(x2 - x1, y2 - y1), ang = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI;
-  const m = BRIDGE_MAT[mat] || BRIDGE_MAT.wood; const L = len + 4, h = 4.2;
-  let planks = ''; for (let x = -L / 2 + 2; x < L / 2 - 1; x += 2.6) planks += `<line x1="${f1(x)}" y1="${-h}" x2="${f1(x)}" y2="${h}" stroke="${m.plank}" stroke-width="0.7"/>`;
-  const back = ghost ? `fill="#2e9d4a" fill-opacity="0.35" stroke="#2e9d4a" stroke-dasharray="3 2"` : `fill="rgba(40,30,20,0.35)"`;
-  return `<g transform="translate(${f1((x1 + x2) / 2)},${f1((y1 + y2) / 2)}) rotate(${f1(ang)})" ${ghost ? 'opacity="0.8"' : ''}>
-    <rect x="${f1(-L / 2 - 1.5)}" y="${-h - 1.6}" width="${f1(L + 3)}" height="${2 * h + 3.2}" rx="2.5" ${back}/>
-    <rect x="${f1(-L / 2)}" y="${-h}" width="${f1(L)}" height="${2 * h}" fill="${m.deck}"/>${planks}
-    <line x1="${f1(-L / 2)}" y1="${-h}" x2="${f1(L / 2)}" y2="${-h}" stroke="${m.rail}" stroke-width="1.4"/>
-    <line x1="${f1(-L / 2)}" y1="${h}" x2="${f1(L / 2)}" y2="${h}" stroke="${m.rail}" stroke-width="1.4"/>
-  </g>`;
+  const cx = (x1 + x2) / 2, cy = (y1 + y2) / 2;
+  const L = len + 6, h = 4.6, x0 = -L / 2;
+  const R = (inner, dy = 0, extra = '') => `<g transform="translate(${f1(cx)},${f1(cy + dy)}) rotate(${f1(ang)})" ${extra}>${inner}</g>`;
+  const deckPath = `<rect x="${f1(x0)}" y="${-h}" width="${f1(L)}" height="${2 * h}" rx="1"/>`;
+  let s = '';
+  const depth = mat === 'stone' ? 3.4 : mat === 'metal' ? 2.6 : 2.2;
+  const sideCol = mat === 'stone' ? '#77746d' : mat === 'metal' ? '#3a4654' : '#6a3e16';
+  const edgeCol = mat === 'stone' ? '#4f4c47' : mat === 'metal' ? '#232c36' : '#4a2a0c';
+  if (!ghost) s += `<g transform="translate(2.2,${f1(depth + 2.2)})" opacity="0.32" fill="#06180f">${R(deckPath)}</g>`;
+  for (let d = depth; d > 0; d -= 0.8) s += R(deckPath, d, `fill="${d === depth ? edgeCol : sideCol}" stroke="${edgeCol}" stroke-width="0.6"`);
+  let top = '';
+  if (mat === 'wood') {
+    top += `<rect x="${f1(x0)}" y="${-h}" width="${f1(L)}" height="${2 * h}" fill="#a86d34" stroke="${edgeCol}" stroke-width="0.6"/>`;
+    for (let x = x0 + 0.4, k = 0; x < L / 2 - 0.6; x += 2.1, k++) top += `<rect x="${f1(x)}" y="${f1(-h + 0.5)}" width="1.75" height="${f1(2 * h - 1)}" fill="${k % 3 === 0 ? '#c58a4c' : k % 3 === 1 ? '#b27a3e' : '#9d6630'}"/>`;
+    [-h + 0.3, h - 0.3].forEach(y => {
+      top += `<path d="M${f1(x0 + 1)},${f1(y)} Q${f1(x0 / 2)},${f1(y + (y < 0 ? 1.4 : -1.4))} 0,${f1(y)} Q${f1(-x0 / 2)},${f1(y + (y < 0 ? 1.4 : -1.4))} ${f1(-x0 - 1)},${f1(y)}" fill="none" stroke="#e8d3a0" stroke-width="0.6"/>`;
+      [x0 + 1, 0, -x0 - 1].forEach(x => { top += `<circle cx="${f1(x)}" cy="${f1(y)}" r="1.25" fill="#5a3512"/><circle cx="${f1(x - 0.3)}" cy="${f1(y - 0.3)}" r="0.55" fill="#a3703c"/>`; });
+    });
+  } else if (mat === 'stone') {
+    top += `<rect x="${f1(x0)}" y="${-h}" width="${f1(L)}" height="${2 * h}" fill="#b9b5ab" stroke="${edgeCol}" stroke-width="0.6"/>`;
+    for (let row = 0; row < 3; row++) {
+      const y = -h + 1.6 + row * 2.1;
+      for (let x = x0 + (row % 2 ? 1.2 : 0.2); x < L / 2 - 0.8; x += 2.6) top += `<rect x="${f1(x)}" y="${f1(y)}" width="2.2" height="1.8" rx="0.35" fill="${(row + Math.round(x)) % 3 ? '#c9c5bb' : '#aaa69c'}"/>`;
+    }
+    [-h, h - 1.5].forEach(y => {
+      top += `<rect x="${f1(x0)}" y="${f1(y)}" width="${f1(L)}" height="1.5" fill="#dcd8cd" stroke="#6f6b63" stroke-width="0.45"/>`;
+      for (let x = x0 + 2.4; x < L / 2 - 1; x += 2.4) top += `<line x1="${f1(x)}" y1="${f1(y)}" x2="${f1(x)}" y2="${f1(y + 1.5)}" stroke="#8a867d" stroke-width="0.4"/>`;
+    });
+  } else {
+    top += `<rect x="${f1(x0)}" y="${-h}" width="${f1(L)}" height="${2 * h}" fill="#7f91a4" stroke="${edgeCol}" stroke-width="0.6"/>`;
+    for (let x = x0 + 3; x < L / 2 - 1; x += 3) top += `<line x1="${f1(x)}" y1="${f1(-h + 1.4)}" x2="${f1(x)}" y2="${f1(h - 1.4)}" stroke="#55677a" stroke-width="0.5"/>`;
+    [-h, h - 1.4].forEach(y => {
+      top += `<rect x="${f1(x0)}" y="${f1(y)}" width="${f1(L)}" height="1.4" fill="#4d5f72" stroke="#232c36" stroke-width="0.4"/>`;
+      let zig = `M${f1(x0)},${f1(y + 1.4)}`; for (let x = x0, up = true; x < L / 2; x += 1.6, up = !up) zig += ` L${f1(Math.min(x + 1.6, L / 2))},${f1(up ? y : y + 1.4)}`;
+      top += `<path d="${zig}" fill="none" stroke="#b9c8d6" stroke-width="0.4"/>`;
+      for (let x = x0 + 0.9; x < L / 2; x += 3) top += `<circle cx="${f1(x)}" cy="${f1(y + 0.7)}" r="0.35" fill="#e6eef5"/>`;
+    });
+  }
+  top += `<rect x="${f1(x0)}" y="${-h}" width="${f1(L)}" height="${2 * h}" rx="1" fill="url(#pcShine)"/>`;
+  s += R(top);
+  if (ghost) return `<g opacity="0.75">${s}${R(`<rect x="${f1(x0 - 1)}" y="${-h - 1}" width="${f1(L + 2)}" height="${2 * h + 2}" rx="2" fill="none" stroke="#2e9d4a" stroke-width="0.9" stroke-dasharray="2.5 1.5"/>`)}</g>`;
+  const max = (BRIDGES[mat] || BRIDGES.wood).dur, left = dur === undefined ? max : dur;
+  let pips = '';
+  for (let k = 0; k < max; k++) { const px = cx + (k - (max - 1) / 2) * 3.6; pips += k < left ? `<circle cx="${f1(px)}" cy="${f1(cy)}" r="1.35" fill="#f6c936" stroke="#5a3a00" stroke-width="0.6"/>` : `<circle cx="${f1(px)}" cy="${f1(cy)}" r="1.1" fill="rgba(0,0,0,.35)" stroke="#fff" stroke-width="0.4"/>`; }
+  return `<g class="bridge"><title>${(BRIDGES[mat] || BRIDGES.wood).name} bridge: ${left} crossing${left === 1 ? '' : 's'} left</title>${s}${pips}</g>`;
 }
 
 // ---------- drawn icons (replace the resource and game emoji) ----------

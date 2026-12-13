@@ -148,8 +148,15 @@ const CAPACITY_PER_CAMP = 5;
 const MARKERS = [-1, -2, -3, -4, -5];
 const MARKER_COST = { '-1': {}, '-2': { w: 1 }, '-3': { w: 1, f: 1 }, '-4': { s: 1, w: 1 }, '-5': { s: 1, w: 1, f: 1 }, '-10': { m: 1 } };
 
-const BRIDGE_COST = { wood: { w: 4 }, stone: { s: 2 }, metal: { m: 1 } };
-const BRIDGE_PP = 3; // bridges are neutral: the builder gains this prestige at once
+// Bridges are neutral. The builder gains their prestige at once; every crossing by any explorer
+// spends one durability, and a bridge with none left is lost.
+const BRIDGES = {
+  metal: { name: 'Metal', cost: { m: 2 }, pp: 3, dur: 3 },
+  stone: { name: 'Stone', cost: { s: 3 }, pp: 2, dur: 2 },
+  wood: { name: 'Wooden', cost: { w: 5 }, pp: 1, dur: 1 },
+};
+const BRIDGE_MATS = ['wood', 'stone', 'metal'];
+const ENGINEERS_WOOD_COST = { w: 2 }; // skill 15: your wooden bridges cost only this
 
 // Golden apples are kept in a basket and score progressively at the end: 1+2+3+... (n apples = n(n+1)/2).
 const applePP = n => n * (n + 1) / 2;
@@ -269,7 +276,7 @@ const SKILLS = {
   12: { name: 'Cartographers', text: 'Discovered maps worth +3 Prestige.' },
   13: { name: 'Treasure Hunters', text: 'When you discover a treasure choose from two.' },
   14: { name: 'Guardians', text: 'Expedition protected from nature disasters.' },
-  15: { name: 'Engineers', text: 'Bridges cost you 2 Woods.' },
+  15: { name: 'Engineers', text: 'Wooden Bridges cost you only 2 Woods.' },
   16: { name: 'Medics', text: 'A starving Explorer returns to the base camp (free).' },
   17: { name: 'Scholars', text: 'When a map is discovered, play it and discover another treasure.' },
   18: { name: 'Alchemists', text: 'When a relic is discovered, gain 5 Prestige.' },

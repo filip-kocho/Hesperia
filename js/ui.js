@@ -245,8 +245,8 @@ function renderMap() {
   }
   s += volcanoFX();
   // links
-  G.links.forEach(l => { s += bridgeSVG(l.key, l.mat); });
-  if (ui.hoverOpt && ui.hoverOpt.type === 'bridge') s += bridgeSVG(ui.hoverOpt.key, 'wood', true);
+  G.links.forEach(l => { s += bridgeSVG(l.key, l.mat, false, bridgeDur(l)); });
+  if (ui.hoverOpt && ui.hoverOpt.type === 'bridge') s += bridgeSVG(ui.hoverOpt.key, ui.hoverMat || 'wood', true);
   // buildings: the same shapes as on the player board, in the owner's colour
   let dropC = '';
   const piece = (type, x, y, col, sc, title) => `<g transform="translate(${f1(x)},${f1(y)}) scale(${sc})" class="bpiece"><title>${title}</title><g class="pcin${dropC}">${wood3D(type, col)}</g></g>`;
@@ -420,8 +420,7 @@ function phaseHTML(p, t) {
       const list = groups[type]; if (!list) return; any = true;
       if (type === 'bridge') {
         list.forEach((o, i) => {
-          const mats = hasSkill(p, 15) ? ['wood'] : ['wood', 'stone', 'metal'];
-          s += `<div class="row bopt" onmouseenter="hoverOpt('${o.id}')" onmouseleave="hoverOpt(null)">🌉 Bridge #${i + 1} <small>+${BRIDGE_PP}⭐</small> ${mats.map(m => { const c = effectiveCost(p, BRIDGE_COST[m], 'link'); return btn(costStr(c), `act(()=>build('${o.id}','${m}'))`, { disabled: !canPay(p, c, 'link') }); }).join('')}</div>`;
+          s += `<div class="row bopt" onmouseenter="hoverOpt('${o.id}')" onmouseleave="hoverOpt(null)">🌉 Bridge #${i + 1}<div class="bmats">${BRIDGE_MATS.map(m => { const B = BRIDGES[m], c = bridgeCost(p, m); return `<span onmouseenter="ui.hoverMat='${m}';hoverOpt('${o.id}')" title="${B.name} bridge: +${B.pp} prestige, lasts ${B.dur} crossing${B.dur === 1 ? '' : 's'}">${btn(`${B.name} ${costStr(c)}<small>+${B.pp}⭐ · lasts ${B.dur}×</small>`, `act(()=>build('${o.id}','${m}'))`, { disabled: !canPay(p, c, 'link') })}</span>`; }).join('')}</div></div>`;
         });
       } else {
         list.forEach((o, i) => {

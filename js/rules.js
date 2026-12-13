@@ -98,7 +98,9 @@ function rulesChapters() {
         <li><b>Pairs:</b> the prestige of a camp counts only while the explorer of the same number is on the map too; the same for harbours and ships.</li>
         <li><b>Row bonus (pentagon):</b> when every piece of a row is on the map, its pentagon bonus counts. One Lighthouse, Temple and Monument together earn the big pentagon: <b>+${WONDERS_ALL_BONUS}</b>.</li>
         <li><b>Wonders</b>: each player may build only <b>one</b> Lighthouse, one Temple and one Monument; each costs ${costStr(WONDER_COST)}.</li>
-        <li><b>Bridges</b> join two facing bridge spots across water: ${costStr(BRIDGE_COST.wood)}, ${costStr(BRIDGE_COST.stone)} or ${costStr(BRIDGE_COST.metal)}. They belong to nobody: the builder gains <b>+${BRIDGE_PP} ⭐</b> at once, and every explorer may walk over them. A ship in that water blocks the bridge, and a bridge blocks ships.</li>
+        <li><b>Bridges</b> join two facing bridge spots across water. They belong to nobody: the builder gains their prestige at once, and every explorer may walk over them (a bridge counts as a road). A ship in that water blocks the bridge, and a bridge blocks ships.
+          <table class="rtab"><tr><th>Bridge</th><th>Cost</th><th>Prestige</th><th>Lasts</th></tr>${BRIDGE_MATS.slice().reverse().map(m => `<tr><td>${BRIDGES[m].name}</td><td>${costStr(BRIDGES[m].cost)}</td><td>+${BRIDGES[m].pp} ⭐</td><td>${BRIDGES[m].dur} crossing${BRIDGES[m].dur === 1 ? '' : 's'}</td></tr>`).join('')}</table>
+          <b>Wear:</b> every time any explorer crosses a bridge, it loses one crossing. When none are left the bridge collapses and is removed (the builder keeps the prestige). Explorers always take the route with the fewest bridge crossings.</li>
         <li>You may also dismantle one of your buildings for a refund.</li>
       </ul>`],
     ['feed', 'V. Feed', `

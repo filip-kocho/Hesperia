@@ -164,6 +164,8 @@ function buildingAtCenter(k) { return G.buildings.find(b => b.loc.kind === 'cent
 function harborsAt(k) { return G.buildings.filter(b => b.loc.kind === 'harbor' && b.loc.cell === k); }
 function buildingAtKey(kind, key) { return G.buildings.find(b => b.loc.kind === kind && b.loc.key === key); }
 function linkAt(key) { return G.links.find(l => l.key === key); }
+function bridgeCost(p, mat) { return effectiveCost(p, mat === 'wood' && hasSkill(p, 15) ? ENGINEERS_WOOD_COST : BRIDGES[mat].cost, 'link'); }
+function bridgeDur(l) { return l.dur !== undefined ? l.dur : (BRIDGES[l.mat] || BRIDGES.wood).dur; }
 
 function presenceCells(p, unitsOnly) {
   const s = new Set();
@@ -200,7 +202,6 @@ function effectiveCost(p, base, kind) {
   } else if (kind === 'distant') {
     if (hasSkill(p, 7)) c = reduceCost(c, 1);
   } else if (kind === 'link') {
-    if (hasSkill(p, 15)) c = { w: 2 };
     if (hasSkill(p, 11)) c = reduceCost(c, 1);
   }
   return c;
@@ -509,33 +510,52 @@ function shipReach(u) {
   }
   return out;
 }
+// Explorer routes: every land the explorer can reach, by the route that crosses the fewest bridges
+// (each crossing wears a bridge down). Each step spends one move, so states are explored level by level.
+function explorerRoutes(u) {
+  const p = P(u.owner); const b = moveBudget(p, u);
+  const states = new Map(); const start = { k: u.cell, b: b.base, r: b.road, c: 0, prev: null, via: null };
+  states.set(`${u.cell}|${b.base}|${b.road}`, start);
+  let level = [start]; const best = new Map();
+  while (level.length) {
+    const next = [];
+    level.forEach(s => {
+      const cell = G.cells[s.k];
+      for (let i = 0; i < 6; i++) {
+        const nk = nbKey(s.k, i); if (!G.cells[nk]) continue;
+        const e = edgeOf(cell, i); const ek = edgeKey(s.k, nk); const link = linkAt(ek);
+        let road = false, via = null;
+        if (e !== 'O') road = e === 'F';
+        else if (link && link.kind === 'bridge') { road = true; via = ek; }
+        else continue;
+        let nb = s.b, nr = s.r;
+        if (road && nr > 0) nr--; else if (nb > 0) nb--; else continue;
+        const key = `${nk}|${nb}|${nr}`; const c = s.c + (via ? 1 : 0);
+        const old = states.get(key);
+        if (old && old.c <= c) continue;
+        const ns = { k: nk, b: nb, r: nr, c, prev: s, via };
+        if (!old) next.push(ns); else Object.assign(old, ns);
+        states.set(key, old || ns);
+        const bc = best.get(nk); if (!bc || bc.c > c) best.set(nk, old || ns);
+      }
+    });
+    level = next;
+  }
+  best.delete(u.cell);
+  return best;
+}
+function routeBridges(s) { const out = []; for (; s; s = s.prev) if (s.via) out.push(s.via); return out; }
 function reachable(u) {
   if (u.type === 'ship') return new Set(shipReach(u).keys());
-  const p = P(u.owner); const b = moveBudget(p, u);
-  const best = {}; const res = new Set();
-  const q = [{ k: u.cell, b: b.base, r: b.road }];
-  best[u.cell] = b.base + b.road + 0.5;
-  while (q.length) {
-    const s = q.shift();
-    const cell = G.cells[s.k];
-    for (let i = 0; i < 6; i++) {
-      const nk = nbKey(s.k, i); const nc = G.cells[nk]; if (!nc) continue;
-      const e = edgeOf(cell, i); const link = linkAt(edgeKey(s.k, nk));
-      let ok = false, road = false;
-      if (u.type === 'explorer') {
-        if (e !== 'O') { ok = true; road = e === 'F'; }
-        else if (link && link.kind === 'bridge') { ok = true; road = true; }
-      } else if (e === 'O') ok = true;
-      if (!ok) continue;
-      let nb = s.b, nr = s.r;
-      if (road && nr > 0) nr--; else if (nb > 0) nb--; else continue;
-      const score = nb + nr + (nb > 0 ? 0.25 : 0);
-      if (best[nk] !== undefined && best[nk] >= score) continue;
-      best[nk] = score; res.add(nk); q.push({ k: nk, b: nb, r: nr });
-    }
-  }
-  res.delete(u.cell);
-  return res;
+  return new Set(explorerRoutes(u).keys());
+}
+// one crossing of a bridge by any explorer: it wears down and collapses when its durability is spent
+function crossBridge(ek, p) {
+  const l = linkAt(ek); if (!l) return;
+  l.dur = bridgeDur(l) - 1;
+  const nm = (BRIDGES[l.mat] || BRIDGES.wood).name.toLowerCase();
+  if (l.dur <= 0) { G.links = G.links.filter(x => x !== l); log(`🌉 ${p.name} crosses the ${nm} bridge – it is worn out and collapses.`, 'bad'); }
+  else log(`🌉 ${p.name} crosses the ${nm} bridge (${l.dur} crossing${l.dur === 1 ? '' : 's'} left).`);
 }
 function moveUnit(uid, k) {
   const p = cur(); const t = G.turn;
@@ -545,7 +565,10 @@ function moveUnit(uid, k) {
   if (u.type === 'ship') {
     const m = shipReach(u); if (!m.has(k)) return 'Out of reach – ships only sail through connected water.';
     u.run = m.get(k);
-  } else if (!reachable(u).has(k)) return 'Out of reach.';
+  } else {
+    const route = explorerRoutes(u).get(k); if (!route) return 'Out of reach.';
+    routeBridges(route).reverse().forEach(ek => crossBridge(ek, p));
+  }
   u.cell = k; t.moved.push(uid);
   const cell = G.cells[k];
   log(`${u.type === 'ship' ? '⛵' : '🚶'} ${p.name} moves ${u.type === 'ship' ? 'a ship' : 'an explorer'}${cell.def === 'center' ? ' to Volcano Island 🍏' : ''}.`);
@@ -699,12 +722,12 @@ function build(optId, opt2) {
   const p = cur(); const t = G.turn;
   const o = buildOptions(p).find(x => x.id === optId); if (!o) return 'That spot is not available.';
   if (o.type === 'bridge') { // neutral; Shaman predictions do not apply to bridges
-    const mat = opt2 || 'wood';
-    const cost = effectiveCost(p, BRIDGE_COST[mat], 'link');
+    const mat = BRIDGES[opt2] ? opt2 : 'wood'; const B = BRIDGES[mat];
+    const cost = bridgeCost(p, mat);
     if (!doPay(p, cost, 'link')) return `Needs ${costStr(cost)}.`;
-    G.links.push({ id: G.nextId++, key: o.key, kind: o.type, mat: hasSkill(p, 15) ? 'wood' : mat, by: p.id });
-    p.pp += BRIDGE_PP;
-    log(`🌉 ${p.name} builds a neutral ${hasSkill(p, 15) ? 'wooden' : mat} bridge (+${BRIDGE_PP} prestige).`);
+    G.links.push({ id: G.nextId++, key: o.key, kind: o.type, mat, dur: B.dur, by: p.id });
+    p.pp += B.pp;
+    log(`🌉 ${p.name} builds a neutral ${B.name.toLowerCase()} bridge (+${B.pp} prestige, ${B.dur} crossing${B.dur === 1 ? '' : 's'}).`);
     return null;
   }
   const useFree = opt2 === 'free' && p.freeBuild > 0;
