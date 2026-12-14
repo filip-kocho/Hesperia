@@ -544,7 +544,8 @@ function phaseHTML(p, t) {
       } else {
         s += `<div class="drawn">${tileSvg}
         <div>${btn('⟲', 'act(()=>rotateDraw(-1))', { title: 'Rotate left (Q)' })} ${btn('⟳', 'act(()=>rotateDraw(1))', { title: 'Rotate right (E / R)' })}
-        <p class="hint">${pl.some(x => x.rot === t.rot) ? 'Click a <span class="g">green</span> hex on the map to place the land.' : 'No fit in this rotation – rotate (dashed hexes fit other rotations).'}</p></div></div>`;
+        <p class="hint">${pl.some(x => x.rot === t.rot) ? 'Click a <span class="g">green</span> hex on the map to place the land.' : 'No fit in this rotation – rotate (dashed hexes fit other rotations).'}</p>
+        ${t.source !== 'distant' ? `<p class="hint">Or keep it for later as a Distant Discovery, under the <b>${p.markers.length ? p.markers[0] : -10}</b> spyglass marker.</p>${btn(`🔭 Keep for later (${p.markers.length ? p.markers[0] : -10})`, 'act(storeDistant)')}` : ''}</div></div>`;
       }
     } else if (!t.explored) {
       const noUnits = !unitsOf(p).length;

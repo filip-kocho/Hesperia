@@ -79,7 +79,7 @@ function rulesChapters() {
         <li><b>Place</b> it on an empty space next to a land where one of your <b>explorers or ships</b> stands. Rotate it as you like; every edge that touches a land must match it, and edges facing the open sea around the map must be ocean. The game shows the fitting spaces in green.</li>
         <li>Put a ★ token on every treasure spot of the new land.</li>
       </ol>
-      <p><b>Does not fit?</b> The land becomes a <b>Distant Discovery</b>: it goes to your board under your next spyglass marker, which costs prestige at the end. In a later Explore phase, instead of drawing, you may pay the marker's cost to place a stored land and take the marker back.</p>
+      <p><b>Does not fit, or want to save it?</b> The land becomes a <b>Distant Discovery</b> – a land that fits nowhere must be kept, and a land that fits may be kept by choice, to play it on a later turn: it goes to your board under your next spyglass marker, which costs prestige at the end. In a later Explore phase, instead of drawing, you may pay the marker's cost to place a stored land and take the marker back.</p>
       ${rulesTable(['Marker', 'Penalty', 'Cost to explore it later'], markers)}`],
     ['conquer', 'III. Conquer', `
       <h4>Moving</h4>

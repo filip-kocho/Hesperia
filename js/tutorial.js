@@ -31,7 +31,7 @@ const TUT_STEPS = [
     todo: 'Press Draw a land.', when: () => tutPast('explore')() || !!G.turn.draw || G.turn.explored },
   { title: 'Place your land', target: '#maparea, .drawn', html: `<p>A land must touch a land where <b>your explorer or ship</b> stands, and <b>every touching edge must match</b>: ocean to ocean, forest to forest, mountain to mountain.</p>
       <p>Spaces where it fits glow <b>green</b> through the mist. Turn it with ⟲ ⟳ (or the R / E keys, or right-click).</p>
-      <p class="small">If it fits nowhere it becomes a <b>Distant Discovery</b> on your board – then press Keep.</p>`,
+      <p class="small">If it fits nowhere it becomes a <b>Distant Discovery</b> on your board – then press Keep. You may also keep a land that fits, to place it on a later turn.</p>`,
     todo: 'Click a green space on the map.', when: () => tutPast('explore')() || G.turn.explored },
   { title: 'Discovered!', target: '.phasebox button.primary', html: `<p>Treasure chests on new lands get <b>★ tokens</b>. Move a unit onto one to draw a Treasure card.</p>`,
     todo: 'Press Next: III. Conquer.', when: tutAt('conquer') },

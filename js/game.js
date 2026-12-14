@@ -468,11 +468,14 @@ function setDraw(def, source, distantIdx) {
 }
 function storeDistant() {
   const p = cur(); const t = G.turn;
+  if (!t.draw) return 'No land drawn.';
+  if (t.source === 'distant') return 'A land taken back from your Distant Discoveries must be placed.';
   const marker = p.markers.length ? p.markers.shift() : -10;
   p.distant.push({ def: t.draw, marker });
-  log(`🔭 ${p.name} cannot place the land and keeps it as a Distant Discovery (${marker} prestige marker).`, 'warn');
+  log(`🔭 ${p.name} ${t.noFit ? 'cannot place the land and keeps' : 'chooses to keep'} it as a Distant Discovery (${marker} prestige marker).`, 'warn');
   t.lastExplore = { def: t.draw, result: 'distant', marker };
   t.draw = null; t.noFit = false; t.explored = true;
+  return null;
 }
 function rotateDraw(dir) { const t = G.turn; if (t.draw) t.rot = (t.rot + dir + 6) % 6; }
 function placeDraw(k) {
