@@ -768,12 +768,10 @@ function buildOptions(p) {
   return opts;
 }
 // A ship in the water on either side of an ocean edge is in the way of a bridge across it.
-// Unknown Island is ringed by one body of water, so a ship there would block every bridge off the island
-// at once (stranding explorers); ships sailing round the island never block its bridge spots.
 function shipsAtEdge(k, i) {
-  const nk = nbKey(k, i); const open = c => c !== hkey(0, 0);
-  return G.units.some(u => u.type === 'ship' && ((u.cell === k && open(k) && (cellRuns(G.cells[k])[shipRun(u)] || []).includes(i))
-    || (u.cell === nk && open(nk) && G.cells[nk] && (cellRuns(G.cells[nk])[shipRun(u)] || []).includes((i + 3) % 6))));
+  const nk = nbKey(k, i);
+  return G.units.some(u => u.type === 'ship' && ((u.cell === k && (cellRuns(G.cells[k])[shipRun(u)] || []).includes(i))
+    || (u.cell === nk && G.cells[nk] && (cellRuns(G.cells[nk])[shipRun(u)] || []).includes((i + 3) % 6))));
 }
 function buildCheck(p, o, useFree) {
   const t = G.turn;
