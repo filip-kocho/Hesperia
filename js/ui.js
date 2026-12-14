@@ -645,7 +645,7 @@ function cardsHTML(p) {
     return `<div class="dstat ${d.claimedBy === owner.id ? 'won' : 'lost'}">✔ completed by <b style="color:${pcol(w.id)}">${esc(w.name)}</b> (+${D.pubWin}${d.claimedBy === owner.id ? '' : `; ${esc(owner.name)} ${D.pubLose}`})</div>`;
   };
   p.decrees.forEach(d => {
-    if (!d.pub && !canSeeSecrets(p.id)) { s += `<div class="decree"><div><b>🔒 Secret decree</b></div><small>Hidden while ${esc(p.name)} (bot) plays.</small></div>`; return; }
+    if (!d.pub && !canSeeSecrets(p.id)) { s += `<div class="decree"><div><b>🔒 Secret decree</b></div><small>${p.bot ? `Hidden while ${esc(p.name)} (bot) plays.` : `Only ${esc(p.name)} can see it.`}</small></div>`; return; }
     const D = DECREES[d.id]; const { val, thr } = decreeProgress(D, m); const ok = val >= thr;
     const thumb = `<div class="dthumb">${cardThumb('decree', D.id)}${d.pub ? `<span class="dflag">${flagSVG(pcol(p.id), 20)}</span>` : ''}</div>`;
     s += `<div class="decree${d.pub ? ' pub' : ''}">${thumb}<div><b>${d.pub ? 'Public' : '🔒 Secret'} #${D.id}:</b> ${esc(D.goal)} ${d.pub && d.claimedBy !== undefined ? '' : `<span class="${ok ? 'ok' : 'no'}">(${val}/${thr})</span>`}</div>
@@ -713,6 +713,7 @@ function showEvent() { if (G.event) openModal(`<h2>Event of year ${G.year}</h2>$
 // whose secret decrees the person at the screen may see: their own (or everyone's with Spies), never a bot's
 function canSeeSecrets(pid) {
   if (G.gameOver) return true;
+  if (typeof NET !== 'undefined' && NET.on && NET.started) { const me = netMySeat(); return me !== null && (pid === me || hasSkill(G.players[me], 19)); } // online: only your own
   const p = G.players[pid]; const humans = G.players.filter(q => !q.bot);
   const viewer = !cur().bot ? cur() : humans.length === 1 ? humans[0] : null; // a bot's turn: the lone human still watches
   if (!viewer) return false;
@@ -740,6 +741,7 @@ function closeModal() { $('#modal').classList.remove('open'); $('#modal').innerH
 
 let mvSel = null;
 function renderPending() {
+  if (G && typeof netMayAct === 'function' && !netMayAct()) return false; // online: that choice belongs to another player's screen
   if (!G || !G.pending.length) {
     if (G && G.handoff && !G.gameOver) {
       const p = cur();
@@ -859,16 +861,19 @@ function showSetup() {
   openModal(`<div class="setup"><div class="hero-wrap">${heroArt()}<div class="hero-title"><h1>Hesperia</h1><p>The golden apples of the Unknown World</p></div></div><div class="inner"><div class="orn" aria-hidden="true"><span></span><i></i><span></span></div><p class="lead">The King sends 2–6 explorer groups into the Unknown World to find the mystical golden apples of Hesperia. Explore lands, gather resources, raise buildings and earn the most prestige.</p>
     <label>Number of expeditions <select id="np" onchange="setupNames()">${[2, 3, 4, 5, 6].map(n => `<option ${n === 3 ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
     <div id="names"></div>
-    <div class="mbtns">${saved ? btn('Continue saved game', 'continueSaved()') : ''}${btn('Rules', 'showRules(true)')}<button class="sndbtn" onclick="sndPanel(this)" title="Music and sound" aria-label="Music and sound">🔊</button>${btn('🎓 Tutorial', 'startTutorial()', { cls: 'tutbtn', title: 'Learn the game step by step in a guided first game' })}${btn('Start expedition ▶', 'startNew()', { cls: 'primary' })}</div></div></div>`);
+    <div class="mbtns">${saved ? btn('Continue saved game', 'continueSaved()') : ''}${btn('Rules', 'showRules(true)')}<button class="sndbtn" onclick="sndPanel(this)" title="Music and sound" aria-label="Music and sound">🔊</button>${btn('🎓 Tutorial', 'startTutorial()', { cls: 'tutbtn', title: 'Learn the game step by step in a guided first game' })}${btn('🔗 Join an online game', 'netJoinAsk()', { title: "Play on a friend's online game with their room code" })}${btn('Start expedition ▶', 'startNew()', { cls: 'primary' })}</div></div></div>`);
   setupNames();
 }
 function setupNames() {
   const n = +$('#np').value;
-  $('#names').innerHTML = Array.from({ length: n }, (_, i) => `<div class="nm"><span class="sw" style="background:${PLAYER_COLORS[i].hex}"></span><input id="pn${i}" value="${PLAYER_COLORS[i].name}" maxlength="16"><div class="who2" role="radiogroup" aria-label="${PLAYER_COLORS[i].name} is played by">${['human', 'bot'].map(k => `<label class="${(i === 0) === (k === 'human') ? 'on' : ''}"><input type="radio" name="pt${i}" value="${k}" ${(i === 0) === (k === 'human') ? 'checked' : ''} onchange="this.closest('.who2').querySelectorAll('label').forEach(l => l.classList.toggle('on', l.contains(this)))">${k === 'human' ? '🙂 Human' : '🤖 Bot'}</label>`).join('')}</div></div>`).join('');
+  $('#names').innerHTML = Array.from({ length: n }, (_, i) => `<div class="nm"><span class="sw" style="background:${PLAYER_COLORS[i].hex}"></span><input id="pn${i}" value="${PLAYER_COLORS[i].name}" maxlength="16"><div class="who2" role="radiogroup" aria-label="${PLAYER_COLORS[i].name} is played by">${['human', 'bot', 'online'].map(k => `<label class="${(i === 0) === (k === 'human') ? 'on' : ''}"><input type="radio" name="pt${i}" value="${k}" ${(i === 0) === (k === 'human') ? 'checked' : ''} onchange="this.closest('.who2').querySelectorAll('label').forEach(l => l.classList.toggle('on', l.contains(this)))">${k === 'human' ? '🙂 Human' : k === 'bot' ? '🤖 Bot' : '🌐 Online'}</label>`).join('')}</div></div>`).join('');
 }
 function startNew() {
   const n = +$('#np').value; const names = Array.from({ length: n }, (_, i) => $('#pn' + i).value.trim() || PLAYER_COLORS[i].name);
-  const bots = Array.from({ length: n }, (_, i) => (document.querySelector(`input[name="pt${i}"]:checked`) || {}).value === 'bot');
+  const kinds = Array.from({ length: n }, (_, i) => (document.querySelector(`input[name="pt${i}"]:checked`) || {}).value || 'human');
+  if (kinds.includes('online')) { netHost(names, kinds); return; } // friends join over the internet first
+  if (typeof netLeave === 'function') netLeave();
+  const bots = kinds.map(k => k === 'bot');
   closeModal(); newGame(names);
   let nb = 0; G.players.forEach((p, i) => { p.bot = bots[i]; if (p.bot) p.style = nb++ % 2 === 0 ? 'apples' : 'builder'; }); // every other bot hunts golden apples
   view.x = 0; view.y = 0; fitView(); render();
@@ -879,6 +884,7 @@ function continueSaved() { if (loadGame()) { closeModal(); fitView(); render(); 
 // ---------- interaction ----------
 function act(fn) {
   if (G && !G.gameOver && cur().bot && !G.pending.length) return; // a bot is playing its turn
+  if (G && typeof netMayAct === 'function' && !netMayAct()) { toast(`Wait – it is ${G.players[netActor()].name}'s move.`); return; } // online: not your move
   const err = fn();
   if (typeof err === 'string' && err) toast(err);
   render();
@@ -894,6 +900,7 @@ function hoverCells(cells) { ui.hoverOpt = cells ? { cells } : null; renderMap()
 
 function onMapClick(evt) {
   if (G.gameOver || G.pending.length || G.handoff || cur().bot) return;
+  if (typeof netMayAct === 'function' && !netMayAct()) return; // online: another player's turn
   const p = cur(); const t = G.turn;
   const uEl = evt.target.closest('[data-unit]');
   if (uEl && G.phase === 'conquer') {
