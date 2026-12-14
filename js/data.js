@@ -19,7 +19,7 @@ const PLAYER_COLORS = [
   { name: 'Orange', hex: '#ea7a1c', light: '#f9dcc2' },
 ];
 
-// Map: radius-5 hex board (91 cells) = 84 tiles + Unknown Island in the centre + 6 starting coasts on the corners.
+// Map: radius-5 hex board (91 cells) = 84 tiles + the Garden of Hesperia in the centre + 6 starting coasts on the corners.
 const RADIUS = 5;
 // Flat-top hexes. Edge order: 0 N, 1 NE, 2 SE, 3 S, 4 SW, 5 NW. Vertex i sits between edge i and edge i+1.
 const DIRS = [[0, -1], [1, -1], [1, 0], [0, 1], [-1, 1], [-1, 0]];
@@ -34,7 +34,7 @@ const SPOT = {
   L: { type: 'lighthouse', name: 'Lighthouse', color: '#ec8a3c', icon: '🗼' },
   T: { type: 'temple', name: 'Temple', color: '#8e5ac8', icon: '🛕' },
   M: { type: 'monument', name: 'Monument', color: '#3f7fc0', icon: '🗿' },
-  V: { type: 'volcano', name: 'Unknown Island', color: '#4a4a4a', icon: '🍏' },
+  V: { type: 'volcano', name: 'Garden of Hesperia', color: '#4a4a4a', icon: '🍏' },
 };
 
 // Tile catalogue (84 tiles). [count, edges N..NW (O ocean / F forest / M mountain), centre spot, resources, treasures, market corners, harbor spots]
@@ -201,8 +201,8 @@ const DECREE_ROWS = [
   [22, 'Control 5+ Forest lands', 'foresting', 5, '4F 2S 1M', 5, -2, 9, -3, 0, 0],
   [23, 'Control 2+ Islands', 'islands', 2, '2F 2W 1S', 6, -2, 12, -3, 0, 0],
   [24, 'Control 4+ Mountain lands', 'mountains', 4, '6W 3S 3M', 8, -3, 15, -4, 0, 0],
-  [25, 'Control Unknown Island', 'volcano', 1, '2MV', 3, -2, 5, -3, 0, 0],
-  [26, 'Have pieces on 3+ lands touching Unknown Island', 'nearCentre', 3, '2MV', 4, -2, 8, -3, 0, 0],
+  [25, 'Control the Garden of Hesperia', 'volcano', 1, '2MV', 3, -2, 5, -3, 0, 0],
+  [26, 'Have pieces on 3+ lands touching the Garden of Hesperia', 'nearCentre', 3, '2MV', 4, -2, 8, -3, 0, 0],
   [27, 'Control a land beside a Lake', 'lakes', 1, '2MV', 4, -2, 7, -4, 0, 0],
   [28, 'Collect 5+ Golden Apples', 'apples', 5, '2MV', 8, -3, 15, -5, 3, 5],
   [29, 'Complete 2+ Public Decrees', 'publicDone', 2, '2MV', 5, -2, 10, -3, 2, 1],
@@ -217,7 +217,7 @@ const DECREE_ROWS = [
 // Decrees kept out of the deck (none at the moment). Decree 12 was 'Control 3+ Canals'; now bridges touching your lands.
 const DECREES_OUT = [10]; // "Have 3 Markets" – impossible with two markets per player
 const DECREE_EXTRA_TEXT = {
-  23: '+5 if you also control Unknown Island',
+  23: '+5 if you also control the Garden of Hesperia',
   34: '+2 for a Sawmill and/or +2 for a Quarry on a Market land',
   35: '+3 if you also have a Camp on a Market land',
   36: '+3 if you also have a Camp on a Market land',
@@ -234,7 +234,7 @@ const EVENTS = {
   2: { name: 'Flood', kind: 'nature', text: 'Lose half of your Fish (rounded up).', fx: { half: 'f' } },
   3: { name: 'Landslide', kind: 'nature', text: 'Lose half of your Stone (rounded up).', fx: { half: 's' } },
   4: { name: 'Eruption', kind: 'nature', text: 'Lose half of your Metal (rounded up).', fx: { half: 'm' } },
-  5: { name: 'Earthquake', kind: 'nature', text: 'All buildings on the lands around Unknown Island return to their boards (Base Camps are safe).', fx: { quake: true } },
+  5: { name: 'Earthquake', kind: 'nature', text: 'All buildings on the lands around the Garden of Hesperia return to their boards (Base Camps are safe).', fx: { quake: true } },
   6: { name: 'Plague', kind: 'nature', text: 'All your Explorers and Ships return to your player board.', fx: { plague: true } },
   7: { name: 'Forestation', kind: 'nature+', text: 'Gain 8 Wood.', fx: { gain: { w: 8 } } },
   8: { name: 'Tide', kind: 'nature+', text: 'Gain 8 Fish.', fx: { gain: { f: 8 } } },

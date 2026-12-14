@@ -189,7 +189,7 @@ function weatherUpdate() {
   box.innerHTML = h;
 }
 
-// ---------- the living Unknown Island: a glow around the golden apples and smoke from the crater ----------
+// ---------- the living Garden of Hesperia: a glow around the golden apples and smoke from the crater ----------
 function volcanoFX() {
   if (!G.cells[hkey(0, 0)]) return '';
   // a pulsing heat glow, a dark ash plume rising from the crater and sparks thrown into the air
@@ -438,7 +438,7 @@ function renderHeader() {
   $('#players').innerHTML = G.order.map((pid, i) => {
     const p = G.players[pid]; const isCur = pid === me.id && !G.gameOver;
     return `<div class="pchip${isCur ? ' cur' : ''}" style="--pc:${pcol(pid)}" onclick="showPlayer(${pid})" title="Click for details">
-      <div class="pname" title="${p.bot ? (p.style === 'apples' ? 'Bot – hunts the golden apples of Unknown Island' : 'Bot – builder') : ''}">${i === 0 ? '🌙' : ''}☀️${i + 1} ${p.bot ? (p.style === 'apples' ? '🤖🍏 ' : '🤖 ') : ''}${esc(p.name)}</div>
+      <div class="pname" title="${p.bot ? (p.style === 'apples' ? 'Bot – hunts the golden apples of the Garden of Hesperia' : 'Bot – builder') : ''}">${i === 0 ? '🌙' : ''}☀️${i + 1} ${p.bot ? (p.style === 'apples' ? '🤖🍏 ' : '🤖 ') : ''}${esc(p.name)}</div>
       <div class="pstats">⭐${p.pp + buildingPP(p)} 🍏${p.apples} ⚔️${p.conquest} 🃏${p.decrees.length}</div></div>`;
   }).join('');
 }
@@ -471,7 +471,7 @@ function phaseHTML(p, t) {
   if (G.phase === 'collect') {
     if (!t.collected) {
       const pr = collectPreview(p);
-      s += `<p class="hint">Collect resources from the territories you control.</p><ul class="mini">${pr.lines.map(l => `<li>${l}</li>`).join('') || '<li>Nothing to collect.</li>'}${pr.apples ? `<li>🍏 Unknown Island: +${pr.apples} golden apple to your basket</li>` : ''}</ul>`;
+      s += `<p class="hint">Collect resources from the territories you control.</p><ul class="mini">${pr.lines.map(l => `<li>${l}</li>`).join('') || '<li>Nothing to collect.</li>'}${pr.apples ? `<li>🍏 Garden of Hesperia: +${pr.apples} golden apple to your basket</li>` : ''}</ul>`;
       s += `<div class="total">Total: <b>${costStr(pr.tot)}</b></div>`;
       s += btn('🧺 Collect', 'act(collectAct)', { cls: 'primary' });
     } else {

@@ -402,7 +402,7 @@ function doCollect() {
   const pr = collectPreview(p);
   gain(p, pr.tot);
   if (pr.apples) { const before = p.apples; p.apples += pr.apples;
-    if (before < APPLE_END && p.apples >= APPLE_END) log(`🍏 ${p.name} has ${APPLE_END} golden apples – this is the last season of the expedition!`, 'big'); log(`🍏 ${p.name} puts ${pr.apples} golden apple${pr.apples > 1 ? 's' : ''} from Unknown Island in the basket (${p.apples} = ${applePP(p.apples)} prestige).`, 'good'); }
+    if (before < APPLE_END && p.apples >= APPLE_END) log(`🍏 ${p.name} has ${APPLE_END} golden apples – this is the last season of the expedition!`, 'big'); log(`🍏 ${p.name} puts ${pr.apples} golden apple${pr.apples > 1 ? 's' : ''} from the Garden of Hesperia in the basket (${p.apples} = ${applePP(p.apples)} prestige).`, 'good'); }
   const lost = capRes(p);
   t.collected = true; t.tradesLeft = countOf(p, 'market');
   t.collectReport = { ...pr, lost };
@@ -588,7 +588,7 @@ function moveUnit(uid, k) {
   }
   u.cell = k; t.moved.push(uid);
   const cell = G.cells[k];
-  log(`${u.type === 'ship' ? '⛵' : '🚶'} ${p.name} moves ${u.type === 'ship' ? 'a ship' : 'an explorer'}${cell.def === 'center' ? ' to Unknown Island 🍏' : ''}.`);
+  log(`${u.type === 'ship' ? '⛵' : '🚶'} ${p.name} moves ${u.type === 'ship' ? 'a ship' : 'an explorer'}${cell.def === 'center' ? ' to the Garden of Hesperia 🍏' : ''}.`);
   if (cell.tokens > 0) {
     const n = cell.tokens; cell.tokens = 0;
     log(`💰 ${p.name} finds ${n} treasure${n > 1 ? 's' : ''}!`, 'good');

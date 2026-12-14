@@ -95,14 +95,14 @@ function botEval(pid) {
   v -= 3 * Math.max(0, fd.f - p.res.f - extra('f')) + 2 * Math.max(0, fd.w - p.res.w - extra('w')); // a piece would starve
   if (inc.f < fd.f) v -= (fd.f - inc.f) * Math.min(R, 4) * 0.5;
   if (inc.w < fd.w) v -= (fd.w - inc.w) * Math.min(R, 4) * 0.3;
-  // golden apples still to come from pieces on Unknown Island
+  // golden apples still to come from pieces in the Garden of Hesperia
   const onIsland = G.units.filter(u => u.owner === pid && u.cell === centre).length;
   const hunt = p.style === 'apples';
   if (onIsland && R) {
     v += (hunt ? 0.8 : 0.55) * (applePP(Math.min(APPLE_END + 2, p.apples + onIsland * R)) - applePP(p.apples));
     v += (hunt ? 12 : 5) * T; // standing on the island must beat merely being able to reach it
   }
-  // apple hunters: open the lands around Unknown Island and keep one or two pieces heading there
+  // apple hunters: open the lands around the Garden of Hesperia and keep one or two pieces heading there
   if (hunt && R > 1) {
     const dist = kk => { const { q, r } = hparse(kk); return (Math.abs(q) + Math.abs(r) + Math.abs(q + r)) / 2; };
     Object.keys(G.cells).forEach(kk => { const d = dist(kk); if (d === 1) v += 1.6 * T; else if (d === 2) v += 0.5 * T; });
@@ -127,7 +127,7 @@ function botEval(pid) {
   });
   const wonders = ['lighthouse', 'temple', 'monument'].filter(t => countOf(p, t)).length;
   if (wonders && wonders < 3) v += WONDERS_ALL_BONUS * (wonders / 3) ** 2 * 0.6 * T;
-  // where the pieces can go next: treasure, Unknown Island, richer lands
+  // where the pieces can go next: treasure, the Garden of Hesperia, richer lands
   unitsOf(p).forEach(u => {
     let best = 0; const here = botGatherMV(p, u, u.cell);
     reachable(u).forEach(kc => {

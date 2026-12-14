@@ -26,7 +26,7 @@ function rulesChapters() {
       <div class="rbox"><b>Goal:</b> have the most <b>prestige ⭐</b> when the expedition ends. The expedition ends at the end of the season in which the bag of lands runs empty <b>or</b> a player gathers ${APPLE_END} golden apples.</div>`],
     ['parts', 'What is in the game', `
       <h4>The map</h4>
-      <p>The world grows from seven fixed lands: <b>Unknown Island</b> in the centre and six <b>start lands</b> around it, one for each possible expedition. The other lands (${Object.keys(TILES).filter(k => k !== 'start' && k !== 'center').reduce((a, k) => a + TILES[k].count, 0)} tiles) go into the bag – <b>${TILES_PER_PLAYER} per expedition</b> – and are drawn during play. A golden <b>prestige track</b> frames the map; your wooden disc on it shows your prestige at every moment.</p>
+      <p>The world grows from seven fixed lands: the <b>Garden of Hesperia</b> in the centre and six <b>start lands</b> around it, one for each possible expedition. The other lands (${Object.keys(TILES).filter(k => k !== 'start' && k !== 'center').reduce((a, k) => a + TILES[k].count, 0)} tiles) go into the bag – <b>${TILES_PER_PLAYER} per expedition</b> – and are drawn during play. A golden <b>prestige track</b> frames the map; your wooden disc on it shows your prestige at every moment.</p>
       <h4>Reading a land tile</h4>
       <ul class="rlist">
         <li><b>Edges</b> – each of the six edges is <span class="tag sea">ocean</span>, <span class="tag forest">forest</span> (with a road) or <span class="tag mtn">mountain</span>. Touching edges must always match.</li>
@@ -71,7 +71,7 @@ function rulesChapters() {
       ${rulesTable(['Piece', 'Gathers'], [
         ['Base camp', '+1🐟 +1🪵'], ['Other camps', 'all resources pictured on their land'], ['Explorers', 'the land resources (🪵🪨🔩) of the land they stand on'],
         ['Ships', 'the fish of the water they are in'], ['Harbor', '+2🐟'], ['Sawmill / Quarry / Forge', '+1🪵 / +1🪨 / +1🔩'], ['Market', 'all resources pictured on its three lands'], ['Temple', '+1 of each resource'],
-        ['Explorer or ship on Unknown Island', '+1 🍏 golden apple into your basket']])}
+        ['Explorer or ship in the Garden of Hesperia', '+1 🍏 golden apple into your basket']])}
       <p><b>Markets</b> (at most 2 per player) gather like a camp on all three lands they touch, and after collecting each of your markets allows one exchange at 4🐟 = 4🪵 = 2🪨 = 1🔩.</p>`],
     ['explore', 'II. Explore', `
       <ol class="rlist">
@@ -120,7 +120,7 @@ function rulesChapters() {
       <p>Feeding is <b>accumulative</b>: the 1st explorer eats 1🐟, the 2nd 2🐟, the 3rd 3🐟, the 4th 4🐟 (four explorers eat 10🐟). Ships need 1🪵, 2🪵, 3🪵 for repairs.</p>
       <p>If you cannot pay, the unit on the last place returns to your board until you can afford it again.</p>`],
     ['apples', 'Golden apples', `
-      <p>Every explorer or ship on Unknown Island picks one golden apple each Collect phase. Apples grow more valuable the more you have – they score <b>1 + 2 + 3 + …</b> at the end. Careful: as soon as one player has <b>${APPLE_END} apples</b>, the expedition ends with that season.</p>
+      <p>Every explorer or ship in the Garden of Hesperia picks one golden apple each Collect phase. Apples grow more valuable the more you have – they score <b>1 + 2 + 3 + …</b> at the end. Careful: as soon as one player has <b>${APPLE_END} apples</b>, the expedition ends with that season.</p>
       ${rulesTable(['Apples', ...apples.map(a => a[0])], [['Prestige', ...apples.map(a => a[1])]], 'center')}`],
     ['cards', 'Cards', `
       <h4>Events</h4>
@@ -140,7 +140,7 @@ function rulesChapters() {
         <li><b>Island</b> – a body of land (forest and mountain), formed by one or more tiles, with ocean on every side. A land tile with ocean on all six edges is a <b>Volcano Island</b> on its own. You control an island when you control at least one of its lands.</li>
         <li><b>Lake</b> – a body of water, formed by tiles, with land (forest or mountain) on every side.</li>
         <li><b>Mountain land</b> – a land with 3 or more mountain edges.</li>
-        <li><b>Unknown Island</b> – the island in the centre of the map, where the golden apples grow.</li></ul>
+        <li><b>Garden of Hesperia</b> – the island in the centre of the map, where the golden apples grow.</li></ul>
       <h4>Skills</h4><p>Permanent abilities won in Royal Challenges.</p>
       <h4>Treasures</h4>
       <ul class="rlist"><li><b>Gemstones</b> – trade for MV at any time, or keep them for prestige at the end.</li>
@@ -163,7 +163,7 @@ function rulesChapters() {
       <ul class="rlist">
         <li>Your second camp doubles your storage – build it early.</li>
         <li>A camp counts only together with its explorer: invoke explorers as you build camps, but remember they must be fed.</li>
-        <li>Explore toward the centre: Unknown Island's apples score more and more.</li>
+        <li>Explore toward the centre: the Garden of Hesperia's apples score more and more.</li>
         <li>Keep at least one explorer or ship near the frontier – you can only place lands next to them.</li>
         <li>When you win a new decree, take it public if you need the reward now; keep it secret only if you are sure you can complete it.</li>
       </ul>

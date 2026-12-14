@@ -14,7 +14,7 @@ const TUT_STEPS = [
       <p>You learn by playing: when a step shows 👉, do it on the board and I will continue. You can minimise me or leave the tutorial at any time.</p>` },
   { title: 'A year begins', target: '#modal .mbox, #eventbox', html: `<p>Every year starts with an <b>Event</b> card. It stays in force for the whole year – you can always see it in the top bar.</p>`,
     todo: 'Read the event, then press OK.', when: () => !G.pending.length && !$('#modal').classList.contains('open') },
-  { title: 'The known world', target: '#maparea', html: `<p>In the centre smokes <b>Unknown Island</b> – where the golden apples 🍏 grow. Around it lie the six start lands.</p>
+  { title: 'The known world', target: '#maparea', html: `<p>In the centre smokes the <b>Garden of Hesperia</b> – where the golden apples 🍏 grow. Around it lie the six start lands.</p>
       <p>Yours carries your <b>base camp</b> and your first <b>explorer</b> – the red wooden pieces. Everything else still lies under the <b>mist</b> of the Unknown World; you will uncover it land by land.</p>
       <p class="small">Drag to move the map; use the mouse wheel or the ＋ − buttons to zoom.</p>` },
   { title: 'Prestige', target: '#players', html: `<p>The goal is <b>prestige ⭐</b>. The top bar shows every expedition's prestige, golden apples and conquering tokens.</p>
@@ -54,7 +54,7 @@ const TUT_STEPS = [
   { title: 'Your cards', target: 'details.cards', html: `<p>You hold a secret <b>Royal Decree</b> – a goal that scores at the end. Your first decree is always secret.</p>
       <p>Decrees you win later must be decided at once: <b>public</b> 🚩 (reward now, but every player can see it and complete it – if someone else does, you lose points; you have 3 flags, and each comes back once its decree is completed) or <b>secret</b> (more points, bigger penalty). A decree in your hand never changes side.</p>
       <p><b>Skills</b> come from Royal Challenges and <b>Treasures</b> from ★ tokens. Click any card picture to enlarge it.</p>` },
-  { title: 'Golden apples', target: '#maparea', html: `<p>The great prize: every explorer or ship on <b>Unknown Island</b> collects one golden apple 🍏 in each Collect phase.</p>
+  { title: 'Golden apples', target: '#maparea', html: `<p>The great prize: every explorer or ship in the <b>Garden of Hesperia</b> collects one golden apple 🍏 in each Collect phase.</p>
       <p>Apples score <b>1 + 2 + 3 + …</b> – 4 apples are worth 10 ⭐, 6 apples 21 ⭐. Explore toward the centre!</p>
       <p>Watch the 🍏 counts in the top bar: when anyone holds <b>10 apples</b>, the expedition ends with that season.</p>` },
   { title: 'Seasons and years', target: '#yearbox', html: `<p>Four seasons make a year, and in each season every player takes one turn. After winter the expedition furthest behind goes first, and a new event begins.</p>` },

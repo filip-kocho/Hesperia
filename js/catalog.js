@@ -106,7 +106,7 @@ function showCatalogZoom(kind, id) {
 }
 function landCard(id) {
   const d = TILES[id];
-  const names = { start: 'Starting coast', center: 'Unknown Island' };
+  const names = { start: 'Starting coast', center: 'Garden of Hesperia' };
   return `<div class="ccard landc"><svg viewBox="-56 -50 112 100" width="120" height="107">${tileArt(id, 0, { tr: d.tr })}</svg><div class="lcount">${names[id] || '×' + d.count}</div></div>`;
 }
 
@@ -131,6 +131,6 @@ function showCatalog(tab) {
     const grp = (title, kind) => `<h3 class="cgh">${title}</h3>` + grid('treasure', Object.keys(TREASURES).filter(id => TREASURES[id].kind === kind));
     body = `<p class="hint">Drawn when an explorer or ship picks up a treasure token. Click a card to enlarge it.</p>` + grp('Gemstones', 'gem') + grp('Relics', 'relic') + grp('Treasure maps', 'map');
   }
-  if (catalogTab === 'land') body = `<p class="hint">The 84 lands in the bag (number of copies under each), plus the starting coasts and Unknown Island printed on the map. Lands with ocean on all six edges are Volcano Islands.</p><div class="cgrid">${Object.keys(TILES).map(landCard).join('')}</div>`;
+  if (catalogTab === 'land') body = `<p class="hint">The 84 lands in the bag (number of copies under each), plus the starting coasts and the Garden of Hesperia printed on the map. Lands with ocean on all six edges are Volcano Islands.</p><div class="cgrid">${Object.keys(TILES).map(landCard).join('')}</div>`;
   openModal(`<h2>Card catalog</h2><div class="ctabs">${tabs.map(([k, l]) => `<button class="${k === catalogTab ? 'on' : ''}" onclick="showCatalog('${k}')">${l}</button>`).join('')}</div>${body}<div class="mbtns">${btn('Close', 'closeModal()', { cls: 'primary' })}</div>`, 'wide');
 }
