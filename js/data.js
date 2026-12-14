@@ -163,8 +163,16 @@ const applePP = n => n * (n + 1) / 2;
 const CONQUEST_PP = 1; // each conquering token is worth 1 prestige at the end
 // End of the expedition: at the end of the season in which the bag runs empty OR a player has APPLE_END golden apples.
 const APPLE_END = 10;
-// The bag holds TILES_PER_PLAYER lands per expedition (84 = 6 × 14); the rest are set aside unseen at random.
+// The bag holds TILES_PER_PLAYER lands per expedition (84 = 6 × 14), counted off by kind (see bagMix); the rest stay in the box unseen.
 const TILES_PER_PLAYER = 14;
+// The bag is built by land category (centre spot), so every game gets the same mix for its player count.
+// The formula reproduces the full 6-player set: 5 Lighthouse, 6 Temple, 7 Monument, 21 Forge and 45 Camp lands.
+const BAG_PILES = ['L', 'T', 'M', 'G', 'C'];
+function bagMix(n) {
+  const mix = { L: n - 1, T: n, M: n + 1, G: Math.round(3.5 * n) };
+  mix.C = TILES_PER_PLAYER * n - mix.L - mix.T - mix.M - mix.G; // camp lands fill up to 14 per expedition
+  return mix;
+}
 
 // ---------- Royal Decrees ----------
 // [id, goal, metric, threshold, public gain, pubWin, pubLose, secWin, secLose, extraPP, extraStep]

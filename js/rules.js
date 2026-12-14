@@ -44,7 +44,9 @@ function rulesChapters() {
       <p><b>Events</b> (one per year), <b>Royal Decrees</b> (secret goals), <b>Skills</b> (rewards of Royal Challenges) and <b>Treasures</b> (found on ★ tokens). Browse all of them under <b>Cards</b>.</p>`],
     ['setup', 'Setting up', `
       <ul class="rlist">
-        <li>Shuffle the lands and put <b>${TILES_PER_PLAYER} per expedition</b> into the bag (28 for two, 84 for six); return the rest to the box unseen.</li>
+        <li>Fill the bag with <b>${TILES_PER_PLAYER} lands per expedition</b>, by kind: sort the lands face up into five piles by their centre spot, shuffle each pile face down, and count off:
+          <table class="rtab"><tr><th>Expeditions</th>${BAG_PILES.map(s => `<th>${SPOT[s].icon} ${SPOT[s].name}</th>`).join('')}<th>In the bag</th></tr>${[2, 3, 4, 5, 6].map(n => { const m = bagMix(n); return `<tr><td>${n}</td>${BAG_PILES.map(s => `<td>${m[s]}</td>`).join('')}<td>${TILES_PER_PLAYER * n}</td></tr>`; }).join('')}</table>
+          Mix them into the bag and return the rest to the box unseen. Every game then holds the same mix: one Lighthouse land fewer than expeditions, one Monument land more, and about 3½ metal per expedition.</li>
         <li>Each expedition gets a start land with its <b>base camp</b> and one <b>explorer</b> on it.</li>
         <li>Starting supplies: <b>4🐟 4🪵 2🪨 1🔩</b>.</li>
         <li>One <b>secret Royal Decree</b>, and the five spyglass markers (−1 … −5).</li>

@@ -112,9 +112,13 @@ function newGame(names) {
     decks: {}, event: null, eventHistory: [], turn: null, endReason: null, handoff: true,
   };
   // bag
-  for (const id in TILES) { if (id === 'start' || id === 'center') continue; for (let i = 0; i < TILES[id].count; i++) G.bag.push(id); }
+  // sort the lands into piles by centre spot, shuffle each pile, count off the mix for this many expeditions;
+  // the others stay in the box unseen
+  const piles = {}; BAG_PILES.forEach(s => { piles[s] = []; });
+  for (const id in TILES) { if (id === 'start' || id === 'center') continue; for (let i = 0; i < TILES[id].count; i++) piles[TILES[id].spot].push(id); }
+  const mix = bagMix(n);
+  BAG_PILES.forEach(s => { G.bag.push(...shuffle(piles[s]).slice(0, mix[s])); });
   shuffle(G.bag);
-  G.bag.length = Math.min(G.bag.length, TILES_PER_PLAYER * n); // 14 lands per expedition, the others stay in the box
   // decks
   G.decks.decree = shuffle(Object.keys(DECREES).map(Number).filter(id => !DECREES_OUT.includes(id)));
   G.decks.event = shuffle(Object.keys(EVENTS).map(Number));
