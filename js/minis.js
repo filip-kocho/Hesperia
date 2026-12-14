@@ -59,15 +59,19 @@ const MINI = {
       + `<path d="M-1,-17 L4.6,-18.6 L-1,-20.2 Z" fill="${c}" ${mnO(0.4)}/>`;
   },
   camp(c) {
-    const cD = shadeHex(c, 0.6), cDD = shadeHex(c, 0.4), cL = tint(c, 0.4);
-    return mnShadow(11, 8.6, 2)
-      + `<path d="M-1,-10 L-11.5,8.4 M5,-12.6 L13.5,6" stroke="#e8d9b0" stroke-width="0.45"/>`
-      + mnPoly('-1,-10 5,-12.6 12,4.4 7,8', cD)
-      + mnPoly('-1,-10 -9,8 7,8', c)
-      + `<path d="M-1.6,-8.4 L-8,7" stroke="${cL}" stroke-width="1.1" stroke-linecap="round"/>`
-      + `<path d="M-1,-1.2 L-4.2,8 L2.2,8 Z" fill="${cDD}"/><path d="M-1,-1.2 L2.2,8 L3.8,8 Z" fill="${cL}" ${mnO(0.4)}/>`
-      + `<path d="M-1,-10 L5,-12.6" stroke="${MN.woodD}" stroke-width="1.1"/><path d="M-1,-10 L-1.8,-12.8 M5,-12.6 L5.2,-15.4" stroke="${MN.woodD}" stroke-width="0.9"/>`
-      + `<path d="M5.2,-15.4 L9.4,-14.4 L5.2,-13.2 Z" fill="${cL}" ${mnO(0.35)}/>`;
+    // a low canvas tent: light canvas at the front, the owner's colour on the roof side, the pennant and the trim
+    const cD = shadeHex(c, 0.6), cL = tint(c, 0.4), clothD = '#d9c9a3', clothDD = '#b5a37c';
+    return mnShadow(11, 8.4, 2)
+      + `<path d="M-1,-6 L-12,8.2 M5,-8.4 L14,6.4" stroke="#e8d9b0" stroke-width="0.45"/>`
+      + mnPoly('-1,-6 5,-8.4 13,5 6,8', c)
+      + `<path d="M5,-8.4 L13,5" stroke="${cD}" stroke-width="1.2" stroke-linecap="round"/><path d="M1.6,-6.4 L8.6,6.6" stroke="${cL}" stroke-width="0.8" opacity="0.7"/>`
+      + mnPoly('-1,-6 -9.5,8 6,8', MN.cloth)
+      + `<path d="M-1,-6 L-9.5,8 M-1,-6 L6,8" stroke="${c}" stroke-width="1.5" stroke-linecap="round"/>`
+      + `<path d="M-1.4,-4 L-6.8,5.4" stroke="#fff" stroke-width="0.9" stroke-linecap="round" opacity="0.7"/>`
+      + `<path d="M-1,0 L-3.8,8 L1.8,8 Z" fill="#4a3520"/><path d="M-1,0 L1.8,8 L3.2,8 Z" fill="${clothD}" ${mnO(0.35)}/>`
+      + `<path d="M-9.5,8 L6,8" stroke="${clothDD}" stroke-width="0.8"/>`
+      + `<path d="M-1,-6 L5,-8.4" stroke="${MN.woodD}" stroke-width="1"/><path d="M5,-8.4 L5.2,-14.2" stroke="${MN.woodD}" stroke-width="0.9"/>`
+      + `<path d="M5.2,-14.2 L11,-12.8 L5.2,-11.2 Z" fill="${c}" ${mnO(0.4)}/>`;
   },
   harbor(c) {
     const cD = shadeHex(c, 0.6);

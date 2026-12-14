@@ -144,10 +144,14 @@ new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) {
 document.addEventListener('DOMContentLoaded', () => { ensureArtDefs(); iconizeNode(document.body); });
 
 // ---------- map art: units, sea and decorations ----------
+// the round base an explorer stands on, in the owner's colour, so pawns read at a glance
+function pawnDisc(col) {
+  return `<ellipse cx="1" cy="13.6" rx="11" ry="4.2" fill="#071a10" opacity="0.35"/><ellipse cx="0.5" cy="12.4" rx="10.4" ry="3.9" fill="${shadeHex(col, 0.55)}"/><ellipse cx="0.5" cy="11.2" rx="10.4" ry="3.9" fill="${col}" stroke="${shadeHex(col, 0.4)}" stroke-width="0.8"/><ellipse cx="-1.5" cy="10.4" rx="5.5" ry="1.6" fill="#fff" opacity="0.25"/>`;
+}
 function unitSprite(type, col, sel) {
   // painted wooden pieces: a standing meeple for explorers, a wooden boat for ships
-  const ring = sel ? `<ellipse cx="1" cy="${type === 'explorer' ? 12 : 9}" rx="16" ry="6" fill="none" stroke="#ffe24a" stroke-width="3"/>` : '';
-  if (type === 'explorer') return `${ring}<g transform="translate(0,1) scale(1.1)">${mini3D('explorer', col)}</g>`;
+  const ring = sel ? `<ellipse cx="1" cy="${type === 'explorer' ? 12 : 9}" rx="${type === 'explorer' ? 14 : 16}" ry="6" fill="none" stroke="#ffe24a" stroke-width="3"/>` : '';
+  if (type === 'explorer') return `${ring}${pawnDisc(col)}<g transform="translate(0,-1) scale(1.35)">${mini3D('explorer', col)}</g>`;
   return `${ring}<g transform="translate(0,1)">${mini3D('ship', col)}</g>`;
 }
 // a sailing ship picture for the scenery (not a game piece)
@@ -416,7 +420,7 @@ function renderMap() {
     const col = pcol(b.owner); const B = BOARD[b.type]; const who = esc(G.players[b.owner].name);
     if (b.loc.kind === 'center') {
       const { x, y } = cellPx(b.loc.cell);
-      s += piece(b.type, x, y, col, S * 0.36, `${who}: ${b.base ? 'base camp' : B.name}`);
+      s += piece(b.type, x, y, col, S * (b.type === 'camp' ? 0.27 : 0.36), `${who}: ${b.base ? 'base camp' : B.name}`); // camps are the small, common piece; wonders and forges stand tall
     } else if (b.loc.kind === 'harbor') {
       const { x, y } = cellPx(b.loc.cell); const cell = G.cells[b.loc.cell];
       const j = b.loc.spot !== undefined ? b.loc.spot : harborsAt(b.loc.cell).indexOf(b);
@@ -442,7 +446,7 @@ function renderMap() {
     us.forEach(u => {
       const sel = t && t.sel === u.id; const moved = t && t.moved.includes(u.id) && u.owner === p.id;
       let px, py;
-      if (u.type === 'explorer') { px = x + (ex.indexOf(u) - (ex.length - 1) / 2) * 17; py = y + S * 0.5; } // explorers stand in front of the centre building
+      if (u.type === 'explorer') { px = x + (ex.indexOf(u) - (ex.length - 1) / 2) * 21; py = y + S * 0.44; } // explorers stand in front of the centre building
       else {
         const run = shipRun(u); const slot = shipSlots[run] = (shipSlots[run] || 0) + 1;
         const w = waterPoint(cell.def, cell.rot, cellRuns(cell)[run] || [0], slot - 1); px = x + w.x; py = y + w.y;
