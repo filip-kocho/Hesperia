@@ -170,5 +170,32 @@ function boardHTML(p) {
       ${panel('p-wonders', 'Wonders', wonders)}
       <div class="bstats"><span><b>${buildingPP(p)}</b> prestige from buildings now</span><span><b>${p.conquest}</b> conquering token${p.conquest === 1 ? '' : 's'} = ${p.conquest * CONQUEST_PP} at the end</span><span><b>${p.markers.length}</b> spyglass markers left</span></div>
     </div>
+    ${feedStrip(p)}
+    ${turnStrip(p)}
   </div>`;
+}
+
+// ----- feeding strip: what this expedition's explorers and ships eat at the end of the turn -----
+function feedStrip(p) {
+  const ne = countOf(p, 'explorer'), ns = countOf(p, 'ship'); const need = feedNeed(p);
+  const sum = (type, n) => n ? BOARD[type].feed.slice(0, n).join('+') : '0';
+  const short = p.res.f < need.f || p.res.w < need.w;
+  return `<div class="bfeed${short ? ' short' : ''}" title="The 1st explorer eats 1 fish, the 2nd 2, the 3rd 3, the 4th 4; ships need wood alike. Events and skills can lower it.">
+    <span class="bf-t">🍽️ Feeding (V)</span>
+    <span>🚶 ${ne} explorer${ne === 1 ? '' : 's'}: ${sum('explorer', ne)} → <b>${need.f}🐟</b></span>
+    <span>⛵ ${ns} ship${ns === 1 ? '' : 's'}: ${sum('ship', ns)} → <b>${need.w}🪵</b></span>
+    <span class="bf-have">you have ${p.res.f}🐟 ${p.res.w}🪵${short ? ' – not enough: the last unit returns to the board' : ''}</span></div>`;
+}
+
+// ----- turn summary along the board's edge -----
+const PHASE_RULE = {
+  collect: 'Take resources from your base camp, explorers, ships and workshops; units in the Garden of Hesperia pick golden apples.',
+  explore: 'Draw a land and place it next to one of your explorers or ships (mandatory).',
+  conquer: 'Move explorers and ships, cross bridges, and conquer one rival piece per unit.',
+  build: 'Build next to your units: each piece gives prestige and opens its income; bridges too.',
+  feed: 'Pay 1+2+3+4 fish for explorers and wood for ships, or they return to the board.',
+};
+function turnStrip(p) {
+  const mine = G && !G.gameOver && cur().id === p.id;
+  return `<ol class="bturn">${PHASES.map(ph => `<li class="${mine && G.phase === ph ? 'on' : ''}"><b>${PHASE_LABEL[ph]}</b><span>${PHASE_RULE[ph]}</span></li>`).join('')}</ol>`;
 }

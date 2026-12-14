@@ -89,6 +89,41 @@ function trackSVG() {
   return s;
 }
 
+// ---------- year track on the frame: 4 years x 4 seasons, now and the expected end ----------
+// Every expedition draws one land a turn, so the bag empties after about (lands left / expeditions) more seasons.
+function expectedEnd() {
+  const n = G.order.length, L = G.bag.length, t = G.turn || {};
+  const leftNow = Math.max(0, n - G.turnIdx - (t.explored ? 1 : 0)); // draws still to come this season
+  let y = G.year, s = G.season;
+  if (L > leftNow) { const more = Math.ceil((L - leftNow) / n); s += more; y += Math.floor(s / 4); s %= 4; }
+  return { y, s };
+}
+function yearTrackSVG() {
+  const end = G.gameOver ? { y: G.year, s: G.season } : expectedEnd();
+  const years = Math.max(4, end.y, G.year);
+  const pip = 21, gap = 10, pad = 14;
+  const w = years * 4 * pip + (years - 1) * gap + 2 * pad, h = 66;
+  const cx = -TRACK_RC * 0.52, cy = -TRACK_RC - 12, x0 = cx - w / 2, y0 = cy - h / 2;
+  const now = G.year * 4 + G.season, endI = end.y * 4 + end.s;
+  let s = `<g class="yeartrack"><title>Year track: year ${G.year}, ${SEASONS[G.season]}. ${G.gameOver ? 'The expedition is over.' : `${G.bag.length} lands left in the bag – it runs out about ${SEASONS[end.s]} of year ${end.y}.`}</title>`;
+  s += `<rect x="${f1(x0 + 4)}" y="${f1(y0 + 6)}" width="${w}" height="${h}" rx="12" fill="#04141c" opacity="0.4"/>`;
+  s += `<rect x="${f1(x0)}" y="${f1(y0)}" width="${w}" height="${h}" rx="12" fill="url(#tqFrame)" stroke="#e8c46a" stroke-width="2.5"/>`;
+  s += `<text x="${f1(x0 + pad)}" y="${f1(y0 + 17)}" font-size="12.5" font-weight="800" font-family="Cinzel, Georgia, serif" fill="#f6e3b4">Year ${G.year} · ${SEASONS[G.season]}</text>`;
+  s += `<text x="${f1(x0 + w - pad)}" y="${f1(y0 + 17)}" font-size="11.5" fill="#f6e3b4" text-anchor="end">🎒 ${G.bag.length} lands${G.gameOver ? '' : ` · ends ≈ ${SEASONS[end.s]}, year ${end.y}`}</text>`;
+  for (let y = 1; y <= years; y++) {
+    const bx = x0 + pad + (y - 1) * (4 * pip + gap);
+    s += `<text x="${f1(bx + 2 * pip)}" y="${f1(y0 + h - 5)}" font-size="9.5" fill="#e8d3a0" text-anchor="middle" font-family="Cinzel, Georgia, serif">YEAR ${y}</text>`;
+    for (let q = 0; q < 4; q++) {
+      const i = y * 4 + q, px = bx + q * pip + pip / 2, py = y0 + 38;
+      const past = i < now, cur_ = i === now, isEnd = i === endI;
+      s += `<circle cx="${f1(px)}" cy="${f1(py)}" r="${cur_ ? 9.5 : 8}" fill="${cur_ ? '#f2c94c' : past ? '#6d6450' : '#f6e7bf'}" stroke="${cur_ ? '#fff' : '#8a5a0a'}" stroke-width="${cur_ ? 2 : 1}" opacity="${past ? 0.6 : 1}"/>`;
+      s += `<text x="${f1(px)}" y="${f1(py + 0.5)}" font-size="${cur_ ? 11 : 9.5}" text-anchor="middle" dominant-baseline="central">${SEASON_ICON[q]}</text>`;
+      if (isEnd && !G.gameOver) s += `<circle cx="${f1(px)}" cy="${f1(py)}" r="12.5" fill="none" stroke="#ff8a5c" stroke-width="2" stroke-dasharray="3 2.5"/>`;
+    }
+  }
+  return s + '</g>';
+}
+
 // ---------- drawn icons in place of emoji ----------
 // Every emoji below that appears in the page's text (outside SVG pictures) is swapped for a drawn icon.
 const ICON_OF = { '🐟': 'f', '🪵': 'w', '🪨': 's', '🔩': 'm', '⭐': 'star', '🍏': 'apple', '⚔': 'swords', '🃏': 'cards', '🎒': 'bag', '📜': 'scroll',
@@ -305,6 +340,7 @@ function renderMap() {
   if (ui.hoverOpt) ui.hoverOpt.cells.forEach(c => optCells.add(c));
   s += seaDecor();
   s += trackSVG();
+  s += yearTrackSVG();
   // explored lands are thick cardboard tiles: a cast shadow, then the layered side, then the printed top
   const TH = TILE_THICK;
   if (ui.cellG !== G) { ui.cellG = G; ui.cellSeen = new Set(Object.keys(G.cells)); }
@@ -904,7 +940,7 @@ function setupMapControls() {
 }
 function fitView() {
   const svg = $('#map'); const W = svg.clientWidth || 800, H = svg.clientHeight || 600;
-  const w = 2 * (TRACK_D + 30) + 20, h = 2 * (TRACK_RC + 34) + 20; // the map with the prestige track around it
+  const w = 2 * (TRACK_D + 30) + 20, h = 2 * (TRACK_RC + 34) + 20 + 2 * 60; // the map with the prestige track around it, and room for the year track above
   view.k = Math.min(W / w, H / h); view.x = 0; view.y = 0;
 }
 function zoomBy(f) { view.k = Math.min(2.6, Math.max(0.35, view.k * f)); renderMap(); }
