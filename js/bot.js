@@ -14,7 +14,7 @@ const humanCount = () => G.players.filter(p => !p.bot).length;
 // turns (= seasons) each player still has; the bag gives one land per turn
 function botTurnsLeft() {
   if (G.players.some(q => q.apples >= APPLE_END)) return 0;
-  return Math.max(0, Math.ceil(G.bag.length / G.players.length));
+  return Math.max(0, Math.ceil(G.bag.length / live().length));
 }
 const botK = R => 0.2 + 1.05 * Math.min(1, R / 9); // prestige one MV of resources is worth: high early, low at the end
 const botTime = R => Math.min(1, R / 5);           // how much time there is left to finish something
@@ -169,7 +169,7 @@ function botEval(pid) {
   const e = ev();
   if (e && e.kind === 'challenge' && R > 0 && G.season <= Math.max(...e.when)) {
     const oppM = botOppMetrics(); const mv = m[e.metric];
-    const others = G.players.filter(o => o.id !== pid).map(o => oppM(o.id)[e.metric]);
+    const others = G.players.filter(o => o.id !== pid && !o.out).map(o => oppM(o.id)[e.metric]);
     const best = e.best === 'max' ? Math.max(...others) : Math.min(...others);
     const diff = e.best === 'max' ? mv - best : best - mv;
     let P = diff > 0 ? 0.85 : diff === 0 ? 0.25 : Math.max(0, 0.2 + 0.1 * diff); // a tie wins nothing
@@ -181,7 +181,7 @@ function botEval(pid) {
 }
 // own prospects, minus a share of the strongest rival's
 function botScore(pid) {
-  let opp = 0; G.players.forEach(o => { if (o.id !== pid) opp = Math.max(opp, botOppScore(o)); });
+  let opp = 0; G.players.forEach(o => { if (o.id !== pid && !o.out) opp = Math.max(opp, botOppScore(o)); });
   return botEval(pid) - 0.3 * opp;
 }
 
@@ -279,7 +279,7 @@ function botDecreeValue(p, id, pub) {
   });
   const f = botProgress(D, m); const Pme = f * f * botTime(R);
   const oppM = botOppMetrics(); let Pother = 0;
-  G.players.forEach(o => { if (o.id !== p.id) Pother = Math.max(Pother, botProgress(D, oppM(o.id)) ** 2 * botTime(R) * 0.6); });
+  G.players.forEach(o => { if (o.id !== p.id && !o.out) Pother = Math.max(Pother, botProgress(D, oppM(o.id)) ** 2 * botTime(R) * 0.6); });
   return g + Pme * D.pubWin + (1 - Pme) * D.pubLose - 0.3 * Pother * D.pubWin;
 }
 function botDecreeChoice(p, ids) {

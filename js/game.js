@@ -22,6 +22,7 @@ const resSum = c => RES.reduce((a, r) => a + (c[r] || 0), 0);
 
 function log(msg, cls) { G.logN = (G.logN || 0) + 1; G.log.unshift({ t: `Y${G.year} ${SEASONS[G.season]}`, msg, cls: cls || '' }); if (G.log.length > 300) G.log.length = 300; }
 function P(id) { return G.players[id]; }
+function live() { return G.players.filter(p => !p.out); } // players still in the game (not knocked out)
 function cur() { return G.players[G.order[G.turnIdx]]; }
 function hasSkill(p, id) { return p.skills.includes(id); }
 function ev() { return G.event ? EVENTS[G.event] : null; }
@@ -248,7 +249,7 @@ function startYear() {
 
 function applyYearEvent(e) {
   const fx = e.fx || {};
-  G.players.forEach(p => {
+  live().forEach(p => {
     const protectedP = e.kind === 'nature' && hasSkill(p, 14);
     if (protectedP && (fx.half || fx.quake || fx.plague)) { log(`🛡️ ${p.name}'s Guardians protect the expedition from ${e.name}.`); return; }
     if (fx.half) { const lost = Math.ceil(p.res[fx.half] / 2); p.res[fx.half] -= lost; if (lost) log(`${p.name} loses ${lost}${RES_ICON[fx.half]}.`); }
@@ -311,7 +312,7 @@ function endSeason() {
   const s = G.season;
   log(`⏳ End of ${SEASONS[s]}, year ${G.year}.`, 'big');
   // relics
-  G.players.forEach(p => p.treasures.forEach(tid => {
+  live().forEach(p => p.treasures.forEach(tid => {
     const t = TREASURES[tid];
     if (t.kind === 'relic' && t.seasons.includes(s)) { p.pp += t.pp; log(`🏺 ${p.name}'s ${t.name} gives +${t.pp} prestige.`); }
   }));
@@ -330,7 +331,7 @@ function endSeason() {
   G.season = (s + 1) % 4;
   if (G.season === 0) G.year++;
   // end check
-  const appleKing = G.players.find(p => p.apples >= APPLE_END);
+  const appleKing = live().find(p => p.apples >= APPLE_END);
   if (G.bag.length === 0 || appleKing) {
     G.endReason = G.bag.length === 0 ? 'The Unknown World is fully explored – the tile bag is empty.'
       : `${appleKing.name} has gathered ${APPLE_END} golden apples of Hesperia.`;
@@ -341,11 +342,11 @@ function endSeason() {
 }
 
 function resolveChallenge(e) {
-  const vals = G.players.map(p => metrics(p)[e.metric]);
+  const ps = live(); const vals = ps.map(p => metrics(p)[e.metric]);
   const target = e.best === 'min' ? Math.min(...vals) : Math.max(...vals);
   if (e.best === 'max' && target <= 0) { log(`👑 Royal Challenge "${e.name}": nobody qualifies.`); return; }
-  const winners = G.players.filter((p, i) => vals[i] === target);
-  if (e.best === 'min' && target === 0 && winners.length === G.players.length) { log(`👑 Royal Challenge "${e.name}": everyone has none, so nobody wins.`); return; }
+  const winners = ps.filter((p, i) => vals[i] === target);
+  if (e.best === 'min' && target === 0 && winners.length === ps.length) { log(`👑 Royal Challenge "${e.name}": everyone has none, so nobody wins.`); return; }
   // only one player can win a Royal Challenge: a tie for the lead means nobody wins
   if (winners.length > 1) { log(`👑 Royal Challenge "${e.name}": ${winners.slice(0, -1).map(p => p.name).join(', ')} and ${winners[winners.length - 1].name} are tied, so nobody wins.`); return; }
   const [mv, dec, pp, sk] = e.reward;
@@ -694,7 +695,6 @@ function attackersFor(p, c) {
 // Why the conqueror cannot put their own piece in its place (null = they can).
 function replaceBlock(p, victim, type) {
   const B = BOARD[type];
-  if (type === 'camp' && countOf(victim, 'camp') <= 1) return `it is ${victim.name}'s last Camp, which stays`;
   if (countOf(p, type) >= B.max) return `no ${B.name} left on the board`;
   if (type === 'explorer' && countOf(p, 'explorer') >= countOf(p, 'camp')) return 'no spare Camp for another Explorer';
   if (type === 'ship' && countOf(p, 'ship') >= countOf(p, 'harbor')) return 'no spare Harbor for another Ship';
@@ -702,16 +702,15 @@ function replaceBlock(p, victim, type) {
 }
 // The piece returns to its owner's board (they lose the prestige of their last filled space).
 // The conqueror puts the same piece of their own there (normal prestige) and takes 1 conquering token;
-// if they cannot, they gain the prestige the owner lost and 2 tokens. A player's last Camp is never
-// removed (no one can be knocked out): conquering it gives only the 2 tokens. dry = only work it out.
+// if they cannot, they gain the prestige the owner lost and 2 tokens. Losing every building knocks a player out
+// (see knockOut). dry = only work it out.
 function resolveConquest(p, c, dry) {
   const victim = P(c.obj.owner); const type = c.obj.type;
   const saved = { units: G.units, buildings: G.buildings, nextId: G.nextId };
   const why = replaceBlock(p, victim, type);
   const vBefore = buildingPP(victim), aBefore = buildingPP(p);
-  const lastCamp = type === 'camp' && countOf(victim, 'camp') <= 1;
   if (c.kind === 'unit') G.units = G.units.filter(u => u.id !== c.obj.id);
-  else if (!lastCamp) G.buildings = G.buildings.filter(b => b.id !== c.obj.id);
+  else G.buildings = G.buildings.filter(b => b.id !== c.obj.id);
   const lost = vBefore - buildingPP(victim);
   let placed = null;
   if (!why) placed = c.kind === 'unit' ? addUnit(p, type, c.obj.cell, c.obj.run) : addBuilding(p, type, { ...c.obj.loc });
@@ -744,7 +743,19 @@ function attack(targetId) {
   else log(`⚔️ ${p.name} conquers ${r.victim.name}'s ${name} (paid ${costStr(cost)}) and puts their own ${name} there${r.gainPP ? ` (+${r.gainPP} prestige)` : ''}, taking a conquering token.${vStr}${lostStr}`, 'warn');
   if (baseStr) log(baseStr);
   trimUnits(r.victim);
+  if (!buildingsOf(r.victim).length) knockOut(r.victim, p);
   return null;
+}
+// Death match: a player who loses every building (the last Base Camp included) is out of the game at once.
+function knockOut(v, by) {
+  v.out = true; v.outYear = G.year;
+  G.units = G.units.filter(u => u.owner !== v.id);
+  G.pending = G.pending.filter(it => it.pid !== v.id);
+  v.decrees = [];
+  const i = G.order.indexOf(v.id);
+  if (i >= 0) { G.order.splice(i, 1); if (i < G.turnIdx) G.turnIdx--; }
+  log(`💀 ${by.name} has conquered ${v.name}'s last building: ${v.name}'s expedition is lost and leaves the game.`, 'big');
+  if (live().length <= 1) { G.endReason = `${by.name} is the last expedition standing.`; finishGame(); }
 }
 // A player may never have more Explorers on the map than Camps, nor more Ships than Harbors.
 // When a camp or harbor is lost, the extra units return to the board (the most recently placed first).
@@ -1122,8 +1133,10 @@ function computeScore(p) {
 function finishGame() {
   checkPublicDecrees(cur());
   G.gameOver = true;
-  const scores = G.players.map(p => ({ p, s: computeScore(p) })).sort((a, b) => b.s.total - a.s.total);
-  G.final = scores.map(x => ({ pid: x.p.id, total: x.s.total, rows: x.s.rows }));
+  // knocked-out players rank below everyone still in the game, the last one out first
+  const scores = live().map(p => ({ p, s: computeScore(p) })).sort((a, b) => b.s.total - a.s.total)
+    .concat(G.players.filter(p => p.out).sort((a, b) => (b.outYear || 0) - (a.outYear || 0)).map(p => ({ p, s: computeScore(p) })));
+  G.final = scores.map(x => ({ pid: x.p.id, total: x.s.total, rows: x.s.rows, out: !!x.p.out }));
   log(`🏆 The expedition ends: ${G.endReason} ${scores[0].p.name} wins with ${scores[0].s.total} prestige!`, 'big');
 }
 

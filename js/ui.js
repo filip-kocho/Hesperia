@@ -483,8 +483,9 @@ function renderHeader() {
   $('#eventbox').innerHTML = e ? `<button class="chip ev-${e.kind.replace(/[+-]/g, '')}" onclick="showEvent()">📜 ${esc(e.name)}</button>` : '';
   $('#bagbox').innerHTML = `🎒 ${G.bag.length} tiles`;
   const me = cur();
-  $('#players').innerHTML = G.order.map((pid, i) => {
+  $('#players').innerHTML = G.order.concat(G.players.filter(q => q.out).map(q => q.id)).map((pid, i) => {
     const p = G.players[pid]; const isCur = pid === me.id && !G.gameOver;
+    if (p.out) return `<div class="pchip out" style="--pc:${pcol(pid)}" onclick="showPlayer(${pid})" title="Knocked out – lost every building"><div class="pname">💀 ${esc(p.name)}</div><div class="pstats">out of the game</div></div>`;
     return `<div class="pchip${isCur ? ' cur' : ''}" style="--pc:${pcol(pid)}" onclick="showPlayer(${pid})" title="Click for details">
       <div class="pname" title="${p.bot ? (p.style === 'apples' ? 'Bot – hunts the golden apples of the Garden of Hesperia' : 'Bot – builder') : ''}">${i === 0 ? '🌙' : ''}☀️${i + 1} ${p.bot ? (p.style === 'apples' ? '🤖🍏 ' : '🤖 ') : ''}${esc(p.name)}</div>
       <div class="pstats">⭐${p.pp + buildingPP(p)} 🍏${p.apples} ⚔️${p.conquest} 🃏${p.decrees.length}</div></div>`;
@@ -700,10 +701,10 @@ function finalHTML() {
   const headline = `<div class="fapples"><b>🍏 ${most ? `${top.map(p => esc(p.name)).join(' and ')} picked the most golden apples: ${most}` : 'Nobody reached the Garden of Hesperia'}</b><small>${apl.reduce((a, p) => a + p.apples, 0)} golden apples picked in all</small></div>`;
   const bars = G.final.map((f, k) => {
     const ps = parts[k]; const pos = ps.filter(x => x.v > 0), neg = ps.filter(x => x.v < 0).reverse();
-    return `<div class="frow"><div class="fname"><b>${k + 1}.</b> <span class="fdot" style="background:${pcol(f.pid)}"></span>${esc(G.players[f.pid].name)}<small class="fap">🍏${G.players[f.pid].apples}</small></div>
+    return `<div class="frow"><div class="fname"><b>${k + 1}.</b> <span class="fdot" style="background:${pcol(f.pid)}"></span>${esc(G.players[f.pid].name)}${f.out ? ' 💀' : ''}<small class="fap">🍏${G.players[f.pid].apples}</small></div>
       <div class="fbar"><div class="fneg" style="width:${negW}%">${neg.map(x => seg(x, maxNeg)).join('')}</div><div class="fzero"></div><div class="fpos"><div class="fsegs" style="width:${(pos.reduce((a, x) => a + x.v, 0) / maxPos) * FIT * 100}%">${pos.map(x => seg(x, pos.reduce((a, y) => a + y.v, 0))).join('')}</div><b class="ftot">${f.total} ⭐</b></div></div></div>`;
   }).join('');
-  const tables = G.final.map((f, i) => `<details class="fs" style="--pc:${pcol(f.pid)}"><summary><b>${i + 1}. ${esc(G.players[f.pid].name)} – ${f.total} ⭐</b></summary><table>${f.rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</table></details>`).join('');
+  const tables = G.final.map((f, i) => `<details class="fs" style="--pc:${pcol(f.pid)}"><summary><b>${i + 1}. ${esc(G.players[f.pid].name)}${f.out ? ' 💀 knocked out' : ''} – ${f.total} ⭐</b></summary><table>${f.rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</table></details>`).join('');
   return `<div class="final"><h2>🏆 Expedition complete</h2><p>${esc(G.endReason || '')}</p><div class="fchart">${headline}${legend}${bars}</div>${tables}${btn('New expedition', 'showSetup()', { cls: 'primary' })}</div>`;
 }
 

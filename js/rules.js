@@ -100,7 +100,7 @@ function rulesChapters() {
         <li>You put the <b>same piece of your own</b> in its place, from your next free space, gain its prestige normally and take <b>1 conquering token</b>.</li>
         <li>If you cannot – that row is all on the map, you have no Camp for another Explorer or Harbor for another Ship – you gain the prestige the owner lost and <b>2 conquering tokens</b> instead, and the space stays empty.</li>
         <li><b>Base Camp:</b> you always have one. If yours is conquered, your oldest remaining camp becomes your new Base Camp, with its +1🐟 +1🪵.</li>
-        <li><b>Last Camp:</b> a player's only Camp is never removed, so no one is knocked out. Conquering it gives you just <b>2 conquering tokens</b>.</li>
+        <li><b>Death match:</b> every building can be conquered, the last Base Camp too. A player who loses <b>every building</b> is knocked out at once: their explorers and ships leave the map, they take no more turns and cannot win. If only one expedition is left, it wins at once.</li>
         <li>Each conquering token is worth +${CONQUEST_PP} ⭐ at the end. Bridges cannot be conquered.</li>
       </ul>
       ${rulesTable(['Piece', 'Conquering cost'], ['explorer', 'camp', 'ship', 'harbor', 'market', 'sawmill', 'quarry', 'forge', 'lighthouse'].map(t => [t === 'lighthouse' ? '🗼🛕🗿 Any Wonder' : `${BOARD[t].icon} ${BOARD[t].name}`, costStr({ ...conquerBase(t), m: (conquerBase(t).m || 0) + 1 })]), 'small')}`],
