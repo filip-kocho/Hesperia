@@ -173,7 +173,7 @@ function mini3D(type, col) { return MINI[type] ? MINI[type](col) : wood3D(type, 
 // Buildings stand on a hexagonal base in the owner's colour, the size of the building's spot on the tile,
 // so a placed building covers its printed marking. Origin = centre of the hex.
 function hexBase(R, col) {
-  const t = Math.max(2, R * 0.2); const top = tint(col, 0.42), side = shadeHex(col, 0.55), edge = shadeHex(col, 0.35);
+  const t = Math.max(2, R * 0.2); const top = shadeHex(col, 0.92), side = shadeHex(col, 0.55), edge = shadeHex(col, 0.35);
   return `<polygon points="${hexPts(R, 2.2, t + 2.4)}" fill="#071a10" opacity="0.3"/>`
     + `<polygon points="${hexPts(R, 0, t * 0.5)}" fill="${side}" stroke="${edge}" stroke-width="0.8" stroke-linejoin="round"/>`
     + `<polygon points="${hexPts(R, 0, -t * 0.5)}" fill="${top}" stroke="${edge}" stroke-width="0.8" stroke-linejoin="round"/>`
@@ -193,10 +193,9 @@ const BIT = {
   lighthouse: { w: 15, h: 88, d: 'M-15,0 L-10,-62 L-13,-62 L-13,-68 L-8,-68 L-8,-80 L0,-88 L8,-80 L8,-68 L13,-68 L13,-62 L10,-62 L15,0 Z', det: '<rect x="-6" y="-78" width="12" height="8" fill="#ffe58a"/><path d="M-12,-40 L12,-40 M-11,-20 L11,-20" stroke="DK" stroke-width="3"/>' },
   temple: { w: 36, h: 66, d: 'M-34,0 L-34,-7 L-29,-7 L-29,-42 L-36,-42 L0,-66 L36,-42 L29,-42 L29,-7 L34,-7 L34,0 Z', det: '<path d="M-20,-38 L-20,-8 M-7,-38 L-7,-8 M7,-38 L7,-8 M20,-38 L20,-8" stroke="DK" stroke-width="2.6"/><path d="M-29,-42 L29,-42" stroke="DK" stroke-width="2"/>' },
   monument: { w: 20, h: 88, d: 'M-20,0 L-20,-12 L-11,-12 L-8,-76 L0,-88 L8,-76 L11,-12 L20,-12 L20,0 Z', det: '<path d="M0,-70 L0,-22" stroke="DK" stroke-width="1.6"/><path d="M-20,-12 L20,-12" stroke="DK" stroke-width="2"/>' },
-  explorer: { w: 15, h: 56, d: 'M-13,0 L-3,0 L-1.5,-17 L1.5,-17 L3,0 L13,0 L12,-4 L8.5,-5 L8,-24 L13,-27 L14,-36 Q10,-40 6,-39.5 Q9.5,-42 9,-45.5 L13,-46 L9,-49 L6,-56 L-6,-56 L-9,-49 L-13,-46 L-9,-45.5 Q-9.5,-42 -6,-39.5 Q-10,-40 -14,-36 L-13,-27 L-8,-24 L-8.5,-5 L-12,-4 Z', det: '<path d="M-12,-46 L12,-46" stroke="DK" stroke-width="2"/><path d="M-8.5,-24 L8.5,-24" stroke="DK" stroke-width="2.4"/><path d="M15,-30 L18,0" stroke="#6e4a24" stroke-width="2.6" stroke-linecap="round"/>' },
+  explorer: { w: 15, h: 54, d: 'M-15,0 L-11,-24 Q-16,-26 -14,-31 L-7,-33 Q-10,-38 -8,-43 L-12,-43 L-9,-46 L-6,-54 L6,-54 L9,-46 L12,-43 L8,-43 Q10,-38 7,-33 L14,-31 Q16,-26 11,-24 L15,0 Z', det: '<path d="M-12,-43 L12,-43" stroke="DK" stroke-width="2"/><path d="M15,-26 L19,0" stroke="#6e4a24" stroke-width="2.6" stroke-linecap="round"/>' },
   ship: { w: 28, h: 56, d: 'M-28,-14 L28,-14 L21,0 L-21,0 Z M-2,-16 L-2,-54 L22,-19 Z M-6,-16 L-6,-44 L-24,-19 Z', det: '<path d="M-26,-10 L26,-10" stroke="DK" stroke-width="2"/><path d="M-4,-14 L-4,-56" stroke="#6e4a24" stroke-width="2.4"/>' },
 };
-const BIT_ON_BASE = 0.42; // buildings, a little smaller so their base shows around them
 const BIT_U = 0.5; // bit units -> map pixels (small enough for three figures on one land)
 // one wooden bit: cast shadow, the darker side (its thickness), the painted face, a shine and its carved details
 function bitSVG(type, col, { shadow = true } = {}) {
@@ -208,9 +207,9 @@ function bitSVG(type, col, { shadow = true } = {}) {
   return s + b.det.replace(/DK/g, dk);
 }
 // how far below the spot's centre a piece stands, so it rises over its spot
-function bitLift(R) { return R * 0.3; } // the figure stands on its hex base, a little in front of the centre
-// a building on the map: a hex base the size of its spot on the tile, with the wooden figure standing upright on it
+function bitLift(R) { return R * 0.25; } // the figure stands with its base on its spot
+// a building on the map: the bit, standing on its spot (R = the spot's radius, used only to place it)
 function buildingPiece(type, col, R) {
   if (!BIT[type]) return mini3D(type, col);
-  return hexBase(R, col) + `<g transform="translate(0,${f1(bitLift(R))}) scale(${BIT_ON_BASE})">${bitSVG(type, col)}</g>`;
+  return `<g transform="translate(0,${f1(bitLift(R))}) scale(${BIT_U})">${bitSVG(type, col)}</g>`;
 }

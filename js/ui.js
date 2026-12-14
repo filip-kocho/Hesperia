@@ -305,7 +305,7 @@ function buildSite(type, col, f, R) {
   const scaf = `<g class="scaf" style="${d}" stroke="#7a5026" stroke-width="1.1" stroke-linecap="round"><path d="M-11,0 L-11,-21 M11,0 L11,-21 M-12,-16 L12,-16 M-12,-8 L12,-8 M-11,0 L11,-16 M-11,-16 L11,-8"/></g>`;
   const hammer = `<g class="hammer" style="${d}"><path d="M0,0 L0,-9" stroke="#6b4318" stroke-width="1.6" stroke-linecap="round"/><rect x="-3.2" y="-11.5" width="6.4" height="3" rx="0.6" fill="#8d97a0" stroke="#3b4248" stroke-width="0.6"/></g>`;
   const sparks = [0, 1, 2].map(i => `<circle r="0.9" class="spk" style="--sx:${[-5, 2, 6][i]}px;${d}" fill="#ffd25a"/>`).join('');
-  return hexBase(R, col) + `<g class="site" transform="translate(0,${f1(lift)})"><g transform="scale(${f1(k)})">${dust}</g><g class="bld" style="${d}"><g transform="scale(${BIT_ON_BASE})">${bitSVG(type, col)}</g></g><g transform="scale(${f1(k)})">${scaf}<g transform="translate(13,-14)">${hammer}<g transform="translate(-6,-6)">${sparks}</g></g></g></g>`;
+  return `<g class="site" transform="translate(0,${f1(lift)})"><g transform="scale(${f1(k)})">${dust}</g><g class="bld" style="${d}"><g transform="scale(${BIT_U})">${bitSVG(type, col)}</g></g><g transform="scale(${f1(k)})">${scaf}<g transform="translate(13,-14)">${hammer}<g transform="translate(-6,-6)">${sparks}</g></g></g></g>`;
 }
 
 // pieces that arrive since the last picture drop onto the table with a small bounce
