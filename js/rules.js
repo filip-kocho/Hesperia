@@ -124,7 +124,7 @@ function rulesChapters() {
       <h4>Events</h4>
       <ul class="rlist"><li><b>Nature</b> – a change in the world that affects everyone this year.</li>
         <li><b>Shaman prediction</b> – a good or ill omen for one kind of building or resource this year.</li>
-        <li><b>Royal Challenge</b> – the King rewards whoever leads in something by the end of the year (MV, a decree to choose, prestige and Skill cards).</li></ul>
+        <li><b>Royal Challenge</b> – the King rewards whoever leads in something by the end of the year (MV, a decree to choose, prestige and Skill cards). There is only ever <b>one winner</b>: if players are tied for the lead, nobody wins.</li></ul>
       <h4>Royal Decrees</h4>
       <p>Decrees are goals that score at the end. You start with one decree, which is always <b>secret</b>.</p>
       <p>Whenever you take a new decree later (for example as a Royal Challenge reward), you must decide <b>at once</b> how to take it:</p>

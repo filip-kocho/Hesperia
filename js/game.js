@@ -338,6 +338,8 @@ function resolveChallenge(e) {
   if (e.best === 'max' && target <= 0) { log(`👑 Royal Challenge "${e.name}": nobody qualifies.`); return; }
   const winners = G.players.filter((p, i) => vals[i] === target);
   if (e.best === 'min' && target === 0 && winners.length === G.players.length) { log(`👑 Royal Challenge "${e.name}": everyone has none, so nobody wins.`); return; }
+  // only one player can win a Royal Challenge: a tie for the lead means nobody wins
+  if (winners.length > 1) { log(`👑 Royal Challenge "${e.name}": ${winners.slice(0, -1).map(p => p.name).join(', ')} and ${winners[winners.length - 1].name} are tied, so nobody wins.`); return; }
   const [mv, dec, pp, sk] = e.reward;
   winners.forEach(p => {
     let mvN = mv, ppN = pp;
