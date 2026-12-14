@@ -870,7 +870,7 @@ function showSetup() {
 }
 function setupNames() {
   const n = +$('#np').value;
-  $('#names').innerHTML = Array.from({ length: n }, (_, i) => `<div class="nm"><span class="sw" style="background:${PLAYER_COLORS[i].hex}"></span><input id="pn${i}" value="${PLAYER_COLORS[i].name}" maxlength="16"><div class="who2" role="radiogroup" aria-label="${PLAYER_COLORS[i].name} is played by">${['human', 'bot', 'online'].map(k => `<label class="${(i === 0) === (k === 'human') ? 'on' : ''}"><input type="radio" name="pt${i}" value="${k}" ${(i === 0) === (k === 'human') ? 'checked' : ''} onchange="this.closest('.who2').querySelectorAll('label').forEach(l => l.classList.toggle('on', l.contains(this)))">${k === 'human' ? '🙂 Human' : k === 'bot' ? '🤖 Bot' : '🌐 Online'}</label>`).join('')}</div></div>`).join('');
+  $('#names').innerHTML = Array.from({ length: n }, (_, i) => `<div class="nm"><span class="sw" style="background:${PLAYER_COLORS[i].hex}"></span><input id="pn${i}" value="${PLAYER_COLORS[i].name}" maxlength="16"><div class="who2" role="radiogroup" aria-label="${PLAYER_COLORS[i].name} is played by">${['human', 'bot', 'online'].map(k => `<label class="${k === (i === 0 ? 'human' : 'bot') ? 'on' : ''}"><input type="radio" name="pt${i}" value="${k}" ${k === (i === 0 ? 'human' : 'bot') ? 'checked' : ''} onchange="this.closest('.who2').querySelectorAll('label').forEach(l => l.classList.toggle('on', l.contains(this)))">${k === 'human' ? '🙂 Human' : k === 'bot' ? '🤖 Bot' : '🌐 Online'}</label>`).join('')}</div></div>`).join('');
 }
 function startNew() {
   const n = +$('#np').value; const names = Array.from({ length: n }, (_, i) => $('#pn' + i).value.trim() || PLAYER_COLORS[i].name);
