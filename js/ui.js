@@ -226,10 +226,8 @@ function weatherUpdate() {
 // ---------- the living Garden of Hesperia: a glow around the golden apples and smoke from the crater ----------
 function volcanoFX() {
   if (!G.cells[hkey(0, 0)]) return '';
-  // a pulsing heat glow, a dark ash plume rising from the crater and sparks thrown into the air
-  // the focal point of the map: brighter, with a golden ring, while any explorer or ship stands in the Garden
-  const held = G.units.some(u => u.cell === hkey(0, 0));
-  let s = `<g pointer-events="none">${held ? `<circle r="${f1(S * 1.6)}" fill="url(#tqAppleGlow)" class="glow strong"/><polygon points="${hexPts(S + 5)}" fill="none" stroke="#ffd34d" stroke-width="4" class="goldring"/>` : ''}<circle r="${f1(S * 0.95)}" fill="url(#tqAppleGlow)" class="glow"/><circle r="${f1(S * 0.5)}" fill="url(#tqHotSea)" class="glow" style="animation-delay:1.1s"/>`;
+  // a dark ash plume rising from the crater and sparks thrown into the air
+  let s = `<g pointer-events="none">`; // no glow: it was confusing on the map (user, 2026-12-15); only smoke and sparks
   for (let i = 0; i < 5; i++) s += `<circle cx="${-3 + i * 2}" cy="-10" r="${5 + i * 1.2}" fill="${i % 2 ? '#5a4c48' : '#7d706a'}" stroke="#3a2f2c" stroke-width="0.7" class="puff" style="animation-delay:${(i * 0.8).toFixed(1)}s"/>`;
   for (let i = 0; i < 9; i++) s += `<circle cx="${(i % 3 - 1) * 2}" cy="-4" r="${i % 2 ? 1 : 1.4}" fill="${i % 3 ? '#ffb340' : '#fff0a0'}" class="spark" style="--sx:${((i * 37) % 30) - 15}px;animation-delay:${(i * 0.43).toFixed(2)}s"/>`;
   return s + `</g>`;

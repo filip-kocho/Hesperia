@@ -751,10 +751,17 @@ function knockOut(v, by) {
   v.out = true; v.outYear = G.year;
   G.units = G.units.filter(u => u.owner !== v.id);
   G.pending = G.pending.filter(it => it.pid !== v.id);
-  v.decrees = [];
+  // the conqueror takes all of the loser's cards: Royal Decrees (public ones stay public), skills and treasures
+  const got = [];
+  if (v.decrees.length) { by.decrees.push(...v.decrees); got.push(`${v.decrees.length} decree${v.decrees.length > 1 ? 's' : ''}`); }
+  const newSkills = v.skills.filter(id => !by.skills.includes(id));
+  if (newSkills.length) { by.skills.push(...newSkills); got.push(newSkills.map(id => SKILLS[id].name).join(', ')); }
+  if (v.treasures.length) { by.treasures.push(...v.treasures); got.push(`${v.treasures.length} treasure${v.treasures.length > 1 ? 's' : ''}`); }
+  v.decrees = []; v.skills = []; v.treasures = [];
   const i = G.order.indexOf(v.id);
   if (i >= 0) { G.order.splice(i, 1); if (i < G.turnIdx) G.turnIdx--; }
   log(`💀 ${by.name} has conquered ${v.name}'s last building: ${v.name}'s expedition is lost and leaves the game.`, 'big');
+  if (got.length) log(`🃏 ${by.name} takes all of ${v.name}'s cards: ${got.join('; ')}.`, 'good');
   if (live().length <= 1) { G.endReason = `${by.name} is the last expedition standing.`; finishGame(); }
 }
 // A player may never have more Explorers on the map than Camps, nor more Ships than Harbors.
