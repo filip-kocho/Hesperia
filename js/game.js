@@ -20,7 +20,7 @@ const vertexKey = (k, i) => vertexCells(k, i).slice().sort().join('|');
 const costStr = c => { const parts = RES.filter(r => c[r]).map(r => c[r] + RES_ICON[r]); return parts.length ? parts.join(' ') : 'free'; };
 const resSum = c => RES.reduce((a, r) => a + (c[r] || 0), 0);
 
-function log(msg, cls) { G.log.unshift({ t: `Y${G.year} ${SEASONS[G.season]}`, msg, cls: cls || '' }); if (G.log.length > 300) G.log.length = 300; }
+function log(msg, cls) { G.logN = (G.logN || 0) + 1; G.log.unshift({ t: `Y${G.year} ${SEASONS[G.season]}`, msg, cls: cls || '' }); if (G.log.length > 300) G.log.length = 300; }
 function P(id) { return G.players[id]; }
 function cur() { return G.players[G.order[G.turnIdx]]; }
 function hasSkill(p, id) { return p.skills.includes(id); }
