@@ -61,8 +61,8 @@ let artRot = 0;
 const UP = () => (artRot ? ` rotate(${-artRot})` : '');
 function gTree(x, y, sc = 1) {
   return `<g transform="translate(${f1(x)},${f1(y)})${UP()} scale(${sc})"><ellipse cx="1.6" cy="5" rx="5.6" ry="1.7" fill="#173d0c" opacity="0.35"/><rect x="-1.1" y="0" width="2.2" height="5.2" rx="0.6" fill="#7a4214" stroke="#3e2006" stroke-width="0.4"/>`
-    + `<g stroke="#1c5a12" stroke-width="0.6"><circle cx="-2.7" cy="-1.1" r="3.3" fill="#2a7d1e"/><circle cx="2.7" cy="-1.1" r="3.3" fill="#24721a"/><circle cx="0" cy="-4.1" r="3.8" fill="#38a02a"/></g>`
-    + `<circle cx="-1" cy="-5" r="1.5" fill="#8fd866" opacity="0.85"/><circle cx="-3.4" cy="-1.8" r="0.9" fill="#7cc95a" opacity="0.7"/></g>`;
+    + `<g stroke="#1c5a12" stroke-width="0.6"><circle class="lf1" cx="-2.7" cy="-1.1" r="3.3" fill="#2a7d1e"/><circle class="lf2" cx="2.7" cy="-1.1" r="3.3" fill="#24721a"/><circle class="lf3" cx="0" cy="-4.1" r="3.8" fill="#38a02a"/></g>`
+    + `<circle class="lfh" cx="-1" cy="-5" r="1.5" fill="#8fd866" opacity="0.85"/><circle class="lfh" cx="-3.4" cy="-1.8" r="0.9" fill="#7cc95a" opacity="0.7"/></g>`;
 }
 function gFishGroup(x, y, rot = -20) {
   const fish = (fx, fy) => `<g transform="translate(${fx},${fy})"><ellipse rx="3.4" ry="1.3" fill="#1f4e9a"/><path d="M3,0 L5.4,-1.6 L5.4,1.6 Z" fill="#1f4e9a"/></g>`;
@@ -394,13 +394,13 @@ function ensureArtDefs() {
   const div = document.createElement('div');
   div.innerHTML = `<svg id="tqArtDefs" width="0" height="0" style="position:absolute"><defs>
     <linearGradient id="tqSea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${ART.sea1}"/><stop offset="1" stop-color="${ART.sea2}"/></linearGradient>
-    <linearGradient id="tqMtn" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#cfc8ba"/><stop offset="0.55" stop-color="#aaa294"/><stop offset="1" stop-color="#857d70"/></linearGradient>
+    <linearGradient id="tqMtn" x1="0" y1="0" x2="1" y2="1"><stop class="mt0" offset="0" stop-color="#cfc8ba"/><stop class="mt1" offset="0.55" stop-color="#aaa294"/><stop class="mt2" offset="1" stop-color="#857d70"/></linearGradient>
     <radialGradient id="tqSeaR" cx="0.5" cy="0.5" r="0.62"><stop offset="0" stop-color="#b4e3f2"/><stop offset="0.55" stop-color="#86c6e2"/><stop offset="1" stop-color="#4e93c2"/></radialGradient>
     <pattern id="tqSeaRip" width="22" height="16" patternUnits="userSpaceOnUse"><path d="M2,5 q3,-2.4 6,0 t6,0" fill="none" stroke="#fff" stroke-opacity="0.4" stroke-width="0.8" stroke-linecap="round"/><path d="M12,13 q2.5,-2 5,0" fill="none" stroke="#fff" stroke-opacity="0.3" stroke-width="0.7" stroke-linecap="round"/><path d="M4,12.5 q2,-1.4 4,0" fill="none" stroke="#2c6a9a" stroke-opacity="0.18" stroke-width="0.7" stroke-linecap="round"/></pattern>
     <linearGradient id="tqSand" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fdebb8"/><stop offset="1" stop-color="#eec57a"/></linearGradient>
     <pattern id="tqSandDots" width="7" height="6" patternUnits="userSpaceOnUse"><circle cx="1.5" cy="1.5" r="0.45" fill="#a87a30" opacity="0.4"/><circle cx="5" cy="4.2" r="0.35" fill="#fff" opacity="0.6"/></pattern>
-    <linearGradient id="tqGrass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9ccf62"/><stop offset="0.5" stop-color="#78b546"/><stop offset="1" stop-color="#5a9734"/></linearGradient>
-    <pattern id="tqGrassTex" width="15" height="13" patternUnits="userSpaceOnUse"><g stroke="#2f6a1c" stroke-opacity="0.4" stroke-width="0.6" stroke-linecap="round" fill="none"><path d="M2,6 l0.6,-2.2 M3.4,6 l-0.2,-2.6 M4.6,6 l-0.7,-2"/><path d="M10,12 l0.5,-1.9 M11.2,12 l-0.1,-2.3 M12.3,12 l-0.6,-1.7"/></g><circle cx="8.5" cy="3" r="0.6" fill="#d8f0a0" opacity="0.6"/><circle cx="1" cy="11" r="0.5" fill="#f4e27a" opacity="0.7"/></pattern>
+    <linearGradient id="tqGrass" x1="0" y1="0" x2="1" y2="1"><stop class="gr0" offset="0" stop-color="#9ccf62"/><stop class="gr1" offset="0.5" stop-color="#78b546"/><stop class="gr2" offset="1" stop-color="#5a9734"/></linearGradient>
+    <pattern id="tqGrassTex" width="15" height="13" patternUnits="userSpaceOnUse"><g class="gtx" stroke="#2f6a1c" stroke-opacity="0.4" stroke-width="0.6" stroke-linecap="round" fill="none"><path d="M2,6 l0.6,-2.2 M3.4,6 l-0.2,-2.6 M4.6,6 l-0.7,-2"/><path d="M10,12 l0.5,-1.9 M11.2,12 l-0.1,-2.3 M12.3,12 l-0.6,-1.7"/></g><circle cx="8.5" cy="3" r="0.6" fill="#d8f0a0" opacity="0.6"/><circle cx="1" cy="11" r="0.5" fill="#f4e27a" opacity="0.7"/></pattern>
     <pattern id="tqMtnTex" width="19" height="17" patternUnits="userSpaceOnUse"><g fill="none" stroke-linecap="round"><path d="M2,4 l3,1.6 l2.2,-1 M12,12 l2.6,1.8 l2,-0.6 M7,14 l1.8,-1.2" stroke="#5d564a" stroke-opacity="0.45" stroke-width="0.7"/><path d="M2.4,3.2 l2.8,1.4 M12.3,11.2 l2.4,1.6" stroke="#fff" stroke-opacity="0.4" stroke-width="0.6"/></g><circle cx="15" cy="4" r="1" fill="#7d7568" opacity="0.4"/><circle cx="5" cy="10" r="0.7" fill="#f2ede4" opacity="0.5"/></pattern>
     <radialGradient id="tqHotSea" cx="0.5" cy="0.5" r="0.55"><stop offset="0.3" stop-color="#ff8a3a" stop-opacity="0.55"/><stop offset="0.65" stop-color="#d9603a" stop-opacity="0.18"/><stop offset="1" stop-color="#d9603a" stop-opacity="0"/></radialGradient>
     <radialGradient id="tqBasalt" cx="0.45" cy="0.4" r="0.65"><stop offset="0" stop-color="#5b4c45"/><stop offset="0.7" stop-color="#3a2f2a"/><stop offset="1" stop-color="#221b18"/></radialGradient>

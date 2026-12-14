@@ -809,6 +809,31 @@ function build(optId, opt2) {
   log(`🏗️ ${p.name} builds a ${BOARD[o.type].name}${useFree ? ' (Royal Help – free)' : ''}${gainPP ? ` (+${gainPP} prestige)` : ''}.`);
   return null;
 }
+// What a building would bring, worked out by placing it for a moment and taking it away again:
+// prestige now, extra income each Collect, a completed row (end bonus) and a larger storehouse.
+function buildPreview(p, o) {
+  if (o.type === 'bridge') return null;
+  const inc0 = collectPreview(p).tot, pp0 = buildingPP(p), cap0 = capacity(p);
+  const rowN = type => PAIRED[type] ? Math.min(countOf(p, type), countOf(p, PAIRED[type])) : countOf(p, type);
+  const full0 = rowN(o.type) >= BOARD[o.type].max;
+  const id = G.nextId; const b = addBuilding(p, o.type, o.loc);
+  const inc1 = collectPreview(p).tot, pp1 = buildingPP(p), cap1 = capacity(p);
+  const full1 = rowN(o.type) >= BOARD[o.type].max;
+  G.buildings = G.buildings.filter(x => x !== b); G.nextId = id;
+  const inc = {}; RES.forEach(r => { if (inc1[r] !== inc0[r]) inc[r] = inc1[r] - inc0[r]; });
+  return { pp: pp1 - pp0, inc, row: !full0 && full1 ? BOARD[o.type].bonus : 0, cap: cap1 - cap0, type: o.type, pairNeeded: PAIRED[o.type] && pp1 === pp0 ? (BOARD[o.type].pp || [])[countOf(p, o.type)] || 0 : 0 };
+}
+function previewText(pv) {
+  if (!pv) return '';
+  const parts = [];
+  if (pv.pp) parts.push(`+${pv.pp}⭐ now`);
+  else if (pv.pairNeeded) parts.push(`+${pv.pairNeeded}⭐ once its ${BOARD[PAIRED[pv.type]].name} is on the map`);
+  const inc = RES.filter(r => pv.inc[r]).map(r => `${pv.inc[r] > 0 ? '+' : ''}${pv.inc[r]}${RES_ICON[r]}`).join(' ');
+  if (inc) parts.push(`${inc} each Collect`);
+  if (pv.cap) parts.push(`storehouse +${pv.cap}`);
+  if (pv.row) parts.push(`completes the row: +${pv.row}⭐ at the end`);
+  return parts.join(' · ');
+}
 function demolishOptions(p) {
   const pres = presenceCells(p, true);
   return buildingsOf(p).filter(b => !b.base && locCells(b.loc).some(c => pres.has(c)));

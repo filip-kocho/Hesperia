@@ -228,7 +228,9 @@ function weatherUpdate() {
 function volcanoFX() {
   if (!G.cells[hkey(0, 0)]) return '';
   // a pulsing heat glow, a dark ash plume rising from the crater and sparks thrown into the air
-  let s = `<g pointer-events="none"><circle r="${f1(S * 0.95)}" fill="url(#tqAppleGlow)" class="glow"/><circle r="${f1(S * 0.5)}" fill="url(#tqHotSea)" class="glow" style="animation-delay:1.1s"/>`;
+  // the focal point of the map: brighter, with a golden ring, while any explorer or ship stands in the Garden
+  const held = G.units.some(u => u.cell === hkey(0, 0));
+  let s = `<g pointer-events="none">${held ? `<circle r="${f1(S * 1.6)}" fill="url(#tqAppleGlow)" class="glow strong"/><polygon points="${hexPts(S + 5)}" fill="none" stroke="#ffd34d" stroke-width="4" class="goldring"/>` : ''}<circle r="${f1(S * 0.95)}" fill="url(#tqAppleGlow)" class="glow"/><circle r="${f1(S * 0.5)}" fill="url(#tqHotSea)" class="glow" style="animation-delay:1.1s"/>`;
   for (let i = 0; i < 5; i++) s += `<circle cx="${-3 + i * 2}" cy="-10" r="${5 + i * 1.2}" fill="${i % 2 ? '#5a4c48' : '#7d706a'}" stroke="#3a2f2c" stroke-width="0.7" class="puff" style="animation-delay:${(i * 0.8).toFixed(1)}s"/>`;
   for (let i = 0; i < 9; i++) s += `<circle cx="${(i % 3 - 1) * 2}" cy="-4" r="${i % 2 ? 1 : 1.4}" fill="${i % 3 ? '#ffb340' : '#fff0a0'}" class="spark" style="--sx:${((i * 37) % 30) - 15}px;animation-delay:${(i * 0.43).toFixed(2)}s"/>`;
   return s + `</g>`;
@@ -392,6 +394,16 @@ function renderMap() {
   });
   ui.linkSeen = new Set(G.links.map(l => l.key));
   if (ui.hoverOpt && ui.hoverOpt.type === 'bridge') s += bridgeSVG(ui.hoverOpt.key, ui.hoverMat || 'wood', true);
+  // score preview at the hovered building spot (drawn last, above the pieces)
+  ui.spotPrev = '';
+  if (ui.hoverOpt && ui.hoverOpt.type && ui.hoverOpt.type !== 'bridge' && !G.gameOver) {
+    const txt = previewText(buildPreview(p, ui.hoverOpt));
+    if (txt) {
+      const pts = ui.hoverOpt.cells.map(cellPx); const x = pts.reduce((a, q) => a + q.x, 0) / pts.length, y = pts.reduce((a, q) => a + q.y, 0) / pts.length - S * 0.75;
+      const w = txt.length * 6.4 + 20;
+      ui.spotPrev = `<g class="spotprev" pointer-events="none" transform="translate(${f1(x)},${f1(y)})"><rect x="${f1(-w / 2)}" y="-14" width="${f1(w)}" height="26" rx="13" fill="#fff8e0" stroke="#8a5a0a" stroke-width="1.5"/><text y="4" font-size="12.5" font-weight="700" fill="#3b2a10" text-anchor="middle">${esc(txt)}</text></g>`;
+    }
+  }
   // buildings: the same shapes as on the player board, in the owner's colour
   let dropC = '', site = null;
   const piece = (type, x, y, col, R, title) => `<g transform="translate(${f1(x)},${f1(y)})" class="bpiece"><title>${title}</title>${site ? buildSite(type, col, site, R) : `<g class="pcin${dropC}">${buildingPiece(type, col, R)}</g>`}</g>`;
@@ -460,6 +472,7 @@ function renderMap() {
     const { x, y } = cellPx(ui.hover); const ok = valid.has(ui.hover);
     s += `<g transform="translate(${x},${y})" opacity="${ok ? 0.92 : 0.45}" pointer-events="none">${tileArt(t.draw, t.rot, { tr: TILES[t.draw].tr })}<polygon points="${hexPts()}" fill="none" stroke="${ok ? '#19c419' : '#e33'}" stroke-width="3"/></g>`;
   }
+  s += ui.spotPrev || '';
   s += `</g>`;
   svg.innerHTML = s;
 }
@@ -603,7 +616,7 @@ function phaseHTML(p, t) {
           const chk = buildCheck(p, o, ui.useFree && p.freeBuild > 0);
           const n = countOf(p, type); const gainPP = (BOARD[type].pp || [])[n] || 0; const pair = PAIRED[type];
           const ppTxt = gainPP ? ` <small title="${pair ? `counts while a ${BOARD[pair].name} is on the map too` : 'immediate prestige'}">+${gainPP}⭐${pair && countOf(p, pair) <= n ? ' with ' + BOARD[pair].icon : ''}</small>` : '';
-          s += `<div class="row bopt" onmouseenter="hoverOpt('${o.id}')" onmouseleave="hoverOpt(null)">${BOARD[type].icon} ${BOARD[type].name}${list.length > 1 ? ' #' + (i + 1) : ''}${ppTxt} ${btn(chk.cost ? 'Build ' + costStr(chk.cost) : 'Build', `act(()=>build('${o.id}', ui.useFree?'free':null))`, { disabled: !!chk.err, title: chk.err || '' })}</div>`;
+          s += `<div class="row bopt" onmouseenter="hoverOpt('${o.id}')" onmouseleave="hoverOpt(null)">${BOARD[type].icon} ${BOARD[type].name}${list.length > 1 ? ' #' + (i + 1) : ''}${ppTxt} ${btn(chk.cost ? 'Build ' + costStr(chk.cost) : 'Build', `act(()=>build('${o.id}', ui.useFree?'free':null))`, { disabled: !!chk.err, title: chk.err || '' })}${(pv => pv ? `<div class="bprev">→ ${pv}</div>` : '')(previewText(buildPreview(p, o)))}</div>`;
         });
       }
     });
@@ -673,22 +686,25 @@ function logHTML() {
 }
 function finalHTML() {
   // one stacked bar per player: where their prestige came from (negatives to the left of zero); the tables stay below as the exact view
-  const CATS = [['Prestige track', r => r[0]], ['Buildings', r => r[1]], ['Royal Decrees', r => r[3]], ['Treasures', r => r[4] + r[5]],
-    ['Golden apples', r => r[7]], ['Conquering tokens', r => r[6]], ['Pentagon bonuses', r => r[2]], ['Distant discoveries', r => r[8]]];
-  const parts = G.final.map(f => CATS.map(([n, fn], i) => ({ n, i, v: fn(f.rows.map(x => x[1])) })));
+  // golden apples lead: the first segment of every bar, in gold (third value = colour)
+  const CATS = [['Golden apples', r => r[7], 4], ['Prestige track', r => r[0], 1], ['Buildings', r => r[1], 2], ['Royal Decrees', r => r[3], 3], ['Treasures', r => r[4] + r[5], 5],
+    ['Conquering tokens', r => r[6], 6], ['Pentagon bonuses', r => r[2], 7], ['Distant discoveries', r => r[8], 8]];
+  const parts = G.final.map(f => CATS.map(([n, fn, c]) => ({ n, i: c - 1, v: fn(f.rows.map(x => x[1])) })));
   const maxPos = Math.max(1, ...parts.map(ps => ps.filter(x => x.v > 0).reduce((a, x) => a + x.v, 0)));
   const maxNeg = Math.max(0, ...parts.map(ps => -ps.filter(x => x.v < 0).reduce((a, x) => a + x.v, 0)));
   const FIT = 0.84; // the longest positive bar fills this share of its side, leaving room for the total
   const negW = maxNeg ? (maxNeg / (maxNeg + maxPos / FIT)) * 100 : 0; // same prestige-per-pixel on both sides of zero
   const seg = (x, tot) => `<i style="width:${(Math.abs(x.v) / tot) * 100}%;background:var(--fs-${x.i + 1})" title="${esc(x.n)}: ${x.v}"></i>`;
-  const legend = `<div class="flegend">${CATS.map(([n], i) => `<span><i style="background:var(--fs-${i + 1})"></i>${n}</span>`).join('')}</div>`;
+  const legend = `<div class="flegend">${CATS.map(([n, , c]) => `<span><i style="background:var(--fs-${c})"></i>${n}</span>`).join('')}</div>`;
+  const apl = G.final.map(f => G.players[f.pid]); const most = Math.max(...apl.map(p => p.apples)); const top = apl.filter(p => p.apples === most);
+  const headline = `<div class="fapples"><b>🍏 ${most ? `${top.map(p => esc(p.name)).join(' and ')} picked the most golden apples: ${most}` : 'Nobody reached the Garden of Hesperia'}</b><small>${apl.reduce((a, p) => a + p.apples, 0)} golden apples picked in all</small></div>`;
   const bars = G.final.map((f, k) => {
     const ps = parts[k]; const pos = ps.filter(x => x.v > 0), neg = ps.filter(x => x.v < 0).reverse();
-    return `<div class="frow"><div class="fname"><b>${k + 1}.</b> <span class="fdot" style="background:${pcol(f.pid)}"></span>${esc(G.players[f.pid].name)}</div>
+    return `<div class="frow"><div class="fname"><b>${k + 1}.</b> <span class="fdot" style="background:${pcol(f.pid)}"></span>${esc(G.players[f.pid].name)}<small class="fap">🍏${G.players[f.pid].apples}</small></div>
       <div class="fbar"><div class="fneg" style="width:${negW}%">${neg.map(x => seg(x, maxNeg)).join('')}</div><div class="fzero"></div><div class="fpos"><div class="fsegs" style="width:${(pos.reduce((a, x) => a + x.v, 0) / maxPos) * FIT * 100}%">${pos.map(x => seg(x, pos.reduce((a, y) => a + y.v, 0))).join('')}</div><b class="ftot">${f.total} ⭐</b></div></div></div>`;
   }).join('');
   const tables = G.final.map((f, i) => `<details class="fs" style="--pc:${pcol(f.pid)}"><summary><b>${i + 1}. ${esc(G.players[f.pid].name)} – ${f.total} ⭐</b></summary><table>${f.rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</table></details>`).join('');
-  return `<div class="final"><h2>🏆 Expedition complete</h2><p>${esc(G.endReason || '')}</p><div class="fchart">${legend}${bars}</div>${tables}${btn('New expedition', 'showSetup()', { cls: 'primary' })}</div>`;
+  return `<div class="final"><h2>🏆 Expedition complete</h2><p>${esc(G.endReason || '')}</p><div class="fchart">${headline}${legend}${bars}</div>${tables}${btn('New expedition', 'showSetup()', { cls: 'primary' })}</div>`;
 }
 
 // ---------- modals ----------
@@ -948,6 +964,7 @@ function newGameAsk() { openModal(`<h2>Start a new expedition?</h2><p>The curren
 
 function render() {
   if (!G) return;
+  document.body.dataset.season = G.gameOver ? 1 : G.season; // the land's colours follow the season
   trackUpdate(); renderHeader(); renderSide(); renderMap(); weatherUpdate();
   const dock = $('#boardDock'); dock.innerHTML = ui.showBoard && !G.gameOver ? boardHTML(cur()) + '<button class="dockx" onclick="ui.showBoard=false;render()" title="Hide board">✕</button>' : ''; dock.classList.toggle('open', !!(ui.showBoard && !G.gameOver));
   fitBoards();

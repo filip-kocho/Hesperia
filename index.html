@@ -166,6 +166,8 @@
   #weather .cloud { position:absolute; left:-60%; width:60%; height:46%; border-radius:50%; background:radial-gradient(closest-side, rgba(6,30,40,.16), rgba(6,30,40,0)); animation-name:tqDrift; animation-timing-function:linear; animation-iteration-count:infinite; }
   @keyframes tqDrift { from { transform:translateX(0); } to { transform:translateX(270%); } }
   #map .glow { animation:tqGlow 3.2s ease-in-out infinite; }
+  #map .goldring { animation:tqRing 2.4s ease-in-out infinite; filter:drop-shadow(0 0 6px #ffd34d); }
+  @keyframes tqRing { 0%,100% { stroke-opacity:.95; } 50% { stroke-opacity:.35; } }
   @keyframes tqGlow { 0%,100% { opacity:.55; } 50% { opacity:1; } }
   #map .puff { opacity:0; transform-box:fill-box; transform-origin:center; animation:tqPuff 3.9s ease-out infinite; }
   #map .spark { opacity:0; transform-box:fill-box; transform-origin:center; animation:tqSpark 2.6s ease-out infinite; }
@@ -179,6 +181,9 @@
   .flegend i { width:10px; height:10px; border-radius:3px; display:inline-block; }
   .frow { margin:8px 0; }
   .fname { font-size:13px; margin-bottom:3px; display:flex; align-items:center; gap:5px; }
+  .fname .fap { margin-left:auto; font-weight:800; color:#7a5a00; }
+  .fapples { display:flex; flex-direction:column; gap:2px; margin:0 0 10px; padding:8px 12px; border-radius:10px; background:linear-gradient(#fff6cf,#f6e08a); border:1px solid #c9a020; color:#3b2a10; font-size:14px; }
+  .fapples small { font-size:12px; color:#6a5a2a; }
   .fdot { width:10px; height:10px; border-radius:50%; display:inline-block; box-shadow:0 0 0 1px rgba(0,0,0,.35); }
   .fbar { display:flex; align-items:center; height:18px; }
   .fneg, .fpos { display:flex; height:100%; align-items:center; }
@@ -455,6 +460,16 @@
   .bstats { display:flex; flex-direction:column; justify-content:center; gap:4px; padding:8px 10px; border-radius:10px; font-size:12.5px; color:#3b2a10;
     background:rgba(255,248,224,.8); border:1px solid rgba(90,58,26,.45); }
   .bstats b { font-size:15px; color:#45290f; }
+  /* ---------- seasons on the map: the land's colours follow the season (body[data-season]) ---------- */
+  body[data-season="1"] .gr0 { stop-color:#b4d164; } body[data-season="1"] .gr1 { stop-color:#8fb842; } body[data-season="1"] .gr2 { stop-color:#6c9630; }
+  body[data-season="2"] .gr0 { stop-color:#d9be62; } body[data-season="2"] .gr1 { stop-color:#c09440; } body[data-season="2"] .gr2 { stop-color:#94682a; }
+  body[data-season="2"] .gtx { stroke:#6a4210; }
+  body[data-season="2"] .lf1 { fill:#c9541f; } body[data-season="2"] .lf2 { fill:#b5441a; } body[data-season="2"] .lf3 { fill:#e08a2e; } body[data-season="2"] .lfh { fill:#f6c45a; }
+  body[data-season="3"] .gr0 { stop-color:#f6f9fb; } body[data-season="3"] .gr1 { stop-color:#e1e9ee; } body[data-season="3"] .gr2 { stop-color:#c3d1da; }
+  body[data-season="3"] .gtx { stroke:#9fb3bf; }
+  body[data-season="3"] .mt0 { stop-color:#ffffff; } body[data-season="3"] .mt1 { stop-color:#dfe4e9; } body[data-season="3"] .mt2 { stop-color:#aab3bc; }
+  body[data-season="3"] .lf1 { fill:#2f5a3c; } body[data-season="3"] .lf2 { fill:#284f34; } body[data-season="3"] .lf3 { fill:#3c6b48; } body[data-season="3"] .lfh { fill:#ffffff; opacity:1; }
+  .bprev { flex-basis:100%; font-size:11.5px; color:#6a4a10; padding:1px 0 0 4px; }
   .bfeed { width:0; min-width:100%; box-sizing:border-box; display:flex; flex-wrap:wrap; align-items:center; gap:6px 16px; margin-top:7px; padding:5px 10px; border-radius:10px; font-size:12.5px; color:#3b2a10;
     background:rgba(255,248,224,.85); border:1px solid rgba(90,58,26,.45); }
   .bfeed .bf-t { font-family:var(--title); font-weight:800; color:#45290f; }
