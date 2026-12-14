@@ -19,7 +19,7 @@ const PLAYER_COLORS = [
   { name: 'Orange', hex: '#ea7a1c', light: '#f9dcc2' },
 ];
 
-// Map: radius-5 hex board (91 cells) = 84 tiles + the Garden of Hesperia in the centre + 6 starting coasts on the corners.
+// Map: radius-5 hex board (91 cells; radius 4 = 61 cells for 2–3 players, see mapR) = 84 tiles + the Garden of Hesperia in the centre + 6 starting coasts on the corners.
 const RADIUS = 5;
 // Flat-top hexes. Edge order: 0 N, 1 NE, 2 SE, 3 S, 4 SW, 5 NW. Vertex i sits between edge i and edge i+1.
 const DIRS = [[0, -1], [1, -1], [1, 0], [0, 1], [-1, 1], [-1, 0]];

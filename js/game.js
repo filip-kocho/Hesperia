@@ -9,8 +9,11 @@ function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i +
 const hkey = (q, r) => q + ',' + r;
 function hparse(k) { const [q, r] = k.split(',').map(Number); return { q, r }; }
 function nbKey(k, i) { const { q, r } = hparse(k); return hkey(q + DIRS[i][0], r + DIRS[i][1]); }
-function inMap(k) { const { q, r } = hparse(k); return Math.max(Math.abs(q), Math.abs(r), Math.abs(q + r)) <= RADIUS; }
-function allMapKeys() { const out = []; for (let q = -RADIUS; q <= RADIUS; q++) for (let r = -RADIUS; r <= RADIUS; r++) { const k = hkey(q, r); if (inMap(k)) out.push(k); } return out; }
+// seat-sized map: radius 4 for 2–3 expeditions, radius 5 for 4–6 (older saves have no radius: 5)
+function mapR() { return (typeof G !== 'undefined' && G && G.radius) || RADIUS; }
+function radiusFor(n) { return n <= 3 ? 4 : 5; }
+function inMap(k) { const { q, r } = hparse(k); return Math.max(Math.abs(q), Math.abs(r), Math.abs(q + r)) <= mapR(); }
+function allMapKeys() { const out = []; const R = mapR(); for (let q = -R; q <= R; q++) for (let r = -R; r <= R; r++) { const k = hkey(q, r); if (inMap(k)) out.push(k); } return out; }
 const edgeKey = (a, b) => (a < b ? a + '|' + b : b + '|' + a);
 const vertexCells = (k, i) => [k, nbKey(k, i), nbKey(k, (i + 1) % 6)];
 const vertexKey = (k, i) => vertexCells(k, i).slice().sort().join('|');
@@ -109,7 +112,7 @@ function newGame(names) {
   G = {
     version: 1, year: 1, season: 0, turnIdx: 0, phase: 'collect', gameOver: false, nextId: 1,
     players: [], order: [], cells: {}, bag: [], units: [], buildings: [], links: [], log: [], pending: [],
-    decks: {}, event: null, eventHistory: [], turn: null, endReason: null, handoff: true,
+    decks: {}, event: null, eventHistory: [], turn: null, endReason: null, handoff: true, radius: radiusFor(n),
   };
   // bag
   // sort the lands into piles by centre spot, shuffle each pile, count off the mix for this many expeditions;
@@ -128,12 +131,12 @@ function newGame(names) {
   G.cells[hkey(0, 0)] = { def: 'center', rot: 0, tokens: 0 };
   const seats = SEATS[n];
   for (let c = 0; c < 6; c++) {
-    const k = hkey(DIRS[c][0] * RADIUS, DIRS[c][1] * RADIUS);
+    const k = hkey(DIRS[c][0] * G.radius, DIRS[c][1] * G.radius);
     G.cells[k] = { def: 'start', rot: c, tokens: 0 };
   }
   names.forEach((name, i) => {
     const corner = seats[i];
-    const startCell = hkey(DIRS[corner][0] * RADIUS, DIRS[corner][1] * RADIUS);
+    const startCell = hkey(DIRS[corner][0] * G.radius, DIRS[corner][1] * G.radius);
     const p = {
       id: i, name: name || PLAYER_COLORS[i].name, color: i, sun: i + 1,
       res: { f: 4, w: 4, s: 2, m: 1 }, pp: 0, apples: 0, conquest: 0,
