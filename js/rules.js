@@ -85,7 +85,7 @@ function rulesChapters() {
       <h4>Moving</h4>
       <ul class="rlist">
         <li>Each unit may move once. <b>Explorers</b> walk 1 land, plus 2 extra steps along roads (forest edges and bridges) for each Monument you own.</li>
-        <li><b>Ships</b> sail 1 water step through connected water, plus 2 per Lighthouse. A ship leaves its bay only through one of that bay's ocean edges, and cannot pass under a bridge.</li>
+        <li><b>Ships</b> sail 1 water step through connected water, plus 2 per Lighthouse. A ship leaves its bay only through one of that bay's ocean edges, and cannot pass under a bridge. <b>Open sea:</b> a ship whose water touches the edge of the world may sail out around the map and back in at any land next to that open water (1 step).</li>
         <li>Moving onto a ★ token takes it: draw a <b>Treasure</b> card.</li>
       </ul>
       <h4>Invoking new units</h4>

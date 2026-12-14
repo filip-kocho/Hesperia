@@ -522,14 +522,27 @@ function shipReach(u) {
   while (q.length) {
     const s = q.shift(); if (s.n <= 0) continue;
     (cellRuns(G.cells[s.k])[s.run] || []).forEach(i => {
-      const nk = nbKey(s.k, i); const nc = G.cells[nk]; if (!nc) return;
+      const nk = nbKey(s.k, i); const nc = G.cells[nk];
+      const step = (mk, nrun) => {
+        const key = mk + '#' + nrun; const n = s.n - 1;
+        if (best[key] !== undefined && best[key] >= n) return;
+        best[key] = n;
+        if (!out.has(mk) && !(mk === u.cell && nrun === r0)) out.set(mk, nrun);
+        q.push({ k: mk, run: nrun, n });
+      };
+      if (!nc) {
+        // open sea at the edge of the world: sail out and come back in at any land with an ocean edge facing that water
+        for (let j = 0; j < 6; j++) {
+          const mk = nbKey(nk, j); const mc = G.cells[mk]; if (!mc) continue;
+          const nrun = runIndexAt(mc, (j + 3) % 6); if (nrun < 0) continue;
+          if (mk === s.k && nrun === s.run) continue;
+          step(mk, nrun);
+        }
+        return;
+      }
       if (linkAt(edgeKey(s.k, nk))) return; // a bridge blocks the passage for ships
       const nrun = runIndexAt(nc, (i + 3) % 6); if (nrun < 0) return;
-      const key = nk + '#' + nrun; const n = s.n - 1;
-      if (best[key] !== undefined && best[key] >= n) return;
-      best[key] = n;
-      if (!out.has(nk) && !(nk === u.cell && nrun === r0)) out.set(nk, nrun);
-      q.push({ k: nk, run: nrun, n });
+      step(nk, nrun);
     });
   }
   return out;
