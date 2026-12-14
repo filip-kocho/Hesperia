@@ -106,7 +106,8 @@ function rulesChapters() {
       ${rulesTable(['Piece', 'Conquering cost'], ['explorer', 'camp', 'ship', 'harbor', 'market', 'sawmill', 'quarry', 'forge', 'lighthouse'].map(t => [t === 'lighthouse' ? '🗼🛕🗿 Any Wonder' : `${BOARD[t].icon} ${BOARD[t].name}`, costStr({ ...conquerBase(t), m: (conquerBase(t).m || 0) + 1 })]), 'small')}`],
     ['build', 'IV. Build', `
       <p>You may build on every land where one of your <b>explorers or ships</b> stands. Pay the cost of the <b>next</b> piece of that type on your board; its prestige counts at once.</p>
-      <p><b>Occupied lands:</b> you may not build on a land that already holds another player's building. A sawmill, quarry or market spot touches two or three lands, so none of them may hold a rival building. Bridges are not affected. To take over an occupied land, conquer it.</p>
+      <p><b>Occupied lands:</b> you may not build on a land that holds <b>any piece of another player</b> – an explorer, a ship or any building. A sawmill, quarry or market spot touches two or three lands, so none of them may be occupied. Bridges are not affected. To take over an occupied land, conquer it.</p>
+      <p><b>Homes for your units:</b> you may never have more Explorers on the map than Camps, nor more Ships than Harbors. If you lose a Camp or Harbor (conquered, destroyed or dismantled), at once return the extra Explorers or Ships to your board – the most recently placed first.</p>
       ${rulesTable(['Building', 'Where', 'Cost (1st, 2nd…)', 'Prestige', 'Row bonus', 'Benefit'], buildRows, 'small')}
       <ul class="rlist">
         <li><b>Pairs:</b> the prestige of a camp counts only while the explorer of the same number is on the map too; the same for harbors and ships.</li>

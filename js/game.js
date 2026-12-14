@@ -273,6 +273,7 @@ function applyYearEvent(e) {
     });
     const lost = before - G.buildings.length;
     if (lost) log(`🌋 The earthquake destroys ${lost} buildings around the centre.`);
+    trimAllUnits();
   }
 }
 
@@ -729,8 +730,23 @@ function attack(targetId) {
   if (r.why) log(`⚔️ ${p.name} conquers ${r.victim.name}'s ${name} (paid ${costStr(cost)}).${vStr} No ${name} to put in its place (${r.why}): ${p.name} ${r.gainPP ? `gains ${r.gainPP} prestige and` : "takes"} 2 conquering tokens.${lostStr}`, 'warn');
   else log(`⚔️ ${p.name} conquers ${r.victim.name}'s ${name} (paid ${costStr(cost)}) and puts their own ${name} there${r.gainPP ? ` (+${r.gainPP} prestige)` : ''}, taking a conquering token.${vStr}${lostStr}`, 'warn');
   if (baseStr) log(baseStr);
+  trimUnits(r.victim);
   return null;
 }
+// A player may never have more Explorers on the map than Camps, nor more Ships than Harbors.
+// When a camp or harbor is lost, the extra units return to the board (the most recently placed first).
+function trimUnits(p) {
+  const out = [];
+  [['explorer', 'camp'], ['ship', 'harbor']].forEach(([u, home]) => {
+    let extra = countOf(p, u) - countOf(p, home);
+    if (extra <= 0) return;
+    const gone = unitsOf(p, u).sort((a, b) => b.id - a.id).slice(0, extra).map(x => x.id);
+    G.units = G.units.filter(x => !gone.includes(x.id));
+    out.push(`${extra} ${BOARD[u].name}${extra > 1 ? 's' : ''}`);
+  });
+  if (out.length) log(`↩️ ${p.name} has more units than homes: ${out.join(' and ')} return to the board.`, 'warn');
+}
+function trimAllUnits() { G.players.forEach(trimUnits); }
 // A player always has a Base Camp: when it is conquered, their oldest remaining camp becomes the new one
 // (its +1🐟 +1🪵 income, and the place Medics send hungry explorers).
 function moveBase(p) {
@@ -743,8 +759,8 @@ function moveBase(p) {
 function buildOptions(p) {
   const opts = []; const seen = new Set();
   const pres = presenceCells(p, true);
-  // a land that already holds another player's building is closed to you (bridges are neutral and not affected)
-  const rival = new Set(); G.buildings.forEach(b => { if (b.owner !== p.id) locCells(b.loc).forEach(c => rival.add(c)); });
+  // a land that holds any piece of another player (building, explorer or ship) is closed to you (bridges are neutral and not affected)
+  const rival = new Set(); G.buildings.forEach(b => { if (b.owner !== p.id) locCells(b.loc).forEach(c => rival.add(c)); }); G.units.forEach(u => { if (u.owner !== p.id) rival.add(u.cell); });
   const push = o => { if (o.type !== 'bridge' && o.cells.some(c => rival.has(c))) return; if (!seen.has(o.id)) { seen.add(o.id); opts.push(o); } };
   pres.forEach(k => {
     const cell = G.cells[k]; const def = tdef(cell);
@@ -851,6 +867,7 @@ function demolish(bid) {
   G.buildings = G.buildings.filter(x => x.id !== bid);
   gain(p, refund); capRes(p);
   log(`🔨 ${p.name} dismantles a ${BOARD[b.type].name} and recovers ${costStr(refund)}.`);
+  trimUnits(p);
   return null;
 }
 
