@@ -196,7 +196,7 @@ const BIT = {
   explorer: { w: 15, h: 54, d: 'M-15,0 L-11,-24 Q-16,-26 -14,-31 L-7,-33 Q-10,-38 -8,-43 L-12,-43 L-9,-46 L-6,-54 L6,-54 L9,-46 L12,-43 L8,-43 Q10,-38 7,-33 L14,-31 Q16,-26 11,-24 L15,0 Z', det: '<path d="M-12,-43 L12,-43" stroke="DK" stroke-width="2"/><path d="M15,-26 L19,0" stroke="#6e4a24" stroke-width="2.6" stroke-linecap="round"/>' },
   ship: { w: 28, h: 56, d: 'M-28,-14 L28,-14 L21,0 L-21,0 Z M-2,-16 L-2,-54 L22,-19 Z M-6,-16 L-6,-44 L-24,-19 Z', det: '<path d="M-26,-10 L26,-10" stroke="DK" stroke-width="2"/><path d="M-4,-14 L-4,-56" stroke="#6e4a24" stroke-width="2.4"/>' },
 };
-const BIT_U = 0.72; // bit units -> map pixels
+const BIT_U = 0.5; // bit units -> map pixels (small enough for three figures on one land)
 // one wooden bit: cast shadow, the darker side (its thickness), the painted face, a shine and its carved details
 function bitSVG(type, col, { shadow = true } = {}) {
   const b = BIT[type]; if (!b) return '';
@@ -207,7 +207,7 @@ function bitSVG(type, col, { shadow = true } = {}) {
   return s + b.det.replace(/DK/g, dk);
 }
 // how far below the spot's centre a piece stands, so it rises over its spot
-function bitLift(R) { return R * 0.45; }
+function bitLift(R) { return R * 0.25; } // the figure stands with its base on its spot
 // a building on the map: the bit, standing on its spot (R = the spot's radius, used only to place it)
 function buildingPiece(type, col, R) {
   if (!BIT[type]) return mini3D(type, col);

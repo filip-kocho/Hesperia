@@ -146,8 +146,8 @@ document.addEventListener('DOMContentLoaded', () => { ensureArtDefs(); iconizeNo
 // ---------- map art: units, sea and decorations ----------
 function unitSprite(type, col, sel) {
   // wooden bits: a hatted pawn for explorers, a boat with two sails for ships
-  const ring = sel ? `<ellipse cx="1" cy="${type === 'explorer' ? 12 : 9}" rx="${type === 'explorer' ? 14 : 22}" ry="6" fill="none" stroke="#ffe24a" stroke-width="3"/>` : '';
-  return `${ring}<g transform="translate(0,${type === 'explorer' ? 12 : 9}) scale(${BIT_U})">${bitSVG(type, col)}</g>`;
+  const ring = sel ? `<ellipse cx="1" cy="${type === 'explorer' ? 7 : 6}" rx="${type === 'explorer' ? 10 : 16}" ry="6" fill="none" stroke="#ffe24a" stroke-width="3"/>` : '';
+  return `${ring}<g transform="translate(0,${type === 'explorer' ? 7 : 6}) scale(${BIT_U})">${bitSVG(type, col)}</g>`;
 }
 // a sailing ship picture for the scenery (not a game piece)
 function sailSprite(col) {
@@ -299,7 +299,7 @@ function clashSVG() {
 
 // a building going up: it rises in stages behind a scaffold while a hammer works and dust puffs from its base
 function buildSite(type, col, f, R) {
-  const k = R / 12.5, lift = bitLift(R);
+  const k = R / 12.5 * 0.7, lift = bitLift(R);
   const d = fxDelay(f);
   const dust = [-9, -3, 4, 10].map((x, i) => `<circle cx="${x}" cy="0" r="${3.5 + (i % 2)}" class="dust" style="--bx:${x * 0.6}px;${d.replace(/-(\d+)ms/, (m, n) => '-' + (+n + i * 140) + 'ms')}"/>`).join('');
   const scaf = `<g class="scaf" style="${d}" stroke="#7a5026" stroke-width="1.1" stroke-linecap="round"><path d="M-11,0 L-11,-21 M11,0 L11,-21 M-12,-16 L12,-16 M-12,-8 L12,-8 M-11,0 L11,-16 M-11,-16 L11,-8"/></g>`;
@@ -441,7 +441,7 @@ function renderMap() {
     us.forEach(u => {
       const sel = t && t.sel === u.id; const moved = t && t.moved.includes(u.id) && u.owner === p.id;
       let px, py;
-      if (u.type === 'explorer') { px = x + (ex.indexOf(u) - (ex.length - 1) / 2) * 21; py = y + S * 0.44; } // explorers stand in front of the centre building
+      if (u.type === 'explorer') { px = x + (ex.indexOf(u) - (ex.length - 1) / 2) * 16; py = y + S * 0.42; } // explorers stand in front of the centre building
       else {
         const run = shipRun(u); const slot = shipSlots[run] = (shipSlots[run] || 0) + 1;
         const w = waterPoint(cell.def, cell.rot, cellRuns(cell)[run] || [0], slot - 1); px = x + w.x; py = y + w.y;
