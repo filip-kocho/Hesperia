@@ -84,6 +84,7 @@ const TOKEN_ART = {
   w: '<circle r="13" fill="#8a5a2b" stroke="#3f2810" stroke-width="2"/><rect x="-8" y="-4.5" width="15" height="9" rx="4.5" fill="#f1dcb2"/><circle cx="7" r="4.5" fill="#d9b77c" stroke="#8a5a2b" stroke-width="1"/><circle cx="7" r="1.6" fill="none" stroke="#8a5a2b" stroke-width="0.8"/>',
   f: '<circle r="13" fill="#2d6c9c" stroke="#163a57" stroke-width="2"/><path d="M-8,0 Q-1,-7 5,0 Q-1,7 -8,0 Z M5,0 L10,-4.5 L10,4.5 Z" fill="#eaf4fb"/><circle cx="-4" cy="-1" r="1" fill="#2d6c9c"/>',
   s: '<circle r="13" fill="#77736b" stroke="#3a3833" stroke-width="2"/><path d="M-9,5 L-6,-2 L0,-4 L3,2 L1,6 Z" fill="#ece8df"/><path d="M1,6 L4,-3 L9,-1 L9,6 Z" fill="#d1ccc1"/>',
+  t: '<circle r="13" fill="#b8860b" stroke="#5c3d05" stroke-width="2"/><circle r="10.4" fill="none" stroke="#ffe28a" stroke-width="0.9" opacity="0.8"/><path d="M0,-8.6 L2.4,-2.9 L8.4,-2.6 L3.8,1.3 L5.3,7.2 L0,4 L-5.3,7.2 L-3.8,1.3 L-8.4,-2.6 L-2.4,-2.9 Z" fill="#fff3b8" stroke="#7a5306" stroke-width="0.7" stroke-linejoin="round"/>',
   m: '<circle r="13" fill="#46525d" stroke="#1f262c" stroke-width="2"/><path d="M-9,5 L-5,-4 L6,-4 L9,5 Z" fill="#dfe6ec"/><path d="M-5,-4 L6,-4 L4,-1 L-3,-1 Z" fill="#ffffff"/>',
 };
 const TOKEN_R = 6.8;
@@ -302,7 +303,7 @@ function tileArt(defId, rot, opts = {}) {
   for (let i = 0; i < def.res.w; i++) { const p = take(); s += gToken('w', p.x, p.y); }
   for (let i = 0; i < def.res.s; i++) { const p = take(); s += gToken('s', p.x, p.y); }
   for (let i = 0; i < def.res.m; i++) { const p = take(); s += gToken('m', p.x, p.y); }
-  for (let i = 0; i < tr; i++) { const p = take(); s += gChest(p.x, p.y); }
+  for (let i = 0; i < tr; i++) { const p = take(); s += gToken('t', p.x, p.y); } // treasure: a gold star token
   s += `</g>`;
   artRot = 0;
   return s;

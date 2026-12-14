@@ -36,7 +36,7 @@ function rulesChapters() {
         <li><b>Harbor docks</b> – blue docks on the coastline.</li>
         <li><b>Bridge spots</b> – small grey squares facing the water. Two facing spots on neighbouring lands can carry a bridge.</li>
         <li><b>Resources</b> – round tokens for fish 🐟, wood 🪵, stone 🪨 and metal 🔩 are what the land yields: one token is one resource each Collect.</li>
-        <li><b>Treasure chests</b> – a ★ token is placed on each when the land is explored.</li>
+        <li><b>Treasures</b> – each gold ★ token on a land is a treasure, placed when the land is explored.</li>
       </ul>
       <h4>Your player board</h4>
       <p>Every piece starts on your board and goes to the map when you build or invoke it. The board shows what the next piece costs, how much prestige it brings, its benefit and how much it eats. Beneath each camp house is its <b>storehouse</b>; your distant discoveries and spyglass markers live here too, and the top bar shows your golden apples. Open it with <b>Board</b> or click a player's name.</p>
@@ -77,7 +77,7 @@ function rulesChapters() {
       <ol class="rlist">
         <li><b>Draw</b> a land from the bag.</li>
         <li><b>Place</b> it on an empty space next to a land where one of your <b>explorers or ships</b> stands. Rotate it as you like; every edge that touches a land must match it, and edges facing the open sea around the map must be ocean. The game shows the fitting spaces in green.</li>
-        <li>Put a ★ token on every treasure chest of the new land.</li>
+        <li>Put a ★ token on every treasure spot of the new land.</li>
       </ol>
       <p><b>Does not fit?</b> The land becomes a <b>Distant Discovery</b>: it goes to your board under your next spyglass marker, which costs prestige at the end. In a later Explore phase, instead of drawing, you may pay the marker's cost to place a stored land and take the marker back.</p>
       ${rulesTable(['Marker', 'Penalty', 'Cost to explore it later'], markers)}`],
