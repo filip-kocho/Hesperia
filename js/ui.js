@@ -144,15 +144,10 @@ new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) {
 document.addEventListener('DOMContentLoaded', () => { ensureArtDefs(); iconizeNode(document.body); });
 
 // ---------- map art: units, sea and decorations ----------
-// the round base an explorer stands on, in the owner's colour, so pawns read at a glance
-function pawnDisc(col) {
-  return `<ellipse cx="1" cy="13.6" rx="11" ry="4.2" fill="#071a10" opacity="0.35"/><ellipse cx="0.5" cy="12.4" rx="10.4" ry="3.9" fill="${shadeHex(col, 0.55)}"/><ellipse cx="0.5" cy="11.2" rx="10.4" ry="3.9" fill="${col}" stroke="${shadeHex(col, 0.4)}" stroke-width="0.8"/><ellipse cx="-1.5" cy="10.4" rx="5.5" ry="1.6" fill="#fff" opacity="0.25"/>`;
-}
 function unitSprite(type, col, sel) {
-  // painted wooden pieces: a standing meeple for explorers, a wooden boat for ships
-  const ring = sel ? `<ellipse cx="1" cy="${type === 'explorer' ? 12 : 9}" rx="${type === 'explorer' ? 14 : 16}" ry="6" fill="none" stroke="#ffe24a" stroke-width="3"/>` : '';
-  if (type === 'explorer') return `${ring}${pawnDisc(col)}<g transform="translate(0,-1) scale(1.35)">${mini3D('explorer', col)}</g>`;
-  return `${ring}<g transform="translate(0,1)">${mini3D('ship', col)}</g>`;
+  // wooden bits: a hatted pawn for explorers, a boat with two sails for ships
+  const ring = sel ? `<ellipse cx="1" cy="${type === 'explorer' ? 12 : 9}" rx="${type === 'explorer' ? 14 : 22}" ry="6" fill="none" stroke="#ffe24a" stroke-width="3"/>` : '';
+  return `${ring}<g transform="translate(0,${type === 'explorer' ? 12 : 9}) scale(${BIT_U})">${bitSVG(type, col)}</g>`;
 }
 // a sailing ship picture for the scenery (not a game piece)
 function sailSprite(col) {
@@ -304,13 +299,13 @@ function clashSVG() {
 
 // a building going up: it rises in stages behind a scaffold while a hammer works and dust puffs from its base
 function buildSite(type, col, f, R) {
-  const { k, ty } = miniOnBase(R);
+  const k = R / 12.5, lift = bitLift(R);
   const d = fxDelay(f);
-  const dust = [-9, -3, 4, 10].map((x, i) => `<circle cx="${x}" cy="8" r="${3.5 + (i % 2)}" class="dust" style="--bx:${x * 0.6}px;${d.replace(/-(\d+)ms/, (m, n) => '-' + (+n + i * 140) + 'ms')}"/>`).join('');
-  const scaf = `<g class="scaf" style="${d}" stroke="#7a5026" stroke-width="1.1" stroke-linecap="round"><path d="M-11,10 L-11,-11 M11,10 L11,-11 M-12,-6 L12,-6 M-12,2 L12,2 M-11,10 L11,-6 M-11,-6 L11,2"/></g>`;
+  const dust = [-9, -3, 4, 10].map((x, i) => `<circle cx="${x}" cy="0" r="${3.5 + (i % 2)}" class="dust" style="--bx:${x * 0.6}px;${d.replace(/-(\d+)ms/, (m, n) => '-' + (+n + i * 140) + 'ms')}"/>`).join('');
+  const scaf = `<g class="scaf" style="${d}" stroke="#7a5026" stroke-width="1.1" stroke-linecap="round"><path d="M-11,0 L-11,-21 M11,0 L11,-21 M-12,-16 L12,-16 M-12,-8 L12,-8 M-11,0 L11,-16 M-11,-16 L11,-8"/></g>`;
   const hammer = `<g class="hammer" style="${d}"><path d="M0,0 L0,-9" stroke="#6b4318" stroke-width="1.6" stroke-linecap="round"/><rect x="-3.2" y="-11.5" width="6.4" height="3" rx="0.6" fill="#8d97a0" stroke="#3b4248" stroke-width="0.6"/></g>`;
   const sparks = [0, 1, 2].map(i => `<circle r="0.9" class="spk" style="--sx:${[-5, 2, 6][i]}px;${d}" fill="#ffd25a"/>`).join('');
-  return `<g class="site">${hexBase(R, col)}<g transform="translate(0,${f1(ty)}) scale(${f1(k)})">${dust}<g class="bld" style="${d}">${mini3D(type, col)}</g>${scaf}<g transform="translate(13,-4)">${hammer}<g transform="translate(-6,-6)">${sparks}</g></g></g></g>`;
+  return `<g class="site" transform="translate(0,${f1(lift)})"><g transform="scale(${f1(k)})">${dust}</g><g class="bld" style="${d}"><g transform="scale(${BIT_U})">${bitSVG(type, col)}</g></g><g transform="scale(${f1(k)})">${scaf}<g transform="translate(13,-14)">${hammer}<g transform="translate(-6,-6)">${sparks}</g></g></g></g>`;
 }
 
 // pieces that arrive since the last picture drop onto the table with a small bounce

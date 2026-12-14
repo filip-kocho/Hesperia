@@ -180,9 +180,36 @@ function hexBase(R, col) {
     + `<polygon points="${hexPts(R * 0.84, 0, -t * 0.5)}" fill="none" stroke="${tint(col, 0.45)}" stroke-opacity="0.75" stroke-width="${f1(Math.max(0.6, R * 0.06))}"/>`
     + `<polygon points="${hexPts(R, 0, -t * 0.5)}" fill="url(#pcShine)" opacity="0.6"/>`;
 }
-// where the miniature stands on a base of radius R: its scale and how far down its feet go
-function miniOnBase(R) { const k = R / 12.5; return { k, ty: R * 0.2 - 8.6 * k }; }
+// ---------- wooden bits ----------
+// Every piece is one painted wooden shape in the player's colour with a visible thickness, like the bits in a box.
+// Drawn standing on y = 0 in "bit units"; height follows importance: wonders tallest, camps lowest.
+const BIT = {
+  camp: { w: 20, h: 28, d: 'M-20,0 L-3,-28 L20,0 Z', det: '<path d="M-3,-10 L-8,0 L2,0 Z" fill="DK"/>' },
+  harbor: { w: 20, h: 38, d: 'M-20,0 L-20,-6 L-13,-6 L-13,-26 L0,-38 L13,-26 L13,-6 L20,-6 L20,0 Z', det: '<rect x="-4" y="-18" width="8" height="12" rx="4" fill="DK"/>' },
+  sawmill: { w: 22, h: 42, d: 'M-22,0 L-22,-26 L0,-42 L22,-26 L22,0 Z', det: '<circle cy="-17" r="9" fill="none" stroke="DK" stroke-width="2.4" stroke-dasharray="3 2"/><circle cy="-17" r="2.6" fill="DK"/>' },
+  quarry: { w: 22, h: 36, d: 'M-22,0 L-18,-24 L-6,-36 L10,-32 L22,-14 L22,0 Z', det: '<path d="M-10,-6 L6,-22 M2,-26 Q10,-24 12,-16" fill="none" stroke="DK" stroke-width="2.6" stroke-linecap="round"/>' },
+  market: { w: 28, h: 38, d: 'M-22,0 L-22,-22 L-28,-22 L-22,-38 L22,-38 L28,-22 L22,-22 L22,0 Z', det: '<path d="M-22,-22 L22,-22" stroke="DK" stroke-width="2"/><path d="M-11,-38 L-14,-22 M0,-38 L0,-22 M11,-38 L14,-22" stroke="DK" stroke-width="1.6"/><rect x="-14" y="-14" width="28" height="6" rx="1.5" fill="DK"/>' },
+  forge: { w: 24, h: 54, d: 'M-24,0 L-24,-30 L-4,-48 L8,-37 L8,-54 L17,-54 L17,-29 L24,-24 L24,0 Z', det: '<rect x="-14" y="-20" width="12" height="20" rx="6" fill="DK"/><rect x="5" y="-22" width="10" height="9" fill="DK"/>' },
+  lighthouse: { w: 15, h: 88, d: 'M-15,0 L-10,-62 L-13,-62 L-13,-68 L-8,-68 L-8,-80 L0,-88 L8,-80 L8,-68 L13,-68 L13,-62 L10,-62 L15,0 Z', det: '<rect x="-6" y="-78" width="12" height="8" fill="#ffe58a"/><path d="M-12,-40 L12,-40 M-11,-20 L11,-20" stroke="DK" stroke-width="3"/>' },
+  temple: { w: 36, h: 66, d: 'M-34,0 L-34,-7 L-29,-7 L-29,-42 L-36,-42 L0,-66 L36,-42 L29,-42 L29,-7 L34,-7 L34,0 Z', det: '<path d="M-20,-38 L-20,-8 M-7,-38 L-7,-8 M7,-38 L7,-8 M20,-38 L20,-8" stroke="DK" stroke-width="2.6"/><path d="M-29,-42 L29,-42" stroke="DK" stroke-width="2"/>' },
+  monument: { w: 20, h: 88, d: 'M-20,0 L-20,-12 L-11,-12 L-8,-76 L0,-88 L8,-76 L11,-12 L20,-12 L20,0 Z', det: '<path d="M0,-70 L0,-22" stroke="DK" stroke-width="1.6"/><path d="M-20,-12 L20,-12" stroke="DK" stroke-width="2"/>' },
+  explorer: { w: 15, h: 54, d: 'M-15,0 L-11,-24 Q-16,-26 -14,-31 L-7,-33 Q-10,-38 -8,-43 L-12,-43 L-9,-46 L-6,-54 L6,-54 L9,-46 L12,-43 L8,-43 Q10,-38 7,-33 L14,-31 Q16,-26 11,-24 L15,0 Z', det: '<path d="M-12,-43 L12,-43" stroke="DK" stroke-width="2"/><path d="M15,-26 L19,0" stroke="#6e4a24" stroke-width="2.6" stroke-linecap="round"/>' },
+  ship: { w: 28, h: 56, d: 'M-28,-14 L28,-14 L21,0 L-21,0 Z M-2,-16 L-2,-54 L22,-19 Z M-6,-16 L-6,-44 L-24,-19 Z', det: '<path d="M-26,-10 L26,-10" stroke="DK" stroke-width="2"/><path d="M-4,-14 L-4,-56" stroke="#6e4a24" stroke-width="2.4"/>' },
+};
+const BIT_U = 0.72; // bit units -> map pixels
+// one wooden bit: cast shadow, the darker side (its thickness), the painted face, a shine and its carved details
+function bitSVG(type, col, { shadow = true } = {}) {
+  const b = BIT[type]; if (!b) return '';
+  const dk = shadeHex(col, 0.55), ed = shadeHex(col, 0.4);
+  let s = shadow ? `<ellipse cx="4" cy="0.5" rx="${b.w + 3}" ry="4.5" fill="#06180f" opacity="0.28"/>` : '';
+  for (let k = 5; k >= 1; k--) s += `<path d="${b.d}" transform="translate(${f1(k * 1.1)},${f1(-k * 0.9)})" fill="${dk}"/>`;
+  s += `<path d="${b.d}" fill="${col}" stroke="${ed}" stroke-width="0.8" stroke-linejoin="round"/><path d="${b.d}" fill="url(#pcShine)" opacity="0.5"/>`;
+  return s + b.det.replace(/DK/g, dk);
+}
+// how far below the spot's centre a piece stands, so it rises over its spot
+function bitLift(R) { return R * 0.45; }
+// a building on the map: the bit, standing on its spot (R = the spot's radius, used only to place it)
 function buildingPiece(type, col, R) {
-  const { k, ty } = miniOnBase(R);
-  return hexBase(R, col) + `<g transform="translate(0,${f1(ty)}) scale(${f1(k)})">${mini3D(type, col)}</g>`;
+  if (!BIT[type]) return mini3D(type, col);
+  return `<g transform="translate(0,${f1(bitLift(R))}) scale(${BIT_U})">${bitSVG(type, col)}</g>`;
 }
