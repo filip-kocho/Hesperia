@@ -743,7 +743,9 @@ function moveBase(p) {
 function buildOptions(p) {
   const opts = []; const seen = new Set();
   const pres = presenceCells(p, true);
-  const push = o => { if (!seen.has(o.id)) { seen.add(o.id); opts.push(o); } };
+  // a land that already holds another player's building is closed to you (bridges are neutral and not affected)
+  const rival = new Set(); G.buildings.forEach(b => { if (b.owner !== p.id) locCells(b.loc).forEach(c => rival.add(c)); });
+  const push = o => { if (o.type !== 'bridge' && o.cells.some(c => rival.has(c))) return; if (!seen.has(o.id)) { seen.add(o.id); opts.push(o); } };
   pres.forEach(k => {
     const cell = G.cells[k]; const def = tdef(cell);
     // centre spot
