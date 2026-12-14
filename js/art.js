@@ -79,6 +79,17 @@ function gMetal(x, y) {
   return `<g transform="translate(${f1(x)},${f1(y)})${UP()}"><path d="M-6,3 L-3,-3 L5,-3 L6,3 Z" fill="#8e3f22" stroke="#5a2510" stroke-width="0.6"/>`
     + `<path d="M-3.5,1 L4.5,1 M-2,-1.2 L4,-1.2" stroke="#e3a27a" stroke-width="0.8"/></g>`;
 }
+// resources printed on the lands as round tokens, one token per resource (a big fish shows as two fish tokens)
+const TOKEN_ART = {
+  w: '<circle r="13" fill="#8a5a2b" stroke="#3f2810" stroke-width="2"/><rect x="-8" y="-4.5" width="15" height="9" rx="4.5" fill="#f1dcb2"/><circle cx="7" r="4.5" fill="#d9b77c" stroke="#8a5a2b" stroke-width="1"/><circle cx="7" r="1.6" fill="none" stroke="#8a5a2b" stroke-width="0.8"/>',
+  f: '<circle r="13" fill="#2d6c9c" stroke="#163a57" stroke-width="2"/><path d="M-8,0 Q-1,-7 5,0 Q-1,7 -8,0 Z M5,0 L10,-4.5 L10,4.5 Z" fill="#eaf4fb"/><circle cx="-4" cy="-1" r="1" fill="#2d6c9c"/>',
+  s: '<circle r="13" fill="#77736b" stroke="#3a3833" stroke-width="2"/><path d="M-9,5 L-6,-2 L0,-4 L3,2 L1,6 Z" fill="#ece8df"/><path d="M1,6 L4,-3 L9,-1 L9,6 Z" fill="#d1ccc1"/>',
+  m: '<circle r="13" fill="#46525d" stroke="#1f262c" stroke-width="2"/><path d="M-9,5 L-5,-4 L6,-4 L9,5 Z" fill="#dfe6ec"/><path d="M-5,-4 L6,-4 L4,-1 L-3,-1 Z" fill="#ffffff"/>',
+};
+const TOKEN_R = 6.8;
+function gToken(kind, x, y) {
+  return `<g class="rtok" transform="translate(${f1(x)},${f1(y)})${UP()} scale(${f1(TOKEN_R / 13)})"><circle cx="2.4" cy="3" r="13" fill="#0b1f12" opacity="0.3"/>${TOKEN_ART[kind]}</g>`;
+}
 function gChest(x, y) {
   return `<g transform="translate(${f1(x)},${f1(y)})${UP()}"><rect x="-5" y="-2" width="10" height="6" rx="1" fill="#7a4818" stroke="#3d2208" stroke-width="0.6"/>`
     + `<path d="M-5,-2 Q0,-6.5 5,-2 Z" fill="#94591f" stroke="#3d2208" stroke-width="0.6"/><rect x="-1.2" y="-1.6" width="2.4" height="2.6" fill="#ffd23d"/></g>`;
@@ -274,8 +285,7 @@ function tileArt(defId, rot, opts = {}) {
     placed.push({ x: c.x, y: c.y, rad }); return c;
   };
   const upright = a => { a = ((a + 90) % 180 + 180) % 180 - 90; return a; }; // keep fish the right way up on the map
-  for (let i = 0; i < def.big; i++) { const c = putFish(10, 3.5, 11); if (c) s += gBigFish(c.x, c.y, upright(c.th + R + 90)); }
-  for (let i = 0; i < def.res.f - def.big * 2; i++) { const c = putFish(6, 4.5, 8); if (c) s += gFishGroup(c.x, c.y, upright(c.th + R + 90) - 15); }
+  for (let i = 0; i < def.res.f; i++) { const c = putFish(6, 6, TOKEN_R + 1); if (c) s += gToken('f', c.x, c.y); } // a big fish counts as two
 
   // land resources
   const spots = [];
@@ -286,12 +296,12 @@ function tileArt(defId, rot, opts = {}) {
   for (let k = 0; k < 12; k++) { const th = k * 30 + 15; const o = LR(th); if (o.r > S * 0.38) spots.push(polar(th, Math.max(S * 0.33, o.r - 7))); }
   const used = [];
   const take = () => {
-    for (const p of spots) if (!used.some(u => Math.hypot(u.x - p.x, u.y - p.y) < 11)) { used.push(p); return p; }
+    for (const p of spots) if (!used.some(u => Math.hypot(u.x - p.x, u.y - p.y) < 2 * TOKEN_R + 1.5)) { used.push(p); return p; }
     const p = polar(30 + used.length * 70, S * 0.34); used.push(p); return p;
   };
-  for (let i = 0; i < def.res.w; i++) { const p = take(); s += gTree(p.x, p.y); }
-  for (let i = 0; i < def.res.s; i++) { const p = take(); s += gRocks(p.x, p.y); }
-  for (let i = 0; i < def.res.m; i++) { const p = take(); s += gMetal(p.x, p.y); }
+  for (let i = 0; i < def.res.w; i++) { const p = take(); s += gToken('w', p.x, p.y); }
+  for (let i = 0; i < def.res.s; i++) { const p = take(); s += gToken('s', p.x, p.y); }
+  for (let i = 0; i < def.res.m; i++) { const p = take(); s += gToken('m', p.x, p.y); }
   for (let i = 0; i < tr; i++) { const p = take(); s += gChest(p.x, p.y); }
   s += `</g>`;
   artRot = 0;

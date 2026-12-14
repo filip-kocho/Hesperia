@@ -35,7 +35,7 @@ function rulesChapters() {
         <li><b>Market thirds</b> – yellow corners. Where three of them meet, a market can be built.</li>
         <li><b>Harbor docks</b> – blue docks on the coastline.</li>
         <li><b>Bridge spots</b> – small grey squares facing the water. Two facing spots on neighbouring lands can carry a bridge.</li>
-        <li><b>Resources</b> – pictured fish 🐟, trees 🪵, rocks 🪨 and ore 🔩 are what the land yields.</li>
+        <li><b>Resources</b> – round tokens for fish 🐟, wood 🪵, stone 🪨 and metal 🔩 are what the land yields: one token is one resource each Collect.</li>
         <li><b>Treasure chests</b> – a ★ token is placed on each when the land is explored.</li>
       </ul>
       <h4>Your player board</h4>
