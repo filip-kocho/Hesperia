@@ -503,7 +503,7 @@ function renderSide() {
   const p = cur(); const t = G.turn;
   let s = '';
   if (G.gameOver) { $('#side').innerHTML = finalHTML() + logHTML(); return; }
-  s += `<div class="turnhead" style="--pc:${pcol(p.id)}"><div><span class="dot"></span><b>${esc(p.name)}</b>'s expedition</div><small>${SEASON_ICON[G.season]} ${SEASONS[G.season]}, year ${G.year}</small></div>`;
+  s += `<div class="turnhead" style="--pc:${pcol(p.id)}"><div><span class="dot"></span><b>${esc(p.name)}</b>'s expedition</div></div>`;
   s += `<div class="phases">${PHASES.map(ph => `<div class="ph${ph === G.phase ? ' on' : ''}${PHASES.indexOf(ph) < PHASES.indexOf(G.phase) ? ' done' : ''}">${PHASE_LABEL[ph]}</div>`).join('')}</div>`;
   s += resBar(p);
   s += `<div class="phasebox">${phaseHTML(p, t)}</div>`;
