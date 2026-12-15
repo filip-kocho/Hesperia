@@ -41,7 +41,7 @@ function rulesChapters() {
       <h4>Your player board</h4>
       <p>Every piece starts on your board and goes to the map when you build or invoke it. The board shows what the next piece costs, how much prestige it brings, its benefit and how much it eats. Beneath each camp house is its <b>storehouse</b>; your distant discoveries and spyglass markers live here too, and the top bar shows your golden apples. Open it with <b>Board</b> or click a player's name.</p>
       <h4>Cards</h4>
-      <p><b>Events</b> (one per year), <b>Royal Decrees</b> (secret goals), <b>Skills</b> (rewards of Royal Challenges) and <b>Treasures</b> (found on ★ tokens). Browse all of them under <b>Cards</b>.</p>`],
+      <p><b>Events</b> (three per year: one nature, one shaman, one Royal Challenge), <b>Royal Decrees</b> (secret goals), <b>Skills</b> (bought with conquering tokens, or won in Royal Challenges) and <b>Treasures</b> (found on ★ tokens). Browse all of them under <b>Cards</b>.</p>`],
     ['setup', 'Setting up', `
       <ul class="rlist">
         <li>Fill the bag with <b>${TILES_PER_PLAYER} lands per expedition</b>, by kind: sort the lands face up into five piles by their centre spot, shuffle each pile face down, and count off:
@@ -102,7 +102,7 @@ function rulesChapters() {
         <li>If you cannot – that row is all on the map, you have no Camp for another Explorer or Harbor for another Ship – you gain the prestige the owner lost and <b>2 conquering tokens</b> instead, and the space stays empty.</li>
         <li><b>Base Camp:</b> you always have one. If yours is conquered, your oldest remaining camp becomes your new Base Camp, with its +1🐟 +1🪵.</li>
         <li><b>Death match:</b> every building can be conquered, the last Base Camp too. A player who loses <b>every building</b> is knocked out at once: their explorers and ships leave the map, they take no more turns and cannot win. The conqueror takes <b>all their cards</b>: decrees (public ones stay public), skills and treasures. If only one expedition is left, it wins at once.</li>
-        <li>Each conquering token is worth +${CONQUEST_PP} ⭐ at the end. Bridges cannot be conquered.</li>
+        <li>Spend conquering tokens on <b>skills</b> (2, then 3, 4 … tokens), or keep them: each is worth +${CONQUEST_PP} ⭐ at the end. Bridges cannot be conquered.</li>
       </ul>
       ${rulesTable(['Piece', 'Conquering cost'], ['explorer', 'camp', 'ship', 'harbor', 'market', 'sawmill', 'quarry', 'forge', 'lighthouse'].map(t => [t === 'lighthouse' ? '🗼🛕🗿 Any Wonder' : `${BOARD[t].icon} ${BOARD[t].name}`, costStr({ ...conquerBase(t), m: (conquerBase(t).m || 0) + 1 })]), 'small')}`],
     ['build', 'IV. Build', `
@@ -127,6 +127,7 @@ function rulesChapters() {
       ${rulesTable(['Apples', ...apples.map(a => a[0])], [['Prestige', ...apples.map(a => a[1])]], 'center')}`],
     ['cards', 'Cards', `
       <h4>Events</h4>
+      <p>Every year starts with <b>three events, one of each kind</b>, drawn from their own piles. All three last the whole year.</p>
       <ul class="rlist"><li><b>Nature</b> – a change in the world that affects everyone this year.</li>
         <li><b>Shaman prediction</b> – a good or ill omen for one kind of building or resource this year.</li>
         <li><b>Royal Challenge</b> – the King rewards whoever leads in something by the end of the year (MV, a decree to choose, prestige and Skill cards). There is only ever <b>one winner</b>: if players are tied for the lead, nobody wins.</li></ul>
@@ -144,7 +145,7 @@ function rulesChapters() {
         <li><b>Lake</b> – a body of water, formed by tiles, with land (forest or mountain) on every side.</li>
         <li><b>Mountain land</b> – a land with 3 or more mountain edges.</li>
         <li><b>Garden of Hesperia</b> – the island in the centre of the map, where the golden apples grow.</li></ul>
-      <h4>Skills</h4><p>Permanent abilities won in Royal Challenges.</p>
+      <h4>Skills</h4><p>Permanent abilities. On your turn you may <b>buy a skill with conquering tokens</b>: draw 2 skill cards and keep 1. The first skill you buy costs <b>2 tokens</b>, the next 3, then 4, 5 … Royal Challenges also give skills, and those do not raise your price. Tokens you spend no longer score at the end.</p>
       <h4>Treasures</h4>
       <ul class="rlist"><li><b>Gemstones</b> – trade for MV at any time, or keep them for prestige at the end.</li>
         <li><b>Relics</b> – special powers and prestige.</li>

@@ -35,7 +35,7 @@ function frameOf(g, prevLogN) {
   return {
     y: g.year, s: g.season, ti: g.turnIdx, pid: g.order[g.turnIdx], logN: g.logN || 0,
     lines: g.log.slice(0, n).reverse().map(l => l.msg),
-    cells: g.cells, units: g.units, buildings: g.buildings, links: g.links, bagN: g.bag.length, event: g.event,
+    cells: g.cells, units: g.units, buildings: g.buildings, links: g.links, bagN: g.bag.length, event: g.event, events: g.events,
     players: g.players.map(p => ({ pp: p.pp, apples: p.apples, res: p.res, conquest: p.conquest, distant: p.distant, skills: p.skills, treasures: p.treasures })),
   };
 }
@@ -53,7 +53,7 @@ function replayPush(g) {
 function replayG(f) {
   const base = ui.replay.real; const g = JSON.parse(JSON.stringify(base));
   Object.assign(g, { year: f.y, season: f.s, turnIdx: f.ti, cells: f.cells, units: f.units, buildings: f.buildings, links: f.links,
-    bag: new Array(f.bagN).fill('x'), event: f.event, gameOver: true, final: [], ppMoves: [], track: {}, pending: [], handoff: false,
+    bag: new Array(f.bagN).fill('x'), event: f.event, events: f.events, gameOver: true, final: [], ppMoves: [], track: {}, pending: [], handoff: false,
     phase: 'feed', turn: { moved: [], builds: 0 } });
   f.players.forEach((q, i) => Object.assign(g.players[i], q));
   return g;

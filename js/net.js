@@ -139,12 +139,12 @@ function netGuestData(d) {
   if (d.t === 'state' && typeof d.g === 'string') {
     let g; try { g = JSON.parse(d.g); } catch (e) { return; }
     const first = !NET.started; const wasMine = G && NET.started && netMayAct();
-    const oldEvent = G && G.event;
+    const oldEvent = G && JSON.stringify(yearEventIds());
     G = g; NET.started = true; NET.applying = true;
     if (first) { closeModal(); view.x = 0; view.y = 0; fitView(); }
     render(); NET.applying = false;
     if (!wasMine && netMayAct() && !G.gameOver) { toast(`Your turn, ${cur().name}!`); if (typeof sndPlay === 'function') sndPlay('open'); }
-    else if (!first && G.event !== oldEvent && G.event) toast(`A new year: ${EVENTS[G.event].name} – click the event to read it.`);
+    else if (!first && JSON.stringify(yearEventIds()) !== oldEvent && yearEventIds().length) toast(`A new year: ${yearEvents().map(e => e.name).join(', ')} – click an event to read it.`);
   }
 }
 function netGuestWait() {

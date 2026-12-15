@@ -25,11 +25,19 @@ function P(id) { return G.players[id]; }
 function live() { return G.players.filter(p => !p.out); } // players still in the game (not knocked out)
 function cur() { return G.players[G.order[G.turnIdx]]; }
 function hasSkill(p, id) { return p.skills.includes(id); }
-function ev() { return G.event ? EVENTS[G.event] : null; }
+// each year has three events, one of each kind: nature, shaman and a Royal Challenge
+const EV_GROUPS = ['nature', 'shaman', 'challenge'];
+function evGroup(id) { return EVENTS[id].kind.replace(/[+-]/g, ''); }
+function yearEventIds() { return G.events || (G.event ? [G.event] : []); }
+function yearEvents() { return yearEventIds().map(id => EVENTS[id]); }
+function yearChallenge() { return yearEvents().find(e => e.kind === 'challenge') || null; }
 function evFx(p, key) {
-  const e = ev(); if (!e || !e.fx || e.fx[key] === undefined) return null;
-  if (e.kind === 'shaman-' && p && hasSkill(p, 31)) return null; // Occultists
-  return e.fx[key];
+  for (const e of yearEvents()) {
+    if (!e.fx || e.fx[key] === undefined) continue;
+    if (e.kind === 'shaman-' && p && hasSkill(p, 31)) continue; // Occultists
+    return e.fx[key];
+  }
+  return null;
 }
 
 // ---------- tiles ----------
@@ -237,14 +245,17 @@ function doPay(p, cost, kind) { const plan = payPlan(p, cost, kind); if (!plan) 
 
 // ---------- year / season / turn ----------
 function startYear() {
-  if (!G.decks.event.length) G.decks.event = shuffle(Object.keys(EVENTS).map(Number).filter(id => !G.eventHistory.includes(id)));
-  if (!G.decks.event.length) G.decks.event = shuffle(Object.keys(EVENTS).map(Number));
-  G.event = G.decks.event.pop();
-  G.eventHistory.push(G.event);
-  const e = EVENTS[G.event];
-  log(`📜 Year ${G.year} event: <b>${e.name}</b> — ${e.text}`, 'big');
-  G.pending.push({ t: 'info', title: `Year ${G.year} – ${e.name}`, html: eventCardHTML(G.event), event: G.event });
-  applyYearEvent(e);
+  G.events = EV_GROUPS.map(grp => {
+    const of = ids => ids.filter(id => evGroup(id) === grp);
+    if (!of(G.decks.event).length) G.decks.event.unshift(...shuffle(of(Object.keys(EVENTS).map(Number)).filter(id => !G.eventHistory.includes(id))));
+    if (!of(G.decks.event).length) G.decks.event.unshift(...shuffle(of(Object.keys(EVENTS).map(Number))));
+    const i = G.decks.event.map(evGroup).lastIndexOf(grp);
+    return G.decks.event.splice(i, 1)[0];
+  });
+  delete G.event;
+  G.events.forEach(id => { G.eventHistory.push(id); const e = EVENTS[id]; log(`📜 Year ${G.year} event: <b>${e.name}</b> — ${e.text}`, 'big'); });
+  G.pending.push({ t: 'info', title: `Year ${G.year} – the year's events`, html: `<div class="evrow">${G.events.map(id => eventCardHTML(id)).join('')}</div>`, events: G.events.slice() });
+  G.events.forEach(id => applyYearEvent(EVENTS[id]));
 }
 
 function applyYearEvent(e) {
@@ -317,8 +328,8 @@ function endSeason() {
     if (t.kind === 'relic' && t.seasons.includes(s)) { p.pp += t.pp; log(`🏺 ${p.name}'s ${t.name} gives +${t.pp} prestige.`); }
   }));
   // challenges
-  const e = ev();
-  if (e && e.kind === 'challenge' && e.when.includes(s)) resolveChallenge(e);
+  const e = yearChallenge();
+  if (e && e.when.includes(s)) resolveChallenge(e);
   // end of year
   if (s === 3) {
     const scoreNow = p => p.pp + buildingPP(p);
@@ -371,6 +382,22 @@ function gainSkill(p) {
   const id = G.decks.skill.pop(); if (!id) return;
   p.skills.push(id); log(`🎓 ${p.name} gains the skill <b>${SKILLS[id].name}</b>.`, 'good');
   G.pending.push({ t: 'info', pid: p.id, title: `New skill: ${SKILLS[id].name}`, html: cardImg('skill', id, 'big') });
+}
+// skills are bought with conquering tokens: the 1st costs 2, the 2nd 3, the 3rd 4 … (challenge skills don't raise the price)
+function skillCost(p) { return 2 + (p.boughtSkills || 0); }
+function buySkill() {
+  const p = cur(); if (G.gameOver || G.pending.length) return 'Finish what is open first.';
+  const cost = skillCost(p);
+  if (p.conquest < cost) return `A skill costs ${cost} conquering tokens – you have ${p.conquest}.`;
+  const opts = drawN('skill', 2); if (!opts.length) return 'No skills are left.';
+  p.conquest -= cost; p.boughtSkills = (p.boughtSkills || 0) + 1;
+  log(`🎓 ${p.name} spends ${cost} conquering tokens on a skill.`);
+  G.pending.push({ t: 'skillPick', pid: p.id, options: opts, why: `Spent ${cost} conquering tokens – choose 1 of ${opts.length} skills` });
+  return null;
+}
+function takeSkill(p, id, others) {
+  (others || []).forEach(o => G.decks.skill.unshift(o));
+  p.skills.push(id); log(`🎓 ${p.name} gains the skill <b>${SKILLS[id].name}</b>.`, 'good');
 }
 function queueMV(p, n, why) { if (n > 0) G.pending.push({ t: 'mv', pid: p.id, n, why }); }
 

@@ -464,8 +464,7 @@ function renderMap() {
 // ---------- header / players ----------
 function renderHeader() {
   $('#yearbox').innerHTML = `Year <b>${G.year}</b>` + SEASONS.map((n, i) => `<span class="season${i === G.season ? ' on' : ''}" title="${n}">${SEASON_ICON[i]} ${i === G.season ? n : ''}</span>`).join('');
-  const e = ev();
-  $('#eventbox').innerHTML = e ? `<button class="chip ev-${e.kind.replace(/[+-]/g, '')}" onclick="showEvent()">📜 ${esc(e.name)}</button>` : '';
+  $('#eventbox').innerHTML = yearEventIds().map(id => `<button class="chip ev-${evGroup(id)}" onclick="showEvent(${id})" title="${esc(EVENTS[id].text)}">📜 ${esc(EVENTS[id].name)}</button>`).join('');
   $('#bagbox').innerHTML = `🎒 ${G.bag.length} tiles`;
   const me = cur();
   $('#players').innerHTML = G.order.concat(G.players.filter(q => q.out).map(q => q.id)).map((pid, i) => {
@@ -647,7 +646,8 @@ function cardsHTML(p) {
         <small>${d.claimedBy === undefined ? `Complete it first: you gain +${D.pubWin} and ${esc(o.name)} loses ${-D.pubLose}.` : ''}</small>${pubStatus(o, d, D)}</div>`;
     });
   }
-  s += `<div class="sub"><b>🎓 Skills</b></div>` + (p.skills.map(id => `<div class="skill" title="${esc(SKILLS[id].text)}">${cardThumb('skill', id)}<b>${SKILLS[id].name}</b> – ${esc(SKILLS[id].text)}</div>`).join('') || '<i class="small">Win Royal Challenges to gain skills.</i>');
+  s += `<div class="sub"><b>🎓 Skills</b></div>` + (p.skills.map(id => `<div class="skill" title="${esc(SKILLS[id].text)}">${cardThumb('skill', id)}<b>${SKILLS[id].name}</b> – ${esc(SKILLS[id].text)}</div>`).join('') || '<i class="small">Buy skills with conquering tokens, or win Royal Challenges.</i>');
+  if (p === cur() && !G.gameOver && !p.bot) { const c = skillCost(p); s += `<div class="small">${btn(`🎓 Buy a skill – ${c} ⚔️ (you have ${p.conquest})`, 'act(()=>buySkill())', { cls: 'small', disabled: p.conquest < c || !G.decks.skill.length, title: 'Draw 2 skills and keep 1. Each skill you buy costs 1 token more: 2, 3, 4 …' })}</div>`; }
   s += `<div class="sub"><b>💰 Treasures</b></div>` + (p.treasures.map(tid => {
     const T = TREASURES[tid];
     return `<div class="treasure">${cardThumb('treasure', tid)}<b>${T.name}</b> – <small>${T.text}</small>${T.kind === 'gem' ? ' ' + btn(`Trade for ${T.value + (hasSkill(p, 20) ? 2 : 0)} MV`, `act(()=>tradeGem(${tid}))`, { cls: 'small' }) : ''}</div>`;
@@ -695,7 +695,7 @@ function finalHTML() {
 
 // ---------- modals ----------
 function eventCardHTML(id) { return cardImg('event', id, 'big'); }
-function showEvent() { if (G.event) openModal(`<h2>Event of year ${G.year}</h2>${eventCardHTML(G.event)}<div class="mbtns">${btn('Close', 'closeModal()', { cls: 'primary' })}</div>`); }
+function showEvent(id) { if (yearEventIds().length) openModal(`<h2>Events of year ${G.year}</h2><div class="evrow">${yearEventIds().map(x => `<div class="${x === id ? 'evsel' : ''}">${eventCardHTML(x)}</div>`).join('')}</div><div class="mbtns">${btn('Close', 'closeModal()', { cls: 'primary' })}</div>`, 'wide'); }
 // whose secret decrees the person at the screen may see: their own (or everyone's with Spies), never a bot's
 function canSeeSecrets(pid) {
   if (G.gameOver) return true;
@@ -739,7 +739,7 @@ function renderPending() {
   const it = G.pending[0]; const who = it.pid !== undefined ? G.players[it.pid] : null;
   const head = who ? `<div class="who" style="--pc:${pcol(who.id)}">${esc(who.name)}</div>` : '';
   if (it.t === 'info') {
-    openModal(`${head}<h2>${esc(it.title)}</h2>${it.html}<div class="mbtns">${btn('OK', 'resolvePending()', { cls: 'primary' })}</div>`);
+    openModal(`${head}<h2>${esc(it.title)}</h2>${it.html}<div class="mbtns">${btn('OK', 'resolvePending()', { cls: 'primary' })}</div>`, it.events ? 'wide' : '');
   } else if (it.t === 'mv') {
     if (!mvSel) mvSel = { f: 0, w: 0, s: 0, m: 0 };
     const q = mvQuarters(mvSel), goal = it.n * 4; const cap = capacity(who);
@@ -751,6 +751,8 @@ function renderPending() {
     openModal(`${head}<h2>Royal Decrees</h2><p class="hint">${esc(it.why)}. Decide now whether it is public or secret – it cannot be changed later.</p><div class="cpick">${it.options.map(id => decreeChoice(who, id, `resolvePick(${id},PUB)`)).join('')}</div>`, 'wide');
   } else if (it.t === 'decreeSide') {
     openModal(`${head}<h2>A new Royal Decree</h2><p class="hint">${esc(it.why)}. Decide now whether it is public or secret – it cannot be changed later.</p><div class="cpick">${decreeChoice(who, it.id, 'resolveDecreeSide(PUB)')}</div>`, 'wide');
+  } else if (it.t === 'skillPick') {
+    openModal(`${head}<h2>Choose a skill</h2><p class="hint">${esc(it.why)}</p><div class="cpick">${it.options.map(id => `<button class="cardbtn" onclick="resolvePick(${id})">${cardImg('skill', id)}</button>`).join('')}</div>`, 'wide');
   } else if (it.t === 'treasurePick') {
     openModal(`${head}<h2>Treasure Hunters</h2><p class="hint">${esc(it.why)}</p><div class="cpick">${it.options.map(id => `<button class="cardbtn" onclick="resolvePick(${id})">${cardImg('treasure', id)}</button>`).join('')}</div>`, 'wide');
   } else if (it.t === 'tilePick') {
@@ -782,6 +784,8 @@ function resolvePick(x, pub) {
   if (it.t === 'decreePick') {
     it.options.filter(o => o !== x).forEach(o => G.decks.decree.unshift(o));
     G.pending.shift(); takeDecree(p, x, !!pub); capRes(p); closeModal(); render(); return;
+  } else if (it.t === 'skillPick') {
+    G.pending.shift(); takeSkill(p, x, it.options.filter(o => o !== x)); closeModal(); render(); return;
   } else if (it.t === 'treasurePick') {
     it.options.filter(o => o !== x).forEach(o => G.decks.treasure.unshift(o));
     G.pending.shift(); receiveTreasure(p, x, it.noScholar); closeModal(); render(); return;

@@ -97,7 +97,7 @@ function cardOwner(kind, id) {
 function catCard(kind, id) {
   const owner = cardOwner(kind, id);
   const tag = owner ? `<div class="ctag" style="background:${pcol(owner.id)}">${esc(owner.name)}</div>`
-    : (kind === 'event' && G && G.event === id ? '<div class="ctag" style="background:#8a5a2b">This year</div>' : '');
+    : (kind === 'event' && G && yearEventIds().includes(id) ? '<div class="ctag" style="background:#8a5a2b">This year</div>' : '');
   return `<div class="ccard" onclick="showCatalogZoom('${kind}',${id})">${tag}${cardImg(kind, id)}</div>`;
 }
 // enlarge from the catalog, with a way back to the same tab

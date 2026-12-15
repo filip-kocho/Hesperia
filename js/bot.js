@@ -166,8 +166,8 @@ function botEval(pid) {
     });
   }
   // the year's Royal Challenge
-  const e = ev();
-  if (e && e.kind === 'challenge' && R > 0 && G.season <= Math.max(...e.when)) {
+  const e = yearChallenge();
+  if (e && R > 0 && G.season <= Math.max(...e.when)) {
     const oppM = botOppMetrics(); const mv = m[e.metric];
     const others = G.players.filter(o => o.id !== pid && !o.out).map(o => oppM(o.id)[e.metric]);
     const best = e.best === 'max' ? Math.max(...others) : Math.min(...others);
@@ -296,6 +296,11 @@ function botResolvePending() {
   if (it.t === 'mv') { const get = botAllocMV(p, it.n); G.pending.shift(); gain(p, get); capRes(p); log(`${p.name} takes ${costStr(get)} (${it.why}).`); return; }
   if (it.t === 'decreePick') { const b = botDecreeChoice(p, it.options); it.options.filter(o => o !== b.id).forEach(o => G.decks.decree.unshift(o)); G.pending.shift(); takeDecree(p, b.id, b.pub); capRes(p); return; }
   if (it.t === 'decreeSide') { const b = botDecreeChoice(p, [it.id]); G.pending.shift(); takeDecree(p, it.id, b.pub); capRes(p); return; }
+  if (it.t === 'skillPick') {
+    let bs = it.options[0], bv = -Infinity;
+    it.options.forEach(id => { const v = botSim(p.id, () => { G.pending.shift(); takeSkill(G.players[p.id], id); }); if (v > bv) { bv = v; bs = id; } });
+    G.pending.shift(); takeSkill(p, bs, it.options.filter(o => o !== bs)); return;
+  }
   if (it.t === 'treasurePick') {
     let bt = it.options[0], bv = -Infinity;
     it.options.forEach(tid => { const v = botSim(p.id, () => { G.pending.shift(); receiveTreasure(G.players[p.id], tid, it.noScholar); }); if (v > bv) { bv = v; bt = tid; } });
@@ -326,6 +331,7 @@ function botStep() {
     }
     if (G.phase === 'conquer') { const b = botBestOf(p.id, botConquerOptions(p)); if (b.o && b.gain > 0.25) { (b.o.real || b.o.run)(); return; } nextPhase(); return; }
     if (G.phase === 'build') {
+      if (botBuySkill(p)) return;
       if (botTradeGem(p)) return;
       const b = botBestOf(p.id, botBuildOptions(p)); if (b.o && b.gain > 0.2) { b.o.run(); return; }
       nextPhase(); return;
@@ -351,6 +357,12 @@ function botTurnStart(p) {
     const bad = p.decrees.filter(d => !d.pub).find(d => botDecreeEV(p, d.id, m, R) < 0 && botProgress(DECREES[d.id], m) < 0.4);
     if (bad) spySwap(bad.id);
   }
+}
+// a skill pays off over the turns left; each token spent is 1 prestige given up at the end
+function botBuySkill(p) {
+  const R = botTurnsLeft(); const c = skillCost(p);
+  if (R < 4 || p.conquest < c || !G.decks.skill.length || c > 2 + R / 2) return false;
+  return buySkill() === null;
 }
 function botTradeGem(p) {
   const R = botTurnsLeft(); if (R < 3) return false; const k = botK(R);

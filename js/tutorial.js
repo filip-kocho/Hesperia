@@ -53,7 +53,7 @@ const TUT_STEPS = [
       <p>Lands that fit nowhere wait in the hex spaces of <b>Distant Discoveries</b>, each under the top marker of your <b>spyglass stack</b> (−1 first).</p>` },
   { title: 'Your cards', target: 'details.cards', html: `<p>You hold a secret <b>Royal Decree</b> – a goal that scores at the end. Your first decree is always secret.</p>
       <p>Decrees you win later must be decided at once: <b>public</b> 🚩 (reward now, but every player can see it and complete it – if someone else does, you lose points; you have 3 flags, and each comes back once its decree is completed) or <b>secret</b> (more points, bigger penalty). A decree in your hand never changes side.</p>
-      <p><b>Skills</b> come from Royal Challenges and <b>Treasures</b> from ★ tokens. Click any card picture to enlarge it.</p>` },
+      <p><b>Skills</b> are bought with conquering tokens (2, then 3, 4 …) or won in Royal Challenges, and <b>Treasures</b> from ★ tokens. Click any card picture to enlarge it.</p>` },
   { title: 'Golden apples', target: '#maparea', html: `<p>The great prize: every explorer or ship in the <b>Garden of Hesperia</b> collects one golden apple 🍏 in each Collect phase.</p>
       <p>Apples score <b>1 + 2 + 3 + …</b> – 4 apples are worth 10 ⭐, 6 apples 21 ⭐. Explore toward the centre!</p>
       <p>Watch the 🍏 counts in the top bar: when anyone holds <b>10 apples</b>, the expedition ends with that season.</p>` },
@@ -85,6 +85,7 @@ function tutRivalPending() {
   if (it.t === 'mv') { gain(p, { w: 2 * it.n, f: 2 * it.n }); capRes(p); G.pending.shift(); }
   else if (it.t === 'decreePick') { G.pending.shift(); takeDecree(p, it.options[0], flagsLeft(p) > 1); capRes(p); }
   else if (it.t === 'decreeSide') { G.pending.shift(); takeDecree(p, it.id, false); }
+  else if (it.t === 'skillPick') { G.pending.shift(); takeSkill(p, it.options[0], it.options.slice(1)); }
   else if (it.t === 'treasurePick') { G.pending.shift(); receiveTreasure(p, it.options[0], it.noScholar); }
   else if (it.t === 'tilePick') { G.pending.shift(); setDraw(it.options[0], 'bag'); G.bag.push(it.options[1]); }
   else G.pending.shift();
