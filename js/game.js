@@ -1132,8 +1132,8 @@ function decreeResult(p, d, m) {
   if (done && hasSkill(p, 26)) pts += 2;
   return { done, pts };
 }
-// leftover resources at the end: 4 fish = 4 wood = 2 stone = 1 metal = 1 MV, all pooled; each whole MV is 1 prestige
-function resMV(p) { return Math.floor(RES.reduce((a, r) => a + (p.res[r] || 0) / MARKET_RATE[r], 0) + 1e-9); }
+// leftover resources at the end: each type converts on its own (4 fish, 4 wood, 2 stone or 1 metal = 1 MV; the rest is lost); each MV is 1 prestige
+function resMV(p) { return RES.reduce((a, r) => a + Math.floor((p.res[r] || 0) / MARKET_RATE[r]), 0); }
 function computeScore(p) {
   const m = metrics(p);
   const rows = [];
