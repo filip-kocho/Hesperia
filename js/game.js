@@ -344,17 +344,21 @@ function endSeason() {
 function resolveChallenge(e) {
   const ps = live(); const vals = ps.map(p => metrics(p)[e.metric]);
   const target = e.best === 'min' ? Math.min(...vals) : Math.max(...vals);
-  if (e.best === 'max' && target <= 0) { log(`👑 Royal Challenge "${e.name}": nobody qualifies.`); return; }
+  // everyone sees the result in a window: who won (or why nobody did) and every expedition's count
+  const show = (head, winner) => G.pending.push({ t: 'info', title: `👑 Royal Challenge – ${e.name}`, html: `<p><b>${head}</b></p><table class="rtab"><tr><th>Expedition</th><th>${e.name.replace(/^(Most|Fewest) /, '')}</th></tr>${ps.map((p, i) => `<tr${p === winner ? ' style="font-weight:800;background:#fff1b8"' : ''}><td>${p === winner ? '👑 ' : ''}${esc(p.name)}</td><td>${vals[i]}</td></tr>`).join('')}</table><p class="hint">${e.text}</p>` });
+  const season = SEASONS[G.season];
+  if (e.best === 'max' && target <= 0) { log(`👑 Royal Challenge "${e.name}": nobody qualifies.`); show(`End of ${season}: nobody qualifies, so nobody wins.`); return; }
   const winners = ps.filter((p, i) => vals[i] === target);
-  if (e.best === 'min' && target === 0 && winners.length === ps.length) { log(`👑 Royal Challenge "${e.name}": everyone has none, so nobody wins.`); return; }
+  if (e.best === 'min' && target === 0 && winners.length === ps.length) { log(`👑 Royal Challenge "${e.name}": everyone has none, so nobody wins.`); show(`End of ${season}: everyone has none, so nobody wins.`); return; }
   // only one player can win a Royal Challenge: a tie for the lead means nobody wins
-  if (winners.length > 1) { log(`👑 Royal Challenge "${e.name}": ${winners.slice(0, -1).map(p => p.name).join(', ')} and ${winners[winners.length - 1].name} are tied, so nobody wins.`); return; }
+  if (winners.length > 1) { const tied = `${winners.slice(0, -1).map(p => p.name).join(', ')} and ${winners[winners.length - 1].name}`; log(`👑 Royal Challenge "${e.name}": ${tied} are tied, so nobody wins.`); show(`End of ${season}: ${esc(tied)} are tied, so nobody wins.`); return; }
   const [mv, dec, pp, sk] = e.reward;
   winners.forEach(p => {
     let mvN = mv, ppN = pp;
     if (hasSkill(p, 25)) { mvN++; ppN++; }
     p.pp += ppN;
     log(`👑 ${p.name} wins the Royal Challenge "${e.name}" (+${ppN} prestige, ${mvN} MV, ${sk} skill${sk > 1 ? 's' : ''}).`, 'good');
+    show(`End of ${season}: ${esc(p.name)} wins! +${ppN} prestige, ${mvN} MV, ${dec} decree${dec === 1 ? '' : 's'} to choose from and ${sk} skill${sk === 1 ? '' : 's'}.`, p);
     queueMV(p, mvN, `Royal Challenge: ${e.name}`);
     const opts = drawN('decree', dec);
     if (opts.length) G.pending.push({ t: 'decreePick', pid: p.id, options: opts, why: `Royal Challenge: choose 1 of ${opts.length} decrees` });
