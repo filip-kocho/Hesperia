@@ -674,7 +674,7 @@ function finalHTML() {
   // one stacked bar per player: where their prestige came from (negatives to the left of zero); the tables stay below as the exact view
   // golden apples lead: the first segment of every bar, in gold (third value = colour)
   const CATS = [['Golden apples', r => r[7], 4], ['Prestige track', r => r[0], 1], ['Buildings', r => r[1], 2], ['Royal Decrees', r => r[3], 3], ['Treasures', r => r[4] + r[5], 5],
-    ['Conquering tokens', r => r[6], 6], ['Pentagon bonuses', r => r[2], 7], ['Distant discoveries', r => r[8], 8]];
+    ['Conquering tokens', r => r[6], 6], ['Pentagon bonuses', r => r[2], 7], ['Distant discoveries', r => r[8], 8], ['Resources', r => r[9] || 0, 9]];
   const parts = G.final.map(f => CATS.map(([n, fn, c]) => ({ n, i: c - 1, v: fn(f.rows.map(x => x[1])) })));
   const maxPos = Math.max(1, ...parts.map(ps => ps.filter(x => x.v > 0).reduce((a, x) => a + x.v, 0)));
   const maxNeg = Math.max(0, ...parts.map(ps => -ps.filter(x => x.v < 0).reduce((a, x) => a + x.v, 0)));

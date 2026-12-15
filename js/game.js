@@ -1132,6 +1132,8 @@ function decreeResult(p, d, m) {
   if (done && hasSkill(p, 26)) pts += 2;
   return { done, pts };
 }
+// leftover resources at the end: 4 fish = 4 wood = 2 stone = 1 metal = 1 MV, all pooled; each whole MV is 1 prestige
+function resMV(p) { return Math.floor(RES.reduce((a, r) => a + (p.res[r] || 0) / MARKET_RATE[r], 0) + 1e-9); }
 function computeScore(p) {
   const m = metrics(p);
   const rows = [];
@@ -1150,6 +1152,7 @@ function computeScore(p) {
   rows.push([`Conquering tokens – end of game (${p.conquest} × ${CONQUEST_PP})`, p.conquest * CONQUEST_PP]);
   rows.push([`Golden apples – end of game (${p.apples}: 1+2+3…)`, applePP(p.apples)]);
   rows.push(['Distant discoveries', p.distant.reduce((a, d) => a + d.marker + (hasSkill(p, 32) ? 2 : 0), 0)]);
+  rows.push([`Resources – end of game (${resMV(p)} MV: 4🐟 = 4🪵 = 2🪨 = 1🔩 = 1 MV = 1 prestige)`, resMV(p)]);
   const total = rows.reduce((a, r) => a + r[1], 0);
   return { rows, total };
 }

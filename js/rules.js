@@ -160,6 +160,7 @@ function rulesChapters() {
         <li>+${CONQUEST_PP} for each conquering token</li>
         <li>Golden apples (1 + 2 + 3 …)</li>
         <li>Spyglass markers still covering distant discoveries (negative)</li>
+        <li><b>Leftover resources</b>: 4🐟 = 4🪵 = 2🪨 = 1🔩 = 1 MV, all added together; each whole MV is +1 prestige</li>
       </ul>
       <div class="rbox">The expedition with the most prestige wins the King's favour.</div>`],
     ['tips', 'Tips for a first expedition', `
