@@ -510,9 +510,11 @@ function startDistant(idx) {
 function cancelDistant() { const t = G.turn; if (t.source === 'distant' && t.draw) { /* refund not possible once paid; keep */ } }
 
 // ---------- III. Conquer ----------
+// Every explorer (ship) on the map uncovers a 👣 (☸️) on the player board, and each uncovered icon is +1 move
+// for every one of your explorers (ships): with 3 explorers out, each may walk up to 3 lands.
 function moveBudget(p, u) {
-  if (u.type === 'explorer') return { base: hasSkill(p, 6) ? 2 : 1, road: 2 * countOf(p, 'monument') };
-  return { base: (hasSkill(p, 1) ? 2 : 1) + 2 * countOf(p, 'lighthouse'), road: 0 };
+  if (u.type === 'explorer') return { base: Math.max(1, countOf(p, 'explorer')) + (hasSkill(p, 6) ? 1 : 0), road: 2 * countOf(p, 'monument') };
+  return { base: Math.max(1, countOf(p, 'ship')) + (hasSkill(p, 1) ? 1 : 0) + 2 * countOf(p, 'lighthouse'), road: 0 };
 }
 // Ships sail from water to water: only out through an ocean edge of the bay they are in,
 // arriving in the bay of the next land that touches that edge. Returns Map cell -> bay index.

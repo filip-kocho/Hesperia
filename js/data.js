@@ -270,12 +270,12 @@ const EVENTS = {
 
 // ---------- Skills ----------
 const SKILLS = {
-  1: { name: 'Navigators', text: 'Your Ships sail 2 water steps instead of 1.' },
+  1: { name: 'Navigators', text: 'Your Ships sail 1 water step farther.' },
   2: { name: 'Miners', text: 'Each of your Explorers gathers 1 Stone more.' },
   3: { name: 'Lumberjacks', text: 'Each of your Explorers gathers 1 Wood more.' },
   4: { name: 'Blacksmiths', text: 'Each of your Explorers gathers 1 Metal more.' },
   5: { name: 'Fishermen', text: 'Your Explorers also gather the Fish of their land.' },
-  6: { name: 'Pathfinders', text: 'Your Explorers walk 2 lands instead of 1.' },
+  6: { name: 'Pathfinders', text: 'Your Explorers walk 1 land farther.' },
   7: { name: 'Scouts', text: 'Placing a Distant Discovery costs you 1 resource less.' },
   8: { name: 'Traders', text: 'Your Market exchanges give +1 resource.' },
   9: { name: 'Strategists', text: 'When conquering, pay 2 Wood or 2 Fish instead of the extra 1 Metal.' },

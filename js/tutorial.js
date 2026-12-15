@@ -35,7 +35,7 @@ const TUT_STEPS = [
     todo: 'Click a green space on the map.', when: () => tutPast('explore')() || G.turn.explored },
   { title: 'Discovered!', target: '.phasebox button.primary', html: `<p>Treasure chests on new lands get <b>★ tokens</b>. Move a unit onto one to draw a Treasure card.</p>`,
     todo: 'Press Next: III. Conquer.', when: tutAt('conquer') },
-  { title: 'III. Conquer – move', target: '.units, #maparea', html: `<p>Each unit may move once. <b>Explorers</b> walk one land (farther along roads once you own Monuments); <b>ships</b> sail through connected water.</p>`,
+  { title: 'III. Conquer – move', target: '.units, #maparea', html: `<p>Each unit may move once. Every Explorer on the map uncovers a 👣 on your board and every Ship a ☸️ – each is +1 move for all of them, so 3 Explorers out may each walk up to 3 lands. <b>Ships</b> sail through connected water.</p>`,
     todo: 'Click your explorer, then a yellow space.', when: () => tutPast('conquer')() || G.turn.moved.length > 0 },
   { title: 'More units, and conflicts', target: '.phasebox', html: `<p>Here you can also <b>invoke</b> new units: explorers appear at your camps, ships at your harbors. The buttons show their cost.</p>
       <p>Where your unit shares a land with an enemy piece you may <b>conquer</b> it – each explorer or ship once per turn. Enemy explorers and ships <b>guard</b> the buildings on their land, so conquer them first.</p>
