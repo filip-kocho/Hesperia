@@ -1132,7 +1132,7 @@ function decreeResult(p, d, m) {
   if (done && hasSkill(p, 26)) pts += 2;
   return { done, pts };
 }
-// leftover resources at the end: each type converts on its own (4 fish, 4 wood, 2 stone or 1 metal = 1 MV; the rest is lost); each MV is 1 prestige
+// leftover resources at the end: each type converts on its own (4 fish, 4 wood, 2 stone or 1 metal = 1 MV; the rest is lost); every 2 MV is 1 prestige
 function resMV(p) { return RES.reduce((a, r) => a + Math.floor((p.res[r] || 0) / MARKET_RATE[r]), 0); }
 function computeScore(p) {
   const m = metrics(p);
@@ -1152,7 +1152,7 @@ function computeScore(p) {
   rows.push([`Conquering tokens – end of game (${p.conquest} × ${CONQUEST_PP})`, p.conquest * CONQUEST_PP]);
   rows.push([`Golden apples – end of game (${p.apples}: 1+2+3…)`, applePP(p.apples)]);
   rows.push(['Distant discoveries', p.distant.reduce((a, d) => a + d.marker + (hasSkill(p, 32) ? 2 : 0), 0)]);
-  rows.push([`Resources – end of game (${resMV(p)} MV: 4🐟 = 4🪵 = 2🪨 = 1🔩 = 1 MV = 1 prestige)`, resMV(p)]);
+  rows.push([`Resources – end of game (${resMV(p)} MV: 4🐟 = 4🪵 = 2🪨 = 1🔩 = 1 MV; 2 MV = 1 prestige)`, Math.floor(resMV(p) / 2)]);
   const total = rows.reduce((a, r) => a + r[1], 0);
   return { rows, total };
 }
