@@ -526,18 +526,20 @@ function runHasBridge(k, run) {
 function shipReach(u) {
   const p = P(u.owner); const b = moveBudget(p, u);
   const out = new Map(); const r0 = shipRun(u); const best = { [u.cell + '#' + r0]: b.base };
-  const q = [{ k: u.cell, run: r0, n: b.base }];
+  out.paths = new Map(); // land -> route [{ k, run } or { sea: outside place }] that first reached it
+  const q = [{ k: u.cell, run: r0, n: b.base, path: [{ k: u.cell, run: r0 }] }];
   while (q.length) {
     const s = q.shift(); if (s.n <= 0) continue;
     (cellRuns(G.cells[s.k])[s.run] || []).forEach(i => {
       const nk = nbKey(s.k, i); const nc = G.cells[nk];
-      const step = (mk, nrun) => {
+      const step = (mk, nrun, sea) => {
         if (runHasBridge(mk, nrun)) return; // water under a bridge is closed to ships
         const key = mk + '#' + nrun; const n = s.n - 1;
         if (best[key] !== undefined && best[key] >= n) return;
         best[key] = n;
-        if (!out.has(mk) && !(mk === u.cell && nrun === r0)) out.set(mk, nrun);
-        q.push({ k: mk, run: nrun, n });
+        const path = s.path.concat(sea ? [{ sea }] : [], [{ k: mk, run: nrun }]);
+        if (!out.has(mk) && !(mk === u.cell && nrun === r0)) { out.set(mk, nrun); out.paths.set(mk, path); }
+        q.push({ k: mk, run: nrun, n, path });
       };
       if (!nc) {
         if (inMap(nk)) return; // an unexplored place inside the world: no sailing through it
@@ -546,7 +548,7 @@ function shipReach(u) {
           const mk = nbKey(nk, j); const mc = G.cells[mk]; if (!mc) continue;
           const nrun = runIndexAt(mc, (j + 3) % 6); if (nrun < 0) continue;
           if (mk === s.k && nrun === s.run) continue;
-          step(mk, nrun);
+          step(mk, nrun, nk);
         }
         return;
       }
@@ -611,9 +613,10 @@ function moveUnit(uid, k) {
   if (t.moved.includes(uid)) return 'This unit already moved this turn.';
   if (u.type === 'ship') {
     const m = shipReach(u); if (!m.has(k)) return 'Out of reach – ships only sail through connected water.';
-    u.run = m.get(k);
+    u.run = m.get(k); G.lastMove = { id: u.id, path: m.paths.get(k) };
   } else {
     const route = explorerRoutes(u).get(k); if (!route) return 'Out of reach.';
+    const path = []; for (let s = route; s; s = s.prev) path.unshift({ k: s.k }); G.lastMove = { id: u.id, path };
     routeBridges(route).reverse().forEach(ek => crossBridge(ek, p));
   }
   u.cell = k; t.moved.push(uid);

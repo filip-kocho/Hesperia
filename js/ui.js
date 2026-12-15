@@ -424,15 +424,27 @@ function renderMap() {
       if (prev && Math.hypot(prev.x - px, prev.y - py) > 1.5 && !moving.some(f => f.id === u.id && f.tx === px && f.ty === py)) {
         const far = Math.hypot(prev.x - px, prev.y - py) > 25;
         const f = { id: u.id, dx: prev.x - px, dy: prev.y - py, tx: px, ty: py, ship: u.type === 'ship', far };
-        fxAdd('move', f, far ? (f.ship ? 1300 : 1000) : 350); moving.push(...fxActive('move').filter(x => x.id === u.id).slice(-1));
+        // follow the real route, land by land (explorers) or water by water (ships), never a straight line across the map
+        const lm = G.lastMove; const path = lm && lm.id === u.id && lm.path && lm.path.length > 2 && lm.path[lm.path.length - 1].k === u.cell ? lm.path : null;
+        if (path) {
+          const at = w => { if (w.sea) { const c = cellPx(w.sea); return c; } const c = cellPx(w.k); if (u.type === 'explorer') return { x: c.x, y: c.y + S * 0.42 }; const wc = G.cells[w.k]; const wp = waterPoint(wc.def, wc.rot, cellRuns(wc)[w.run] || [0], 0); return { x: c.x + wp.x, y: c.y + wp.y }; };
+          f.pts = path.map((w, i) => i === 0 ? { x: f.dx, y: f.dy } : i === path.length - 1 ? { x: 0, y: 0 } : (q => ({ x: q.x - px, y: q.y - py }))(at(w)));
+          f.name = 'tqRoute' + u.id + '_' + Math.floor(Math.random() * 1e6);
+        }
+        fxAdd('move', f, f.pts ? (f.pts.length - 1) * (f.ship ? 650 : 480) : far ? (f.ship ? 1300 : 1000) : 350); moving.push(...fxActive('move').filter(x => x.id === u.id).slice(-1));
       }
       const mv = moving.filter(f => f.id === u.id && f.tx === px && f.ty === py).slice(-1)[0];
       const sprite = `<g class="pcin${dropClass('u' + u.id)}">${unitSprite(u.type, pcol(u.owner), sel)}</g>`;
       s += `<g data-unit="${u.id}" class="unit${sel ? ' sel' : ''}${moved ? ' moved' : ''}" transform="translate(${px.toFixed(1)},${py.toFixed(1)})">`;
       if (mv) {
         const st = `--dx:${f1(mv.dx)}px;--dy:${f1(mv.dy)}px;${fxDelay(mv)}`;
-        const trail = mv.far ? `<path d="M${f1(mv.dx)},${f1(mv.dy + (mv.ship ? 6 : 12))} L0,${mv.ship ? 6 : 12}" class="${mv.ship ? 'wake' : 'steps'}" style="${fxDelay(mv)}"/>` : '';
-        s += `${trail}<g class="mv${mv.far ? (mv.ship ? ' sail' : ' walk') : ''}" style="${st}"><g class="bob" style="${fxDelay(mv)}">${sprite}</g></g>`;
+        const oy = mv.ship ? 6 : 12;
+        const trail = mv.pts ? `<path d="M${mv.pts.map(q => `${f1(q.x)},${f1(q.y + oy)}`).join(' L')}" class="${mv.ship ? 'wake' : 'steps'}" style="${fxDelay(mv)};animation-duration:${mv.dur}ms"/>`
+          : mv.far ? `<path d="M${f1(mv.dx)},${f1(mv.dy + oy)} L0,${oy}" class="${mv.ship ? 'wake' : 'steps'}" style="${fxDelay(mv)}"/>` : '';
+        // a route of several steps: its own keyframes, one equal stretch per land or water passed
+        const route = mv.pts ? `<style>@keyframes ${mv.name} { ${mv.pts.map((q, i) => `${f1(100 * i / (mv.pts.length - 1))}% { transform:translate(${f1(q.x)}px,${f1(q.y)}px); }`).join(' ')} }</style>` : '';
+        const anim = mv.pts ? `;animation:${mv.name} ${mv.dur}ms ease-in-out both;${fxDelay(mv)}` : '';
+        s += `${trail}${route}<g class="mv${mv.far ? (mv.ship ? ' sail' : ' walk') : ''}" style="${st}${anim}"><g class="bob" style="${fxDelay(mv)}${mv.pts ? `;animation-iteration-count:${Math.max(2, Math.round(mv.dur / (mv.ship ? 650 : 200)))}` : ''}">${sprite}</g></g>`;
       } else s += sprite;
       s += `</g>`;
     });
