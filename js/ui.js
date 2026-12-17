@@ -601,7 +601,7 @@ function renderMap() {
     const { x, y } = cellPx(ui.hover); const ok = valid.has(ui.hover);
     s += `<g transform="translate(${x},${y})" opacity="${ok ? 0.92 : 0.45}" pointer-events="none">${tileArt(t.draw, t.rot, { tr: TILES[t.draw].tr })}<polygon points="${hexPts()}" fill="none" stroke="${ok ? '#19c419' : '#e33'}" stroke-width="3"/></g>`;
   }
-  s += ghostSVG(p, ui.hoverOpt) + (ui.spotPrev || '');
+  s += gardenCounterSVG() + ghostSVG(p, ui.hoverOpt) + (ui.spotPrev || '');
   s += `</g>`;
   svg.innerHTML = s;
 }

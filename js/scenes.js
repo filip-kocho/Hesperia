@@ -15,6 +15,21 @@ function gardenTreeSVG() {
     <g class="sway" style="${liveDelay(6)}"><path d="M-2,0 Q-1,-10 -3,-18 M2,0 Q1,-10 3,-18 M0,-12 Q-6,-16 -9,-20 M0,-10 Q6,-14 9,-19" stroke="#5a3a1a" stroke-width="3" fill="none" stroke-linecap="round"/>
     ${crown}<g fill="#e8d36a" opacity=".55">${[[-12, -32], [6, -40], [12, -27], [-3, -30]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.2"/>`).join('')}</g>${apples}</g></g>`;
 }
+// the apple counter on the Garden: how many golden apples wait on the tree, and how many are still to grow
+function gardenCounterSVG() {
+  const k = hkey(0, 0); if (!G.cells[k] || G.gardenApples === undefined || G.gameOver) return '';
+  const n = G.gardenApples, grow = Math.max(0, APPLES_TOTAL - (G.applesGrown || 0));
+  if (ui.gcG !== G) { ui.gcG = G; ui.gcSeen = n; }
+  const bump = n !== ui.gcSeen; ui.gcSeen = n;
+  if (bump) fxAdd('gbump', {}, 700);
+  const f = fxActive('gbump')[0];
+  const tip = `Garden of Hesperia: ${n} golden apple${n === 1 ? '' : 's'} waiting on the tree. ${grow ? `${grow} more will grow (one each season).` : 'No more apples will grow.'} Each of your Explorers and Ships here picks one in your Collect phase.`;
+  return `<g class="gcount" transform="translate(${f1(-S * 0.36)},${f1(-S * 0.5)})"><title>${tip}</title><g class="${f ? 'gbump' : ''}" style="${f ? fxDelay(f) : ''}">
+    <rect x="-27" y="-13" width="54" height="26" rx="13" fill="#fff6d6" stroke="#8a5a08" stroke-width="1.8"/>
+    <svg x="-23" y="-10" width="20" height="20" viewBox="0 0 24 24"><use href="#i-apple"/></svg>
+    <text x="9" y="5.5" text-anchor="middle" font-size="16" font-weight="800" fill="#5a3a08">${n}</text>
+    <text x="0" y="-17" text-anchor="middle" font-size="8.5" font-weight="700" fill="#fff6d6" stroke="#3b2410" stroke-width="2.4" paint-order="stroke">${grow ? `+${grow} to grow` : 'last apples'}</text></g></g>`;
+}
 // the volcano breathes: the crater pulses; now and then it rumbles and throws embers
 function craterPulseSVG() { return G.cells[hkey(0, 0)] ? `<ellipse class="lavapulse" rx="7" ry="6" fill="#ffd36a" pointer-events="none"/>` : ''; }
 function volcanoRumble() {
