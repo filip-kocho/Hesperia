@@ -830,6 +830,104 @@
   #map { cursor:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2226%22%20height%3D%2226%22%20viewBox%3D%220%200%2026%2026%22%3E%3Ccircle%20cx%3D%2213%22%20cy%3D%2213%22%20r%3D%2211%22%20fill%3D%22%23f6ead0%22%20stroke%3D%22%235a3a1a%22%20stroke-width%3D%221.5%22%2F%3E%3Cpath%20d%3D%22M13%2C3%20L16%2C13%20L13%2C23%20L10%2C13Z%22%20fill%3D%22%23c0392b%22%20stroke%3D%22%233b2410%22%20stroke-width%3D%22.8%22%2F%3E%3Cpath%20d%3D%22M13%2C13%20L16%2C13%20L13%2C23%20L10%2C13Z%22%20fill%3D%22%23eaeaea%22%20stroke%3D%22%233b2410%22%20stroke-width%3D%22.8%22%2F%3E%3Ccircle%20cx%3D%2213%22%20cy%3D%2213%22%20r%3D%221.6%22%20fill%3D%22%233b2410%22%2F%3E%3C%2Fsvg%3E") 13 13, pointer; }
   button { box-shadow:0 2px 0 rgba(90,60,20,.35); transition:transform .06s, box-shadow .06s; }
   button:not(:disabled):active { transform:translateY(2px); box-shadow:0 0 0 rgba(90,60,20,.35), inset 0 2px 3px rgba(0,0,0,.2); }
+  /* ---- art round 3: the living world ---- */
+  .sway { transform-box:fill-box; transform-origin:50% 100%; animation:tqSway 6s ease-in-out infinite; }
+  @keyframes tqSway { 0%,100% { transform:rotate(-2.5deg); } 50% { transform:rotate(2.5deg); } }
+  .gapple { animation:tqApple 3.2s ease-in-out infinite; }
+  @keyframes tqApple { 0%,80%,100% { fill:#f5c518; } 88% { fill:#fff8c0; } }
+  .lavapulse { mix-blend-mode:screen; animation:tqLava 3.4s ease-in-out infinite; }
+  @keyframes tqLava { 0%,100% { opacity:.08; } 50% { opacity:.55; } }
+  .ember { opacity:0; animation:tqEmber 1.9s ease-out both; }
+  @keyframes tqEmber { 0% { opacity:1; transform:translate(0,0); } 100% { opacity:0; transform:translate(var(--ex),var(--ey)); } }
+  #map.quake #world { animation:tqQuake .8s linear; }
+  @keyframes tqQuake { 10%,50%,90% { translate:-2px 1px; } 30%,70% { translate:2px -1px; } 100% { translate:0 0; } }
+  .serpent { animation:tqSerpent 7s ease-in-out infinite; }
+  @keyframes tqSerpent { 0%,100% { transform:translateY(0); } 50% { transform:translateY(7px); } }
+  .whale { transform-box:fill-box; transform-origin:50% 100%; animation:tqWhale 16s ease-in-out infinite; }
+  @keyframes tqWhale { 0%,30% { transform:translateY(18px) scaleY(.2); opacity:0; } 40%,58% { transform:none; opacity:1; } 70%,100% { transform:translateY(18px) scaleY(.2); opacity:0; } }
+  .spout { opacity:0; animation:tqSpout 16s ease-out infinite; }
+  @keyframes tqSpout { 0%,36% { opacity:0; transform:scale(.3); } 42% { opacity:.9; transform:scale(1); } 52%,100% { opacity:0; transform:translateY(-8px) scale(1.2); } }
+  .swash { position:absolute; inset:0; pointer-events:none; background:linear-gradient(90deg, transparent, var(--wc) 35%, var(--wc) 65%, transparent); width:200%; left:-100%; animation:tqWash 2.2s ease-in-out both; }
+  @keyframes tqWash { from { transform:translateX(-50%); opacity:1; } to { transform:translateX(100%); opacity:.6; } }
+  .wburst { position:absolute; inset:0; pointer-events:none; overflow:hidden; animation:tqBurst 4.2s ease-in-out both; }
+  .wburst.wb0 { animation-duration:6.5s; }
+  @keyframes tqBurst { 0% { opacity:0; } 12%,75% { opacity:1; } 100% { opacity:0; } }
+  .rain { position:absolute; top:-20px; width:1.5px; height:18px; background:linear-gradient(transparent, rgba(220,235,255,.8)); animation:tqRain .8s linear 4; }
+  @keyframes tqRain { to { transform:translate(-30px, 110vh); } }
+  .rainbow { position:absolute; left:15%; width:70%; top:8%; height:55%; opacity:0; animation:tqRainbow 6.5s ease-in-out both; }
+  @keyframes tqRainbow { 0%,40% { opacity:0; } 60%,80% { opacity:.42; } 100% { opacity:0; } }
+  .haze { position:absolute; inset:-20%; background:repeating-linear-gradient(0deg, rgba(255,240,200,0) 0 14px, rgba(255,240,200,.16) 14px 18px); filter:blur(3px); animation:tqHaze 4.2s linear both; }
+  @keyframes tqHaze { from { transform:translateY(0); } to { transform:translateY(-60px); } }
+  .fog { position:absolute; left:-60%; width:80%; height:26%; border-radius:50%; background:radial-gradient(ellipse, rgba(240,240,236,.75), transparent 70%); filter:blur(6px); animation:tqFog 4.2s ease-in-out both; }
+  @keyframes tqFog { to { transform:translateX(190%); } }
+  .flake { position:absolute; left:-10px; border-radius:50%; background:#fff; box-shadow:0 0 3px #fff; animation:tqFlake 1.2s linear 4; }
+  @keyframes tqFlake { to { transform:translate(110vw, 30px); } }
+  .look { transform-box:fill-box; transform-origin:50% 100%; transition:transform .25s; }
+  .unit:hover .look { transform:translateY(-2px) rotate(-7deg); }
+  .idle { animation:tqIdle 2.6s ease-in-out infinite; }
+  @keyframes tqIdle { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-1.3px); } }
+  .lglow { animation:tqFlicker 1.4s ease-in-out infinite alternate; }
+  .mv.sail .pcin { animation:tqBillow .7s ease-in-out infinite alternate; transform-box:fill-box; transform-origin:50% 100%; }
+  @keyframes tqBillow { from { transform:scale(1,1); } to { transform:scale(1.05,.97); } }
+  .forgeglow { animation:tqFlicker 1.1s ease-in-out infinite alternate; }
+  .flag .cloth, .flagrise .cloth { transform-box:fill-box; transform-origin:0 50%; animation:tqWave 1.6s ease-in-out infinite; }
+  @keyframes tqWave { 0%,100% { transform:skewY(0) scaleX(1); } 50% { transform:skewY(-6deg) scaleX(.92); } }
+  .flagfall { transform-box:fill-box; transform-origin:50% 100%; animation:tqFlagFall 1.6s ease-in both; }
+  @keyframes tqFlagFall { 0% { transform:none; opacity:1; } 45% { transform:rotate(80deg); opacity:1; } 60%,100% { transform:rotate(90deg); opacity:0; } }
+  .flagrise { animation:tqFlagRise 1.6s ease-out both; }
+  @keyframes tqFlagRise { 0%,45% { transform:translateY(12px); opacity:0; } 100% { transform:none; opacity:1; } }
+  .hl-dim polygon { fill:rgba(8,18,28,.38); }
+  .hl-danger { fill:none; stroke:#e0322a; stroke-width:3; stroke-dasharray:7 4; animation:tqDanger 1.6s ease-in-out infinite; }
+  @keyframes tqDanger { 0%,100% { stroke-opacity:.35; } 50% { stroke-opacity:.95; } }
+  .hl-chance { fill:none; stroke:#ffcf3a; stroke-width:2.5; stroke-dasharray:3 4; animation:tqDanger 2s ease-in-out infinite; }
+  .ghost { opacity:.55; filter:drop-shadow(0 0 4px #fff); animation:tqGhost 1.4s ease-in-out infinite alternate; }
+  @keyframes tqGhost { from { opacity:.4; } to { opacity:.7; } }
+  .river { stroke-width:2.6; stroke-linecap:round; stroke-dasharray:2 7; opacity:.8; animation:tqRiver 1.2s linear infinite; }
+  @keyframes tqRiver { to { stroke-dashoffset:-9; } }
+  .crack { stroke-dasharray:60; stroke-dashoffset:60; animation:tqCrack 2.6s ease-out both; }
+  @keyframes tqCrack { 0% { stroke-dashoffset:60; opacity:1; } 20% { stroke-dashoffset:0; } 85% { opacity:1; } 100% { stroke-dashoffset:0; opacity:0; } }
+  .beam { opacity:0; transform-box:fill-box; transform-origin:50% 100%; animation:tqBeamA 2.6s ease-out both; }
+  @keyframes tqBeamA { 0%,15% { opacity:0; transform:scaleY(.2); } 35% { opacity:.9; transform:scaleY(1); } 100% { opacity:0; } }
+  .tcard { opacity:0; transform-box:fill-box; transform-origin:center; animation:tqTCard 2.6s ease-out both; }
+  @keyframes tqTCard { 0%,20% { opacity:0; transform:translateY(0) scaleX(1); } 45% { opacity:1; transform:translateY(-50px) scaleX(-1); } 70% { opacity:1; transform:translateY(-62px) scaleX(1); } 100% { opacity:0; transform:translateY(-70px); } }
+  /* the year in review */
+  .review .rvrow { display:flex; gap:10px; align-items:flex-start; padding:6px 0; border-bottom:1px dashed rgba(90,60,20,.3); }
+  .review ul { margin:2px 0 0 16px; padding:0; font-size:14px; }
+  .review h4 { margin:12px 0 2px; font-family:var(--title); }
+  .rvorder { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:6px; }
+  .rvord { display:inline-flex; align-items:center; gap:4px; padding:3px 9px 3px 4px; border-radius:16px; background:#fff8e6; border:2px solid var(--pc); font-weight:700; animation:tqOrd .5s ease-out both; }
+  .rvord:nth-of-type(2) { animation-delay:.15s; } .rvord:nth-of-type(3) { animation-delay:.3s; } .rvord:nth-of-type(4) { animation-delay:.45s; } .rvord:nth-of-type(5) { animation-delay:.6s; } .rvord:nth-of-type(6) { animation-delay:.75s; }
+  .rvord b { display:inline-grid; place-items:center; width:20px; height:20px; border-radius:50%; background:var(--pc); color:#fff; font-size:12px; }
+  @keyframes tqOrd { from { opacity:0; transform:translateY(8px); } }
+  .rvarrow { color:#8a5a1a; font-weight:800; }
+  /* the King's herald */
+  .herald { display:flex; align-items:center; justify-content:center; gap:6px; margin:-8px 0 4px; }
+  .trumpet { animation:tqTrumpet 1.2s ease-in-out 3; transform-origin:0 50%; } .trumpet.flip { transform:scaleX(-1); animation-name:tqTrumpetF; transform-origin:100% 50%; }
+  @keyframes tqTrumpet { 50% { transform:rotate(-6deg); } } @keyframes tqTrumpetF { 0%,100% { transform:scaleX(-1); } 50% { transform:scaleX(-1) rotate(-6deg); } }
+  .stamp { display:grid; place-items:center; width:64px; height:64px; border-radius:50%; background:radial-gradient(circle at 40% 35%, #e04a3a, #9a1a14 60%, #6a0e0a); box-shadow:0 3px 6px rgba(0,0,0,.4); animation:tqStamp .6s cubic-bezier(.3,1.6,.5,1) 1.1s both; font-size:30px; }
+  @keyframes tqStamp { from { transform:scale(2.4) rotate(-20deg); opacity:0; } to { transform:none; opacity:1; } }
+  /* hall of fame on the title screen */
+  .fame { margin:12px 16px 4px; padding:8px 12px; border-radius:10px; background:linear-gradient(#fff6dc,#f3e2b4); border:1px solid #c9a35a; }
+  .fame h4 { margin:0 0 4px; font-family:var(--title); }
+  .famerow { display:flex; align-items:center; gap:7px; font-size:14px; padding:2px 0; }
+  .famerow .crest { margin:0; flex:none; width:16px !important; height:18px !important; } .famerow b { margin-right:auto; }
+  .famerow span { flex:none; } .famerow .fpos { width:18px; font-weight:800; color:#8a5a1a; } .famerow .fsc { font-weight:800; } .famerow .hint { font-size:11px; }
+  /* the rule book as a bound book, with living examples */
+  .rules-modal .rbody { background:linear-gradient(90deg, rgba(120,80,30,.16), transparent 3%), linear-gradient(#fbf3dc, #f3e5bf); border-left:6px solid #6b3f16; border-radius:4px 10px 10px 4px; padding:6px 18px; box-shadow:inset -6px 0 0 #efe0b8, inset -8px 0 0 #d9c590; }
+  .rules-modal .rbody section > p:first-of-type::first-letter { font-family:var(--title); font-size:2.3em; float:left; line-height:.9; margin:2px 6px 0 0; color:#8a3a1a; }
+  .ranims { display:flex; flex-wrap:wrap; gap:10px; margin:4px 0 8px; }
+  .ranim { background:#fff8e6; border:1px solid #d9c08a; border-radius:8px; }
+  .ra-ship { animation:tqRaShip 4s ease-in-out infinite; }
+  @keyframes tqRaShip { 0%,10% { transform:translate(40px,46px); } 80%,100% { transform:translate(118px,46px); } }
+  .ra-walk { animation:tqRaWalk 4s ease-in-out infinite; }
+  @keyframes tqRaWalk { 0%,10% { transform:translate(70px,48px); } 60%,100% { transform:translate(140px,48px); } }
+  .ra-ok { opacity:0; animation:tqRaOk 4s ease-in-out infinite; } @keyframes tqRaOk { 0%,62% { opacity:0; } 70%,92% { opacity:1; } 100% { opacity:0; } }
+  .ra-foe { animation:tqRaFoe 3.6s ease-in-out infinite; } @keyframes tqRaFoe { 0%,40% { opacity:1; transform:none; } 60%,100% { opacity:0; transform:translateY(-12px); } }
+  .ra-swords { opacity:0; animation:tqRaOk 3.6s ease-in-out infinite; }
+  .ra-res { animation:tqRaRes 2.4s ease-in infinite; } .ra-res2 { animation:tqRaRes2 2.4s ease-in infinite .4s; }
+  @keyframes tqRaRes { from { transform:none; opacity:1; } to { transform:translate(60px,0); opacity:0; } }
+  @keyframes tqRaRes2 { from { transform:none; opacity:1; } to { transform:translate(-60px,0); opacity:0; } }
+  @media (prefers-reduced-motion: reduce) { .sway, .gapple, .lavapulse, .serpent, .whale, .spout, .idle, .flag .cloth, .hl-danger, .river, .ghost { animation:none; } }
   .evrow { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
   .evrow .tc.big { --h:min(46vh,330px); }
   .evrow .evsel .tc { outline:3px solid #f2a600; outline-offset:2px; border-radius:10px; }
@@ -888,18 +986,19 @@
 </main>
 <div id="modal"></div>
 <div id="toast"></div>
-<script src="js/data.js?v=20261217e"></script>
-<script src="js/game.js?v=20261217e"></script>
-<script src="js/art.js?v=20261217e"></script>
-<script src="js/ui.js?v=20261217e"></script>
-<script src="js/board.js?v=20261217e"></script>
-<script src="js/minis.js?v=20261217e"></script>
-<script src="js/catalog.js?v=20261217e"></script>
-<script src="js/rules.js?v=20261217e"></script>
-<script src="js/tutorial.js?v=20261217e"></script>
-<script src="js/bot.js?v=20261217e"></script>
-<script src="js/sound.js?v=20261217e"></script>
-<script src="js/history.js?v=20261217e"></script>
-<script src="js/net.js?v=20261217e"></script>
+<script src="js/data.js?v=20261218a"></script>
+<script src="js/game.js?v=20261218a"></script>
+<script src="js/art.js?v=20261218a"></script>
+<script src="js/ui.js?v=20261218a"></script>
+<script src="js/scenes.js?v=20261218a"></script>
+<script src="js/board.js?v=20261218a"></script>
+<script src="js/minis.js?v=20261218a"></script>
+<script src="js/catalog.js?v=20261218a"></script>
+<script src="js/rules.js?v=20261218a"></script>
+<script src="js/tutorial.js?v=20261218a"></script>
+<script src="js/bot.js?v=20261218a"></script>
+<script src="js/sound.js?v=20261218a"></script>
+<script src="js/history.js?v=20261218a"></script>
+<script src="js/net.js?v=20261218a"></script>
 </body>
 </html>

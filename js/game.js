@@ -167,7 +167,7 @@ function newGame(names) {
 
 // ---------- pieces ----------
 function addUnit(p, type, cell, run) { const u = { id: G.nextId++, owner: p.id, type, cell }; if (type === 'ship') u.run = run || 0; G.units.push(u); return u; }
-function addBuilding(p, type, loc, base) { const b = { id: G.nextId++, owner: p.id, type, loc, base: !!base }; G.buildings.push(b); return b; }
+function addBuilding(p, type, loc, base) { const b = { id: G.nextId++, owner: p.id, type, loc, base: !!base, y: G.year || 1 }; G.buildings.push(b); return b; }
 function unitsOf(p, type) { return G.units.filter(u => u.owner === p.id && (!type || u.type === type)); }
 function buildingsOf(p, type) { return G.buildings.filter(b => b.owner === p.id && (!type || b.type === type)); }
 function countOf(p, type) { return (type === 'explorer' || type === 'ship') ? unitsOf(p, type).length : buildingsOf(p, type).length; }
@@ -254,7 +254,8 @@ function startYear() {
     const i = G.decks.event.map(evGroup).lastIndexOf(grp);
     return G.decks.event.splice(i, 1)[0];
   });
-  delete G.event;
+  delete G.event; G.applesYear = 0;
+  if (G.year > 1) G.pending.push({ t: 'info', title: `Year ${G.year - 1} in review`, review: G.year - 1, html: '' });
   (G.tale = G.tale || []).push({ y: G.year, s: 0, year: G.events.slice() });
   G.events.forEach(id => { G.eventHistory.push(id); const e = EVENTS[id]; log(`📜 Year ${G.year} event: <b>${e.name}</b> — ${e.text}`, 'big'); });
   G.pending.push({ t: 'info', title: `Year ${G.year} – the year's events`, html: `<div class="evrow">${G.events.map(id => eventCardHTML(id)).join('')}</div>`, events: G.events.slice() });
@@ -359,7 +360,7 @@ function resolveChallenge(e) {
   const ps = live(); const vals = ps.map(p => metrics(p)[e.metric]);
   const target = e.best === 'min' ? Math.min(...vals) : Math.max(...vals);
   // everyone sees the result in a window: who won (or why nobody did) and every expedition's count
-  const show = (head, winner) => G.pending.push({ t: 'info', title: `👑 Royal Challenge – ${e.name}`, html: `<p><b>${head}</b></p><table class="rtab"><tr><th>Expedition</th><th>${e.name.replace(/^(Most|Fewest) /, '')}</th></tr>${ps.map((p, i) => `<tr${p === winner ? ' style="font-weight:800;background:#fff1b8"' : ''}><td>${p === winner ? '👑 ' : ''}${esc(p.name)}</td><td>${vals[i]}</td></tr>`).join('')}</table><p class="hint">${e.text}</p>` });
+  const show = (head, winner) => G.pending.push({ t: 'info', winner: winner ? winner.id : null, title: `👑 Royal Challenge – ${e.name}`, html: `<p><b>${head}</b></p><table class="rtab"><tr><th>Expedition</th><th>${e.name.replace(/^(Most|Fewest) /, '')}</th></tr>${ps.map((p, i) => `<tr${p === winner ? ' style="font-weight:800;background:#fff1b8"' : ''}><td>${p === winner ? '👑 ' : ''}${esc(p.name)}</td><td>${vals[i]}</td></tr>`).join('')}</table><p class="hint">${e.text}</p>` });
   const season = SEASONS[G.season];
   if (e.best === 'max' && target <= 0) { log(`👑 Royal Challenge "${e.name}": nobody qualifies.`); show(`End of ${season}: nobody qualifies, so nobody wins.`); return; }
   const winners = ps.filter((p, i) => vals[i] === target);
@@ -443,7 +444,7 @@ function doCollect() {
   G.lastCollect = { n: (G.logN || 0) + 1, pid: p.id, apples: pr.apples || 0, src: pr.src.map(x => ({ cells: x.cells, c: x.c })) }; // the map shows the resources flying home
   gain(p, pr.tot);
   if (pr.apples && !G.players.some(q => q.apples > 0)) tale(`${p.name} picks the first golden apple of Hesperia.`, p.id);
-  if (pr.apples) { const before = p.apples; p.apples += pr.apples;
+  if (pr.apples) { const before = p.apples; p.apples += pr.apples; G.applesYear = (G.applesYear || 0) + pr.apples;
     if (before < APPLE_END && p.apples >= APPLE_END) log(`🍏 ${p.name} has ${APPLE_END} golden apples – this is the last season of the expedition!`, 'big'); log(`🍏 ${p.name} puts ${pr.apples} golden apple${pr.apples > 1 ? 's' : ''} from the Garden of Hesperia in the basket (${p.apples} = ${applePP(p.apples)} prestige).`, 'good'); }
   const lost = capRes(p);
   t.collected = true; t.tradesLeft = countOf(p, 'market');
@@ -663,6 +664,7 @@ function moveUnit(uid, k) {
   if (cell.tokens > 0) {
     const n = cell.tokens; cell.tokens = 0;
     log(`💰 ${p.name} finds ${n} treasure${n > 1 ? 's' : ''}!`, 'good');
+    G.lastTreasure = { n: (G.logN || 0), cell: k };
     for (let i = 0; i < n; i++) gainTreasure(p);
   }
   return null;

@@ -202,6 +202,8 @@ function wildTick() {
       el.innerHTML = `<svg width="${f1(22 * z)}" height="${f1(8 * z)}" viewBox="0 0 22 8"><ellipse cx="11" cy="4" rx="9" ry="3" fill="none" stroke="#fff" stroke-width="1.2"/></svg>`; el.style.left = (at.x + 10 * z) + 'px';
       el.animate([{ opacity: 0.9, transform: 'scale(.5)' }, { opacity: 0, transform: 'scale(1.6)' }], { duration: 700 }).onfinish = () => el.remove();
     };
+  } else if (r < 0.42 && r >= 0.36) { dolphinsNear(); return;
+  } else if (r < 0.44 && r >= 0.42) { volcanoRumble(); return;
   } else if (r < 0.36) { // a deer at the edge of a forest
     const d = tdef(G.cells[k]); if (!d.res || !d.res.w) return;
     const v = vPt(Math.floor(Math.random() * 6), S * 0.5); const at = wildAt(c.x + v.x, c.y + v.y); if (!at || at.x < 0 || at.y < 0 || at.x > at.w || at.y > at.h) return;
@@ -282,7 +284,7 @@ function mistSVG() {
 }
 function seaDecor() {
   // static waves on a wide sea, a compass rose and a far ship outside the frame
-  let s = `<rect class="seadrift" style="${liveDelay(24)}" x="-1600" y="-1400" width="3200" height="2800" fill="url(#tqWaves)"/>` + seaSerpent();
+  let s = `<rect class="seadrift" style="${liveDelay(24)}" x="-1600" y="-1400" width="3200" height="2800" fill="url(#tqWaves)"/><g class="serpent" style="${liveDelay(7)}">${seaSerpent()}</g>` + seaLifeSVG();
   s += `<g opacity="0.85">${compassRose(-470, 505, 62, '#e8c46a', '#0b3344')}</g>`;
   s += `<g transform="translate(470,-520) scale(2.2)" opacity="0.8">${sailSprite('#a33b2a')}</g>`;
   return s;
@@ -331,7 +333,7 @@ function fxAdd(kind, data, dur) {
   setTimeout(() => { ui.fx = ui.fx.filter(x => x !== f); if (G) renderMap(); }, dur + 40);
 }
 function fxActive(kind) { const now = performance.now(); return (ui.fx || []).filter(f => f.kind === kind && now - f.t0 < f.dur); }
-const fxDelay = f => `animation-delay:-${Math.round(performance.now() - f.t0)}ms`;
+const fxDelay = f => `animation-delay:${Math.round(f.t0 - performance.now())}ms`;
 // a point of the map (average of some cells) on the screen
 function mapToScreen(cells) {
   const svg = $('#map'); const r = svg.getBoundingClientRect(); const W = svg.clientWidth || 800, H = svg.clientHeight || 600;
@@ -416,6 +418,7 @@ function renderMap() {
   svg.dataset.season = G.gameOver ? 1 : G.season; // the tiles take the colours of the season (see .tiles in the CSS)
   const W = svg.clientWidth || 800, H = svg.clientHeight || 600;
   const p = cur(); const t = G.turn;
+  if (ui.trG !== G) { ui.trG = G; ui.trSeen = G.lastTreasure && G.lastTreasure.n; } else if (G.lastTreasure && G.lastTreasure.n !== ui.trSeen) { ui.trSeen = G.lastTreasure.n; fxAdd('treasure', { k: G.lastTreasure.cell }, 2600); }
   let s = `<g id="world" transform="translate(${W / 2 + view.x},${H / 2 + view.y}) scale(${view.k})">`;
   // highlights
   let valid = new Set(), valid2 = new Set(), reach = new Set(), homes = new Set(), optCells = new Set();
@@ -427,7 +430,8 @@ function renderMap() {
     if (t.deploy) homes = new Set(deployHomes(p, t.deploy));
   }
   if (ui.hoverOpt) ui.hoverOpt.cells.forEach(c => optCells.add(c));
-  s += seaDecor();
+  s += seaDecor() + `<defs><radialGradient id="tqForgeGlow"><stop offset="0" stop-color="#ff8a2a" stop-opacity=".75"/><stop offset="1" stop-color="#ff3a0a" stop-opacity="0"/></radialGradient><linearGradient id="tqBeam" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#fff6c0" stop-opacity=".9"/><stop offset="1" stop-color="#fff6c0" stop-opacity="0"/></linearGradient></defs>`;
+  introStagger();
   s += trackSVG();
   // the year track on the map was removed: the top bar already shows the year and season (user, 2026-12-15)
   // explored lands are thick cardboard tiles: a cast shadow, then the layered side, then the printed top
@@ -469,8 +473,9 @@ function renderMap() {
   s += inkSVG(new Set(rising.keys()));
   s += `</g>`;
   if (G.season === 3 && !G.gameOver) s += frostSVG();
-  s += glintsSVG() + bordersSVG() + trailsSVG();
-  s += `<g pointer-events="none">${hl}</g>`;
+  s += glintsSVG() + bordersSVG() + trailsSVG() + flagsSVG();
+  s += rangeShadeSVG(reach, t && t.sel && (G.units.find(u => u.id === t.sel) || {}).cell) + dangerSVG(p);
+  s += `<g pointer-events="none">${hl}</g>` + riversSVG(p);
   // the mist parting around a land that has just been explored
   rising.forEach((f, k) => {
     const { x, y } = cellPx(k);
@@ -479,7 +484,7 @@ function renderMap() {
       return `<ellipse class="burst" style="${fxDelay(f)};--bx:${f1(Math.cos(a) * S * 0.9)}px;--by:${f1(Math.sin(a) * S * 0.75)}px" cx="${f1(Math.cos(a) * S * 0.18)}" cy="${f1(Math.sin(a) * S * 0.15)}" rx="${f1(S * 0.6)}" ry="${f1(S * 0.42)}" fill="${i % 2 ? '#e8eef0' : '#fbfdfd'}"/>`;
     }).join('') + '</g>';
   });
-  s += volcanoFX();
+  s += volcanoFX() + craterPulseSVG() + gardenTreeSVG() + rumbleSVG();
   // links
   // a new bridge is laid plank by plank from one bank to the other
   if (ui.linkG !== G) { ui.linkG = G; ui.linkSeen = new Set(G.links.map(l => l.key)); }
@@ -519,6 +524,7 @@ function renderMap() {
       const idle = b.type === 'camp' && !staffed.has(b.id);
       s += (idle ? '<g class="unstaffed">' : '') + piece(b.type, x, y, col, S * (b.type === 'camp' ? 0.27 : 0.36), `${who}: ${b.base ? 'base camp' : B.name}${idle ? ' – not scoring: needs an Explorer' : ''}`) + (idle ? `<g transform="translate(${f1(x + S * 0.2)},${f1(y - S * 0.28)})">${idleBadge('Needs an Explorer to score')}</g></g>` : ''); // camps are the small, common piece; wonders and forges stand tall
       if (b.type === 'camp' && !idle && !b.base) s += `<g pointer-events="none" transform="translate(${f1(x - S * 0.22)},${f1(y + S * 0.12)})"><ellipse rx="4" ry="1.6" fill="#3b2814"/><path class="fire" style="${liveDelay(0.9, hash01('b' + b.id))}" d="M-2.5,0 Q-3,-4 0,-7 Q3,-4 2.5,0Z" fill="#ff9a2a"/></g>`;
+      s += growSVG(b, x, y, col);
       if (b.type === 'forge') s += `<g pointer-events="none" transform="translate(${f1(x + S * 0.08)},${f1(y - S * 0.42)})">${[0, 1, 2].map(i => `<circle class="smoke" style="${liveDelay(3.6, i / 3)}" r="4" fill="#d8d2c8"/>`).join('')}</g>`;
       if (b.type === 'camp' && G.season === 3 && !G.gameOver) s += `<circle pointer-events="none" class="window" cx="${f1(x + 2)}" cy="${f1(y - S * 0.05)}" r="3" fill="#ffd76a"/>`;
       if (b.base) s += `<g transform="translate(${f1(x + S * 0.2)},${f1(y - S * 0.62)})" pointer-events="none"><line x1="0" y1="4" x2="0" y2="30" stroke="#3b2a14" stroke-width="1.6"/><g transform="translate(1,0) scale(0.62)">${crestG(G.players[b.owner])}</g></g>`; // the expedition's banner over its Base Camp
@@ -568,7 +574,12 @@ function renderMap() {
         fxAdd('move', f, f.pts ? (f.pts.length - 1) * (f.ship ? 650 : 480) : far ? (f.ship ? 1300 : 1000) : 350); moving.push(...fxActive('move').filter(x => x.id === u.id).slice(-1));
       }
       const mv = moving.filter(f => f.id === u.id && f.tx === px && f.ty === py).slice(-1)[0];
-      const sprite = `<g class="pcin${dropClass('u' + u.id)}">${unitSprite(u.type, pcol(u.owner), sel)}</g>`;
+      const dropU = dropClass('u' + u.id); if (dropU && ui.builtOnce) fxAdd('land', { id: u.id }, 1300);
+      const landF = fxActive('land').find(f => f.id === u.id);
+      const docked = u.type === 'ship' && !mvNow(u.id) && shipDocked(u);
+      const body = docked ? `${sel ? `<ellipse cx="1" cy="6" rx="16" ry="6" fill="none" stroke="#ffe24a" stroke-width="3"/>` : ''}${furledShip(pcol(u.owner))}` : unitSprite(u.type, pcol(u.owner), sel);
+      const lamp = u.type === 'explorer' && G.season === 3 && !G.gameOver ? lanternSVG() : '';
+      const sprite = (landF ? `<ellipse class="dust" style="${fxDelay(landF)}" cy="8" rx="16" ry="5" fill="#c9a878"/>` : '') + `<g class="pcin${dropU}">${u.type === 'explorer' ? `<g class="look"><g class="idle" style="${liveDelay(2.6, hash01('u' + u.id))}">${body}${lamp}</g></g>` : body}</g>`;
       s += `<g data-unit="${u.id}" class="unit${sel ? ' sel' : ''}${moved ? ' moved' : ''}" transform="translate(${px.toFixed(1)},${py.toFixed(1)})">`;
       if (mv) {
         const st = `--dx:${f1(mv.dx)}px;--dy:${f1(mv.dy)}px;${fxDelay(mv)}`;
@@ -584,13 +595,13 @@ function renderMap() {
     });
   });
   ui.upos = upos;
-  s += clashSVG();
+  s += clashSVG() + treasureSVG();
   // ghost preview
   if (!G.gameOver && G.phase === 'explore' && t.draw && ui.hover && !G.cells[ui.hover] && inMap(ui.hover)) {
     const { x, y } = cellPx(ui.hover); const ok = valid.has(ui.hover);
     s += `<g transform="translate(${x},${y})" opacity="${ok ? 0.92 : 0.45}" pointer-events="none">${tileArt(t.draw, t.rot, { tr: TILES[t.draw].tr })}<polygon points="${hexPts()}" fill="none" stroke="${ok ? '#19c419' : '#e33'}" stroke-width="3"/></g>`;
   }
-  s += ui.spotPrev || '';
+  s += ghostSVG(p, ui.hoverOpt) + (ui.spotPrev || '');
   s += `</g>`;
   svg.innerHTML = s;
 }
@@ -897,7 +908,9 @@ function renderPending() {
   const it = G.pending[0]; const who = it.pid !== undefined ? G.players[it.pid] : null;
   const head = who ? `<div class="who" style="--pc:${pcol(who.id)}">${esc(who.name)}</div>` : '';
   if (it.t === 'info') {
-    openModal(`${head}<h2>${esc(it.title)}</h2>${it.html}<div class="mbtns">${btn('OK', 'resolvePending()', { cls: 'primary' })}</div>`, it.events ? 'wide' : /^👑/.test(it.title || '') ? 'scroll' : '');
+    const royal = /^👑/.test(it.title || '');
+    openModal(`${head}${royal && 'winner' in it ? heraldHTML(it.winner) : ''}<h2>${esc(it.title)}</h2>${it.review ? yearReviewHTML(it.review) : it.html}<div class="mbtns">${btn('OK', 'resolvePending()', { cls: 'primary' })}</div>`, it.events ? 'wide' : royal || it.review ? 'scroll' : '');
+    if (royal && 'winner' in it && typeof sndDrum === 'function') sndDrum();
   } else if (it.t === 'mv') {
     if (!mvSel) mvSel = { f: 0, w: 0, s: 0, m: 0 };
     const q = mvQuarters(mvSel), goal = it.n * 4; const cap = capacity(who);
@@ -1018,7 +1031,7 @@ function showSetup() {
   openModal(`<div class="setup"><div class="hero-wrap">${heroArt()}<div class="hero-title"><h1>Hesperia</h1><p>The golden apples of the Unknown World</p></div></div><div class="inner"><div class="orn" aria-hidden="true"><span></span><i></i><span></span></div><p class="lead">The King sends 2–6 explorer groups into the Unknown World to find the mystical golden apples of Hesperia. Explore lands, gather resources, raise buildings and earn the most prestige.</p>
     <label>Number of expeditions <select id="np" onchange="setupNames()">${[2, 3, 4, 5, 6].map(n => `<option ${n === 3 ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
     <div id="names"></div>
-    <div class="mbtns">${saved ? btn('Continue saved game', 'continueSaved()') : ''}${btn('Rules', 'showRules(true)')}<button class="sndbtn" onclick="sndPanel(this)" title="Music and sound" aria-label="Music and sound">🔊</button>${btn('🎓 Tutorial', 'startTutorial()', { cls: 'tutbtn', title: 'Learn the game step by step in a guided first game' })}${btn('🔗 Join an online game', 'netJoinAsk()', { title: "Play on a friend's online game with their room code" })}${btn('Start expedition ▶', 'startNew()', { cls: 'primary' })}</div></div></div>`);
+    <div class="mbtns">${saved ? btn('Continue saved game', 'continueSaved()') : ''}${btn('Rules', 'showRules(true)')}<button class="sndbtn" onclick="sndPanel(this)" title="Music and sound" aria-label="Music and sound">🔊</button>${btn('🎓 Tutorial', 'startTutorial()', { cls: 'tutbtn', title: 'Learn the game step by step in a guided first game' })}${btn('🔗 Join an online game', 'netJoinAsk()', { title: "Play on a friend's online game with their room code" })}${btn('Start expedition ▶', 'startNew()', { cls: 'primary' })}</div>${fameHTML()}</div></div>`);
   setupNames();
 }
 // the crest each seat has chosen on the setup screen (click to cycle)
@@ -1083,6 +1096,7 @@ function collectFly() {
   const boxes = document.querySelectorAll('#side .resbar .res'); const chip = document.querySelector('#players .pchip.cur');
   const mapR = $('#map').getBoundingClientRect();
   let i = 0;
+  if (lc.apples && typeof sndChime === 'function') sndChime(lc.apples);
   if (lc.apples && G.cells[hkey(0, 0)] && chip) { // golden apples float from the Garden to the player's basket
     const g = cellPx(hkey(0, 0)); const from = new DOMPoint(g.x, g.y - S * 0.3).matrixTransform(m); const tr = chip.getBoundingClientRect();
     for (let j = 0; j < Math.min(5, lc.apples); j++) {
@@ -1197,7 +1211,7 @@ function newGameAsk() { openModal(`<h2>Start a new expedition?</h2><p>The curren
 function render() {
   if (!G) return;
   document.body.dataset.season = G.gameOver ? 1 : G.season; // the land's colours follow the season
-  trackUpdate(); renderHeader(); renderSide(); renderMap(); weatherUpdate(); collectFly(); wildStart();
+  trackUpdate(); renderHeader(); renderSide(); renderMap(); weatherUpdate(); collectFly(); wildStart(); seasonMoment(); fameRecord();
   const dock = $('#boardDock'); dock.innerHTML = ui.showBoard && !G.gameOver ? boardHTML(cur()) + '<button class="dockx" onclick="ui.showBoard=false;render()" title="Hide board">✕</button>' : ''; dock.classList.toggle('open', !!(ui.showBoard && !G.gameOver));
   fitBoards();
   saveGame();

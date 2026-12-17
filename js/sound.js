@@ -151,17 +151,17 @@ function sndAmbience() {
   const c = snd.ctx; if (!c || c.state !== 'running') return;
   const s = typeof G !== 'undefined' && G ? (G.gameOver ? 1 : G.season) : 0;
   if (snd.season < 0) sndSeason(s, true);
-  const S = SEASON_SOUND[snd.season], t = c.currentTime, r = Math.random;
+  const S = SEASON_SOUND[snd.season], t = c.currentTime, r = Math.random; const L = sndLandMix();
   // wind rises and falls in gusts
   if (r() < 0.06) {
-    const lvl = S.wind * (1 - S.gust * 0.5 + r() * S.gust);
+    const lvl = S.wind * (1 - S.gust * 0.5 + r() * S.gust) * (0.6 + 1.4 * L.M);
     snd.windG.gain.setTargetAtTime(lvl, t, 0.8 + r() * 1.5);
     snd.windF.frequency.setTargetAtTime(280 + r() * 520 + S.gust * 200, t, 1.5);
     if (S.whistle) snd.whF.frequency.setTargetAtTime(650 + r() * 700, t, 1.2);
   }
   // surf rolls in on the shore every few seconds
-  if (S.sea && r() < 0.05 && snd.buf['fx/waves.mp3']) sndPlay('splash', { bus: snd.ambG, gain: S.sea * (0.6 + r() * 0.5), rate: 0.85 + r() * 0.2, pan: r() * 1.4 - 0.7 });
-  if (S.birds && r() < 0.045 * S.birds) sndBird(t + r() * 0.2);
+  if (S.sea && r() < 0.05 && snd.buf['fx/waves.mp3']) sndPlay('splash', { bus: snd.ambG, gain: S.sea * (0.6 + r() * 0.5) * (0.4 + 1.6 * L.O), rate: 0.85 + r() * 0.2, pan: r() * 1.4 - 0.7 });
+  if (S.birds && r() < 0.045 * S.birds * (0.3 + 2 * L.F)) sndBird(t + r() * 0.2);
   if (S.crickets && r() < 0.06) sndCrickets(t);
 }
 // a small songbird: a few quick whistled sweeps
@@ -202,7 +202,41 @@ function sndFx(kind, data, dur) {
   } else if (kind === 'build') { [0.15, 0.55, 0.95, 1.3].forEach((d, i) => sndPlay('hammer', { delay: d, gain: 0.7 + i * 0.08 })); sndPlay('thud', { delay: 1.75 }); }
   else if (kind === 'bridge') { for (let i = 0; i < 5; i++) sndPlay('plank', { delay: 0.12 + i * 0.3, rate: 0.95 + i * 0.03 }); sndPlay('hammer', { delay: 1.65 }); }
   else if (kind === 'reveal') sndPlay('card', { rate: 0.8, gain: 0.8 });
-  else if (kind === 'clash') { sndPlay('sword'); sndPlay('clang', { delay: 0.25, gain: 0.8 }); }
+  else if (kind === 'clash') { sndPlay('sword'); sndPlay('clang', { delay: 0.25, gain: 0.8 }); sndHorn(0.55); }
+  else if (kind === 'land') sndPlay('thud', { gain: 0.5, rate: 1.2 });
+}
+// what the map shows on screen sets the ambience: forests bring birdsong, the sea its surf, mountains the wind
+function sndLandMix() {
+  const now = Date.now(); if (snd.mix && now - snd.mixAt < 2000) return snd.mix;
+  const n = { O: 0, F: 0, M: 0 }; let tot = 0;
+  if (typeof G !== 'undefined' && G && typeof cellPx === 'function') {
+    const m = document.getElementById('map'); const W = (m && m.clientWidth) || 800, H = (m && m.clientHeight) || 600;
+    Object.keys(G.cells).forEach(k => { const c = cellPx(k); const x = W / 2 + view.x + c.x * view.k, y = H / 2 + view.y + c.y * view.k; if (x < -60 || y < -60 || x > W + 60 || y > H + 60) return; edgesOfDefRot(G.cells[k].def, G.cells[k].rot).forEach(e => { if (n[e] !== undefined) { n[e]++; tot++; } }); });
+  }
+  snd.mix = tot ? { O: n.O / tot, F: n.F / tot, M: n.M / tot } : { O: 0.6, F: 0.2, M: 0.2 }; snd.mixAt = now; return snd.mix;
+}
+// short synthesised stings: the herald's drumroll, a horn for a conquest, a chime for golden apples, a winter gust
+function sndOk() { return snd.ctx && snd.ctx.state === 'running' && snd.cfg.on && snd.cfg.fx > 0; }
+function sndDrum() {
+  if (!sndOk()) return; const c = snd.ctx, t = c.currentTime;
+  const len = c.sampleRate * 0.06, buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
+  const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 220; f.Q.value = 0.8; const out = c.createGain(); out.gain.value = 0.9; f.connect(out); out.connect(snd.fxG);
+  for (let i = 0; i < 18; i++) { const s = c.createBufferSource(), g = c.createGain(); s.buffer = buf; g.gain.value = 0.25 + i / 22; s.connect(g); g.connect(f); s.start(t + i * 0.055); }
+  const s = c.createBufferSource(), g = c.createGain(); s.buffer = buf; s.playbackRate.value = 0.5; g.gain.value = 2; s.connect(g); g.connect(f); s.start(t + 1.0);
+}
+function sndHorn(delay) {
+  if (!sndOk()) return; const c = snd.ctx, t = c.currentTime + (delay || 0);
+  const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1200; const out = c.createGain(); out.gain.value = 0; f.connect(out); out.connect(snd.fxG);
+  [[196, 0, 0.32], [262, 0.3, 0.6]].forEach(([hz, at, d]) => { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = hz; o.connect(f); o.start(t + at); o.stop(t + at + d); });
+  out.gain.setValueAtTime(0, t); out.gain.linearRampToValueAtTime(0.06, t + 0.05); out.gain.setValueAtTime(0.06, t + 0.8); out.gain.linearRampToValueAtTime(0, t + 0.95);
+}
+function sndChime(n) {
+  if (!sndOk()) return; const c = snd.ctx, t = c.currentTime;
+  [1318, 1568, 1976, 2637].slice(0, Math.max(2, Math.min(4, n + 1))).forEach((hz, i) => { const o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.value = hz; g.gain.setValueAtTime(0, t + i * 0.12); g.gain.linearRampToValueAtTime(0.07, t + i * 0.12 + 0.01); g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.12 + 0.9); o.connect(g); g.connect(snd.fxG); o.start(t + i * 0.12); o.stop(t + i * 0.12 + 1); });
+}
+function sndGust() {
+  if (!sndOk() || !snd.windG) return; const t = snd.ctx.currentTime;
+  snd.windG.gain.setTargetAtTime(0.9, t, 0.3); snd.windG.gain.setTargetAtTime(SEASON_SOUND[Math.max(0, snd.season)].wind, t + 1.6, 0.8);
 }
 // new chronicle lines tell what just happened in the game
 const SND_LOG = [

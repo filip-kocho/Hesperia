@@ -177,10 +177,12 @@ function rulesChapters() {
       <p class="small">Interpretations used in this digital edition: MV = Market Value (1 MV = 4🐟 = 4🪵 = 2🪨 = 1🔩, mixed freely); you control an island when you control at least one of its lands; the big ⭐${WONDERS_ALL_BONUS} pentagon = one Lighthouse, Temple and Monument. These are easy to tune in <code>js/data.js</code>.</p>`],
   ];
 }
+// small moving pictures at the top of some chapters
+const RULE_ANIM = { collect: ['collect'], conquer: ['ship', 'conquer'], build: ['camp'] };
 function showRules(fromSetup) {
   const ch = rulesChapters();
   openModal(`<div class="rulesbook"><nav class="rtoc"><div class="rtoc-h">Rule book</div>${ch.map(([id, t], i) => `<a href="#" onclick="document.getElementById('r-${id}').scrollIntoView({behavior:'smooth'});return false;"><span>${i + 1}</span>${t}</a>`).join('')}
       <button class="primary rtut" onclick="startTutorial()">▶ Play the tutorial</button></nav>
-    <div class="rbody"><h2>How to play Hesperia</h2>${ch.map(([id, t, html], i) => `<section id="r-${id}"><h3><span>${i + 1}</span>${t}</h3>${html}</section>`).join('')}</div></div>
+    <div class="rbody"><h2>How to play Hesperia</h2>${ch.map(([id, t, html], i) => `<section id="r-${id}"><h3><span>${i + 1}</span>${t}</h3>${RULE_ANIM[id] && typeof ruleAnim === 'function' ? `<div class="ranims">${RULE_ANIM[id].map(ruleAnim).join('')}</div>` : ''}${html}</section>`).join('')}</div></div>
     <div class="mbtns">${btn(fromSetup ? 'Back' : 'Close', fromSetup ? 'showSetup()' : 'closeModal()', { cls: 'primary' })}</div>`, 'wide rules-modal');
 }
