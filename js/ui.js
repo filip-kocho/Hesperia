@@ -160,7 +160,7 @@ function bordersSVG() {
         d += `M${f1(x + a.x)},${f1(y + a.y)}L${f1(x + b.x)},${f1(y + b.y)}`;
       }
     });
-    s += `<path d="${d}" stroke="#1a120a" stroke-opacity="0.45" stroke-width="6"/><path d="${d}" stroke="${pcol(p.id)}" stroke-width="3.2" stroke-dasharray="9 3"/>`;
+    s += `<path d="${d}" stroke="${pcol(p.id)}" stroke-opacity="0.7" stroke-width="1.6" stroke-dasharray="6 4"/>`;
   });
   return s ? `<g class="borders" fill="none" stroke-linecap="round" pointer-events="none">${s}</g>` : '';
 }
