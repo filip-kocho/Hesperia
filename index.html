@@ -742,6 +742,22 @@
   .tc.mini .tc-head, .tc.mini .tc-sub, .tc.mini .tc-text, .tc.mini .tc-foot, .tc.mini .tc-badge, .tc.mini .tc-frame::before, .tc.mini .tc-frame::after { display:none; }
   .tc.mini .tc-art { flex:1; margin:.2em; border-radius:.3em; }
   .mbox > .tc.big { margin:0 auto; }
+  /* the land tiles take the light of the season (0 Spring … 3 Winter); pieces keep their colours */
+  #map .tiles { transition: filter 1.2s ease; }
+  #map[data-season="1"] .tiles { filter: saturate(1.15) brightness(1.03) sepia(.08); }
+  #map[data-season="2"] .tiles { filter: sepia(.32) hue-rotate(-22deg) saturate(1.35) brightness(.98); }
+  #map[data-season="3"] .tiles { filter: saturate(.5) brightness(1.1) hue-rotate(8deg); }
+  .flytok { position:fixed; left:0; top:0; z-index:60; pointer-events:none; filter:drop-shadow(0 3px 4px rgba(0,0,0,.45)); }
+  .crest { vertical-align:-3px; flex:none; filter:drop-shadow(0 1px 1px rgba(0,0,0,.35)); }
+  .crestpick { background:none; border:0; padding:0 2px; cursor:pointer; line-height:0; }
+  .crestpick:hover .crest { transform:scale(1.12); }
+  .tale { margin:12px 0; border-radius:8px; background:linear-gradient(#f3e6c4,#e9d6a8); border:1px solid #b8955a; box-shadow:inset 0 0 18px rgba(120,80,30,.25); }
+  .tale > summary { cursor:pointer; padding:8px 12px; font-family:var(--fh, Georgia, serif); font-weight:700; color:#4a3014; }
+  .tale .tbody { padding:2px 14px 12px; font-family:Georgia, 'Times New Roman', serif; color:#3b2610; }
+  .tale h4 { margin:10px 0 2px; font-variant:small-caps; letter-spacing:.06em; color:#6b4312; border-bottom:1px solid rgba(107,67,18,.3); }
+  .tale .tev { font-size:12.5px; color:#6b5030; margin-bottom:4px; }
+  .tale .tline { font-size:13.5px; line-height:1.45; padding-left:4px; }
+  .tale .tmore { font-size:12px; font-style:italic; color:#7a5c36; }
   .evrow { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
   .evrow .tc.big { --h:min(46vh,330px); }
   .evrow .evsel .tc { outline:3px solid #f2a600; outline-offset:2px; border-radius:10px; }
@@ -800,18 +816,18 @@
 </main>
 <div id="modal"></div>
 <div id="toast"></div>
-<script src="js/data.js?v=20261217a"></script>
-<script src="js/game.js?v=20261217a"></script>
-<script src="js/art.js?v=20261217a"></script>
-<script src="js/ui.js?v=20261217a"></script>
-<script src="js/board.js?v=20261217a"></script>
-<script src="js/minis.js?v=20261217a"></script>
-<script src="js/catalog.js?v=20261217a"></script>
-<script src="js/rules.js?v=20261217a"></script>
-<script src="js/tutorial.js?v=20261217a"></script>
-<script src="js/bot.js?v=20261217a"></script>
-<script src="js/sound.js?v=20261217a"></script>
-<script src="js/history.js?v=20261217a"></script>
-<script src="js/net.js?v=20261217a"></script>
+<script src="js/data.js?v=20261217b"></script>
+<script src="js/game.js?v=20261217b"></script>
+<script src="js/art.js?v=20261217b"></script>
+<script src="js/ui.js?v=20261217b"></script>
+<script src="js/board.js?v=20261217b"></script>
+<script src="js/minis.js?v=20261217b"></script>
+<script src="js/catalog.js?v=20261217b"></script>
+<script src="js/rules.js?v=20261217b"></script>
+<script src="js/tutorial.js?v=20261217b"></script>
+<script src="js/bot.js?v=20261217b"></script>
+<script src="js/sound.js?v=20261217b"></script>
+<script src="js/history.js?v=20261217b"></script>
+<script src="js/net.js?v=20261217b"></script>
 </body>
 </html>

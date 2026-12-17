@@ -424,6 +424,8 @@ function ensureArtDefs() {
     <pattern id="tqFog" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(30)"><rect width="12" height="12" fill="#e4d4a8"/><path d="M0,6 L12,6" stroke="#cfb97f" stroke-width="1"/></pattern>
     <radialGradient id="tqMist" cx="0.5" cy="0.45" r="0.75"><stop offset="0" stop-color="#dde6e8"/><stop offset="0.65" stop-color="#c2d0d5"/><stop offset="1" stop-color="#a7bac2"/></radialGradient>
     <filter id="tqMistBlur" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="9"/></filter>
+    <filter id="tqPaperGrain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="7"/><feColorMatrix values="0 0 0 0 0.45  0 0 0 0 0.32  0 0 0 0 0.15  0 0 0 0.22 0"/></filter>
+    <pattern id="tqParchment" patternUnits="userSpaceOnUse" width="160" height="160"><rect width="160" height="160" fill="#ead9b0"/><rect width="160" height="160" filter="url(#tqPaperGrain)"/><path d="M0,40 Q40,30 80,45 T160,38 M0,120 Q50,112 90,126 T160,118" stroke="#c9ad78" stroke-width="0.8" fill="none" opacity="0.5"/></pattern>
     <filter id="tqMistSoft" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="3.5"/></filter>
     <radialGradient id="tqAppleGlow"><stop offset="0" stop-color="#fff0a0" stop-opacity="0.95"/><stop offset="0.5" stop-color="#ffd34d" stop-opacity="0.45"/><stop offset="1" stop-color="#ffd34d" stop-opacity="0"/></radialGradient>
     <linearGradient id="tqTileSide" x1="0" y1="0" x2="0" y2="1"><stop offset="0.55" stop-color="#cbb487"/><stop offset="0.8" stop-color="#a68a5c"/><stop offset="1" stop-color="#6e5634"/></linearGradient>

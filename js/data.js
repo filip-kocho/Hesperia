@@ -162,6 +162,8 @@ const ENGINEERS_WOOD_COST = { w: 2 }; // skill 15: your wooden bridges cost only
 const applePP = n => n * (n + 1) / 2;
 const CONQUEST_PP = 1; // each conquering token is worth 1 prestige at the end
 // End of the expedition: at the end of the season in which the bag runs empty OR a player has APPLE_END golden apples.
+// expedition crests: a shield in the player's colour with an emblem (symbols from art.js)
+const CRESTS = [['Star', 'i-star'], ['Golden Apple', 'i-apple'], ['Sun', 'i-sun'], ['Helm', 'i-wheel'], ['Swords', 'i-swords'], ['Oak Leaf', 'i-leaf'], ['Treasure', 'i-chest'], ['Frost', 'i-snow'], ['Timber', 'i-w'], ['Fish', 'i-f']];
 const APPLE_END = 10;
 // The bag holds TILES_PER_PLAYER lands per expedition (84 = 6 × 14), counted off by kind (see bagMix); the rest stay in the box unseen.
 const TILES_PER_PLAYER = 14;

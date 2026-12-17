@@ -21,6 +21,8 @@ const costStr = c => { const parts = RES.filter(r => c[r]).map(r => c[r] + RES_I
 const resSum = c => RES.reduce((a, r) => a + (c[r] || 0), 0);
 
 function log(msg, cls) { G.logN = (G.logN || 0) + 1; G.log.unshift({ t: `Y${G.year} ${SEASONS[G.season]}`, msg, cls: cls || '' }); if (G.log.length > 300) G.log.length = 300; }
+// the tale of the expedition: a short story of its great moments, kept apart from the chronicle (which keeps only its last lines)
+function tale(t, pid) { (G.tale = G.tale || []).push({ y: G.year, s: G.season, t, pid }); }
 function P(id) { return G.players[id]; }
 function live() { return G.players.filter(p => !p.out); } // players still in the game (not knocked out)
 function cur() { return G.players[G.order[G.turnIdx]]; }
@@ -150,7 +152,7 @@ function newGame(names) {
       id: i, name: name || PLAYER_COLORS[i].name, color: i, sun: i + 1,
       res: { f: 4, w: 4, s: 2, m: 1 }, pp: 0, apples: 0, conquest: 0,
       decrees: [], skills: [], treasures: [], distant: [], markers: MARKERS.slice(),
-      startCell, freeBuild: 0,
+      startCell, freeBuild: 0, crest: i % CRESTS.length,
     };
     G.players.push(p);
     G.order.push(i);
@@ -253,6 +255,7 @@ function startYear() {
     return G.decks.event.splice(i, 1)[0];
   });
   delete G.event;
+  (G.tale = G.tale || []).push({ y: G.year, s: 0, year: G.events.slice() });
   G.events.forEach(id => { G.eventHistory.push(id); const e = EVENTS[id]; log(`📜 Year ${G.year} event: <b>${e.name}</b> — ${e.text}`, 'big'); });
   G.pending.push({ t: 'info', title: `Year ${G.year} – the year's events`, html: `<div class="evrow">${G.events.map(id => eventCardHTML(id)).join('')}</div>`, events: G.events.slice() });
   G.events.forEach(id => applyYearEvent(EVENTS[id]));
@@ -368,6 +371,7 @@ function resolveChallenge(e) {
     let mvN = mv, ppN = pp;
     if (hasSkill(p, 25)) { mvN++; ppN++; }
     p.pp += ppN;
+    tale(`${p.name} wins the King's challenge "${e.name}".`, p.id);
     log(`👑 ${p.name} wins the Royal Challenge "${e.name}" (+${ppN} prestige, ${mvN} MV, ${sk} skill${sk > 1 ? 's' : ''}).`, 'good');
     show(`End of ${season}: ${esc(p.name)} wins! +${ppN} prestige, ${mvN} MV, ${dec} decree${dec === 1 ? '' : 's'} to choose from and ${sk} skill${sk === 1 ? '' : 's'}.`, p);
     queueMV(p, mvN, `Royal Challenge: ${e.name}`);
@@ -436,7 +440,9 @@ function collectPreview(p) {
 function doCollect() {
   const p = cur(); const t = G.turn; if (t.collected) return;
   const pr = collectPreview(p);
+  G.lastCollect = { n: (G.logN || 0) + 1, pid: p.id, src: pr.src.map(x => ({ cells: x.cells, c: x.c })) }; // the map shows the resources flying home
   gain(p, pr.tot);
+  if (pr.apples && !G.players.some(q => q.apples > 0)) tale(`${p.name} picks the first golden apple of Hesperia.`, p.id);
   if (pr.apples) { const before = p.apples; p.apples += pr.apples;
     if (before < APPLE_END && p.apples >= APPLE_END) log(`🍏 ${p.name} has ${APPLE_END} golden apples – this is the last season of the expedition!`, 'big'); log(`🍏 ${p.name} puts ${pr.apples} golden apple${pr.apples > 1 ? 's' : ''} from the Garden of Hesperia in the basket (${p.apples} = ${applePP(p.apples)} prestige).`, 'good'); }
   const lost = capRes(p);
@@ -672,6 +678,7 @@ function receiveTreasure(p, tid, noScholar) {
   const t = TREASURES[tid];
   p.treasures.push(tid);
   log(`${t.icon} ${p.name} discovers <b>${t.name}</b>.`, 'good');
+  tale(`${p.name} unearths ${t.name}.`, p.id);
   G.pending.push({ t: 'info', pid: p.id, title: `Treasure found: ${t.name}`, html: cardImg('treasure', tid, 'big') });
   if (t.kind === 'relic' && hasSkill(p, 18)) { p.pp += 5; log(`⚗️ Alchemists: +5 prestige.`); }
   if (hasSkill(p, 22)) queueMV(p, 1, 'Archaeologists: treasure discovered');
@@ -784,6 +791,7 @@ function attack(targetId) {
   const vStr = r.lost ? ` ${r.victim.name} loses ${r.lost} prestige.` : '';
   if (r.why) log(`⚔️ ${p.name} conquers ${r.victim.name}'s ${name} (paid ${costStr(cost)}).${vStr} No ${name} to put in its place (${r.why}): ${p.name} ${r.gainPP ? `gains ${r.gainPP} prestige and` : "takes"} 2 conquering tokens.${lostStr}`, 'warn');
   else log(`⚔️ ${p.name} conquers ${r.victim.name}'s ${name} (paid ${costStr(cost)}) and puts their own ${name} there${r.gainPP ? ` (+${r.gainPP} prestige)` : ''}, taking a conquering token.${vStr}${lostStr}`, 'warn');
+  tale(`${p.name} conquers ${r.victim.name}'s ${name}.`, p.id);
   if (baseStr) log(baseStr);
   trimUnits(r.victim);
   if (!buildingsOf(r.victim).length) knockOut(r.victim, p);
@@ -803,6 +811,7 @@ function knockOut(v, by) {
   v.decrees = []; v.skills = []; v.treasures = [];
   const i = G.order.indexOf(v.id);
   if (i >= 0) { G.order.splice(i, 1); if (i < G.turnIdx) G.turnIdx--; }
+  tale(`${by.name} takes ${v.name}'s last building – ${v.name}'s expedition is lost.`, by.id);
   log(`💀 ${by.name} has conquered ${v.name}'s last building: ${v.name}'s expedition is lost and leaves the game.`, 'big');
   if (got.length) log(`🃏 ${by.name} takes all of ${v.name}'s cards: ${got.join('; ')}.`, 'good');
   if (live().length <= 1) { G.endReason = `${by.name} is the last expedition standing.`; finishGame(); }
@@ -901,6 +910,9 @@ function build(optId, opt2) {
   addBuilding(p, o.type, o.loc);
   t.builds++;
   const gainPP = buildingPP(p) - before;
+  if (['lighthouse', 'temple', 'monument'].includes(o.type)) tale(`${p.name} raises the ${BOARD[o.type].name}, a wonder of the Unknown World.`, p.id);
+  else if (o.type === 'market' && countOf(p, 'market') === 1) tale(`${p.name} opens a market.`, p.id);
+  else if (o.type === 'camp' && countOf(p, 'camp') === 3) tale(`${p.name}'s expedition grows to three camps.`, p.id);
   log(`🏗️ ${p.name} builds a ${BOARD[o.type].name}${useFree ? ' (Royal Help – free)' : ''}${gainPP ? ` (+${gainPP} prestige)` : ''}.`);
   return null;
 }
@@ -1031,6 +1043,7 @@ function checkPublicDecrees(first) {
     d.claimedBy = who.id;
     const win = D.pubWin + (hasSkill(who, 26) ? 2 : 0);
     who.pp += win; cache.clear();
+    tale(`${who.name} fulfils the royal decree "${D.goal}".`, who.id);
     if (who === owner) log(`🚩 ${who.name} completes their public decree #${D.id} "${D.goal}" (+${win} prestige).`, 'good');
     else {
       owner.pp += D.pubLose;
@@ -1190,6 +1203,7 @@ function finishGame() {
   const scores = live().map(p => ({ p, s: computeScore(p) })).sort((a, b) => b.s.total - a.s.total)
     .concat(G.players.filter(p => p.out).sort((a, b) => (b.outYear || 0) - (a.outYear || 0)).map(p => ({ p, s: computeScore(p) })));
   G.final = scores.map(x => ({ pid: x.p.id, total: x.s.total, rows: x.s.rows, out: !!x.p.out }));
+  tale(`${G.endReason} ${scores[0].p.name} wins the King's favour with ${scores[0].s.total} prestige.`, scores[0].p.id);
   log(`🏆 The expedition ends: ${G.endReason} ${scores[0].p.name} wins with ${scores[0].s.total} prestige!`, 'big');
 }
 

@@ -146,6 +146,39 @@ function seaSerpent() {
 }
 // ---------- the unknown: a bank of mist over every unexplored space ----------
 // A soft blurred base sheet, then drifting puffs of cloud (fixed per space, so the mist does not jump on redraw).
+// territory borders: a line in the owner's colour along the outside of the lands each expedition controls
+function bordersSVG() {
+  let s = '';
+  live().forEach(p => {
+    const mine = controlledCells(p); if (!mine.size) return;
+    let d = '';
+    mine.forEach(k => {
+      if (!G.cells[k]) return; const { x, y } = cellPx(k);
+      for (let i = 0; i < 6; i++) {
+        if (mine.has(nbKey(k, i))) continue;
+        const a = vPt((i + 5) % 6, S - 3.5), b = vPt(i, S - 3.5);
+        d += `M${f1(x + a.x)},${f1(y + a.y)}L${f1(x + b.x)},${f1(y + b.y)}`;
+      }
+    });
+    s += `<path d="${d}" stroke="#1a120a" stroke-opacity="0.45" stroke-width="6"/><path d="${d}" stroke="${pcol(p.id)}" stroke-width="3.2" stroke-dasharray="9 3"/>`;
+  });
+  return s ? `<g class="borders" fill="none" stroke-linecap="round" pointer-events="none">${s}</g>` : '';
+}
+// Winter: a white frost settles on the edges of every land
+function frostSVG() {
+  let s = '';
+  for (const k of Object.keys(G.cells)) { const { x, y } = cellPx(k); s += `<polygon points="${hexPts(S, x, y)}"/>`; }
+  return `<defs><radialGradient id="tqFrost"><stop offset="55%" stop-color="#fff" stop-opacity="0"/><stop offset="100%" stop-color="#f4fbff" stop-opacity="0.75"/></radialGradient></defs><g fill="url(#tqFrost)" pointer-events="none">${s}</g>`;
+}
+// the Unknown World is an old sea chart: parchment, inked hex lines and the cartographer's guesses
+function chartSketch(k, x, y, h) {
+  const v = Math.floor(h * 7), ink = 'stroke="#5e4220" stroke-width="1.3" fill="none" stroke-linecap="round"';
+  if (v === 0) return `<path ${ink} d="M${f1(x - 14)},${f1(y)} q4,-4 8,0 t8,0 t8,0 M${f1(x - 8)},${f1(y + 8)} q4,-4 8,0 t8,0"/>`;
+  if (v === 1) return `<path ${ink} d="M${f1(x - 16)},${f1(y + 8)} l8,-13 l5,7 l6,-10 l9,16"/>`;
+  if (v === 2) return `<g ${ink}><path d="M${f1(x - 6)},${f1(y + 9)} v-7 M${f1(x + 7)},${f1(y + 9)} v-6"/><circle cx="${f1(x - 6)}" cy="${f1(y - 3)}" r="5"/><circle cx="${f1(x + 7)}" cy="${f1(y - 1)}" r="4"/></g>`;
+  if (v === 3) return `<text x="${f1(x)}" y="${f1(y + 7)}" text-anchor="middle" font-family="Georgia,serif" font-style="italic" font-size="20" fill="#5e4220">?</text>`;
+  return '';
+}
 function mistSVG() {
   const empty = allMapKeys().filter(k => !G.cells[k]); if (!empty.length) return '';
   const hash = (k, n) => { let h = 2166136261; for (const ch of k + n) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return ((h >>> 0) % 1000) / 1000; };
@@ -161,11 +194,14 @@ function mistSVG() {
       if (j === 0) shade += `<ellipse cx="${f1(px + 4)}" cy="${f1(py + ry * 0.7)}" rx="${f1(rx * 0.9)}" ry="${f1(ry * 0.55)}"/>`;
     }
   });
-  return `<g class="mist" pointer-events="none">
-    <g fill="url(#tqMist)" filter="url(#tqMistSoft)" opacity="0.88">${base}</g>
-    <g class="mist-a" fill="#6f8792" opacity="0.28" filter="url(#tqMistBlur)">${shade}</g>
-    <g class="mist-a" fill="#f7fafa" filter="url(#tqMistBlur)">${puffA}</g>
-    <g class="mist-b" fill="#e3ebee" opacity="0.85" filter="url(#tqMistBlur)">${puffB}</g>
+  let lines = '', sketch = '';
+  empty.forEach(k => { const { x, y } = cellPx(k); lines += `<polygon points="${hexPts(S - 2, x, y)}"/>`; sketch += chartSketch(k, x, y, hash(k, 21)); });
+  return `<g class="mist chart" pointer-events="none">
+    <g fill="#e4d2a6" filter="url(#tqMistSoft)">${base}</g>
+    <g fill="url(#tqParchment)" opacity="0.9">${base}</g>
+    <g fill="none" stroke="#7a5a2e" stroke-width="1" stroke-dasharray="5 4" opacity="0.35">${lines}</g>
+    <g opacity="0.42">${sketch}</g>
+    <g class="mist-a" fill="#fffaf0" opacity="0.35" filter="url(#tqMistBlur)">${puffA}</g>
   </g>`;
 }
 function seaDecor() {
@@ -300,6 +336,7 @@ function tileBevel() {
 function renderMap() {
   if (ui.hoverOpt && ui.hoverAt !== hoverStamp()) ui.hoverOpt = null;
   const svg = $('#map');
+  svg.dataset.season = G.gameOver ? 1 : G.season; // the tiles take the colours of the season (see .tiles in the CSS)
   const W = svg.clientWidth || 800, H = svg.clientHeight || 600;
   const p = cur(); const t = G.turn;
   let s = `<g id="world" transform="translate(${W / 2 + view.x},${H / 2 + view.y}) scale(${view.k})">`;
@@ -330,6 +367,8 @@ function renderMap() {
   }
   s += mistSVG();
   s += `<g fill="#04161e" opacity="0.38">${sh}</g><g stroke="#3e3020" stroke-width="1">${side}</g>`;
+  let hl = '';
+  s += `<g class="tiles">`;
   for (const k of allMapKeys()) {
     const { x, y } = cellPx(k); const cell = G.cells[k];
     s += `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)})" data-cell="${k}" class="cell">`;
@@ -342,13 +381,18 @@ function renderMap() {
     } else {
       s += `<polygon points="${hexPts(S)}" fill="transparent"/>`; // the mist is drawn beneath; this is the click target
     }
-    if (valid.has(k)) s += `<polygon points="${hexPts(S - 3)}" class="hl-valid"/>`;
-    else if (valid2.has(k)) s += `<polygon points="${hexPts(S - 3)}" class="hl-valid2"/>`;
-    if (reach.has(k)) s += `<polygon points="${hexPts(S - 3)}" class="hl-reach"/>`;
-    if (homes.has(k)) s += `<polygon points="${hexPts(S - 3)}" class="hl-home"/>`;
-    if (optCells.has(k)) s += `<polygon points="${hexPts(S - 3)}" class="hl-opt"/>`;
     s += `</g>`;
+    const at = `transform="translate(${x.toFixed(1)},${y.toFixed(1)})"`;
+    if (valid.has(k)) hl += `<polygon ${at} points="${hexPts(S - 3)}" class="hl-valid"/>`;
+    else if (valid2.has(k)) hl += `<polygon ${at} points="${hexPts(S - 3)}" class="hl-valid2"/>`;
+    if (reach.has(k)) hl += `<polygon ${at} points="${hexPts(S - 3)}" class="hl-reach"/>`;
+    if (homes.has(k)) hl += `<polygon ${at} points="${hexPts(S - 3)}" class="hl-home"/>`;
+    if (optCells.has(k)) hl += `<polygon ${at} points="${hexPts(S - 3)}" class="hl-opt"/>`;
   }
+  s += `</g>`;
+  if (G.season === 3 && !G.gameOver) s += frostSVG();
+  s += bordersSVG();
+  s += `<g pointer-events="none">${hl}</g>`;
   // the mist parting around a land that has just been explored
   rising.forEach((f, k) => {
     const { x, y } = cellPx(k);
@@ -390,6 +434,7 @@ function renderMap() {
     if (b.loc.kind === 'center') {
       const { x, y } = cellPx(b.loc.cell);
       s += piece(b.type, x, y, col, S * (b.type === 'camp' ? 0.27 : 0.36), `${who}: ${b.base ? 'base camp' : B.name}`); // camps are the small, common piece; wonders and forges stand tall
+      if (b.base) s += `<g transform="translate(${f1(x + S * 0.2)},${f1(y - S * 0.62)})" pointer-events="none"><line x1="0" y1="4" x2="0" y2="30" stroke="#3b2a14" stroke-width="1.6"/><g transform="translate(1,0) scale(0.62)">${crestG(G.players[b.owner])}</g></g>`; // the expedition's banner over its Base Camp
     } else if (b.loc.kind === 'harbor') {
       const { x, y } = cellPx(b.loc.cell); const cell = G.cells[b.loc.cell];
       const j = b.loc.spot !== undefined ? b.loc.spot : harborsAt(b.loc.cell).indexOf(b);
@@ -472,7 +517,7 @@ function renderHeader() {
     const p = G.players[pid]; const isCur = pid === me.id && !G.gameOver;
     if (p.out) return `<div class="pchip out" style="--pc:${pcol(pid)}" onclick="showPlayer(${pid})" title="Knocked out – lost every building"><div class="pname">💀 ${esc(p.name)}</div><div class="pstats">out of the game</div></div>`;
     return `<div class="pchip${isCur ? ' cur' : ''}" style="--pc:${pcol(pid)}" onclick="showPlayer(${pid})" title="Click for details">
-      <div class="pname" title="${p.bot ? (p.style === 'apples' ? 'Bot – hunts the golden apples of the Garden of Hesperia' : 'Bot – builder') : ''}">${i === 0 ? '🌙' : ''}☀️${i + 1} ${p.bot ? (p.style === 'apples' ? '🤖🍏 ' : '🤖 ') : ''}${esc(p.name)}</div>
+      <div class="pname" title="${p.bot ? (p.style === 'apples' ? 'Bot – hunts the golden apples of the Garden of Hesperia' : 'Bot – builder') : ''}">${i === 0 ? '🌙' : ''}☀️${i + 1} ${p.bot ? (p.style === 'apples' ? '🤖🍏 ' : '🤖 ') : ''}${crestSVG(p, 15)} ${esc(p.name)}</div>
       <div class="pstats">⭐${p.pp + buildingPP(p)} 🍏${p.apples} ⚔️${p.conquest} 🃏${p.decrees.length}</div></div>`;
   }).join('');
 }
@@ -490,7 +535,7 @@ function renderSide() {
   const p = cur(); const t = G.turn;
   let s = '';
   if (G.gameOver) { $('#side').innerHTML = finalHTML() + logHTML(); return; }
-  s += `<div class="turnhead" style="--pc:${pcol(p.id)}"><div><span class="dot"></span><b>${esc(p.name)}</b>'s expedition</div></div>`;
+  s += `<div class="turnhead" style="--pc:${pcol(p.id)}"><div>${crestSVG(p, 24)} <b>${esc(p.name)}</b>'s expedition</div></div>`;
   s += `<div class="phases">${PHASES.map(ph => `<div class="ph${ph === G.phase ? ' on' : ''}${PHASES.indexOf(ph) < PHASES.indexOf(G.phase) ? ' done' : ''}">${PHASE_LABEL[ph]}</div>`).join('')}</div>`;
   s += resBar(p);
   s += `<div class="phasebox">${phaseHTML(p, t)}</div>`;
@@ -691,10 +736,27 @@ function finalHTML() {
       <div class="fbar"><div class="fneg" style="width:${negW}%">${neg.map(x => seg(x, maxNeg)).join('')}</div><div class="fzero"></div><div class="fpos"><div class="fsegs" style="width:${(pos.reduce((a, x) => a + x.v, 0) / maxPos) * FIT * 100}%">${pos.map(x => seg(x, pos.reduce((a, y) => a + y.v, 0))).join('')}</div><b class="ftot">${f.total} ⭐</b></div></div></div>`;
   }).join('');
   const tables = G.final.map((f, i) => `<details class="fs" style="--pc:${pcol(f.pid)}"><summary><b>${i + 1}. ${esc(G.players[f.pid].name)}${f.out ? ' 💀 knocked out' : ''} – ${f.total} ⭐</b></summary><table>${f.rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</table></details>`).join('');
-  return `<div class="final"><h2>🏆 Expedition complete</h2><p>${esc(G.endReason || '')}</p><div class="fchart">${headline}${legend}${bars}</div>${tables}${btn('New expedition', 'showSetup()', { cls: 'primary' })}</div>`;
+  return `<div class="final"><h2>🏆 Expedition complete</h2><p>${esc(G.endReason || '')}</p><div class="fchart">${headline}${legend}${bars}</div>${taleHTML()}${tables}${btn('New expedition', 'showSetup()', { cls: 'primary' })}</div>`;
 }
 
 // ---------- modals ----------
+// the tale of the expedition: the story of the game, year by year, told on a page of the explorers' journal
+function taleHTML() {
+  const T = G.tale || []; if (!T.length) return '';
+  const years = [...new Set(T.map(x => x.y))].sort((a, b) => a - b);
+  const body = years.map(y => {
+    const items = T.filter(x => x.y === y);
+    const head = items.find(x => x.year); const moments = items.filter(x => !x.year);
+    // a long year: the great moments first, then at most two conquests and two treasures; seven lines, kept in time order
+    const minor = x => / conquers /.test(x.t) ? 'c' : / unearths /.test(x.t) ? 't' : '';
+    const pick = new Set(moments.filter(x => !minor(x)).slice(0, 7));
+    ['c', 't'].forEach(m => moments.filter(x => minor(x) === m).slice(0, 2).forEach(x => { if (pick.size < 7) pick.add(x); }));
+    const shown = moments.filter(x => pick.has(x));
+    return `<div class="tyear"><h4>Year ${y}</h4>${head ? `<div class="tev">A year of ${head.year.map(id => `<i>${esc(EVENTS[id].name)}</i>`).join(', ')}.</div>` : ''}
+      ${shown.map(x => `<div class="tline">${SEASON_ICON[x.s]} ${x.pid !== undefined && G.players[x.pid] ? crestSVG(G.players[x.pid], 14) + ' ' : ''}${esc(x.t)}</div>`).join('')}${moments.length > shown.length ? `<div class="tmore">… and ${moments.length - shown.length} more deeds.</div>` : ''}</div>`;
+  }).join('');
+  return `<details class="tale" open><summary>📜 The tale of the expedition</summary><div class="tbody">${body}</div></details>`;
+}
 function eventCardHTML(id) { return cardImg('event', id, 'big'); }
 function showEvent(id) { if (yearEventIds().length) openModal(`<h2>Events of year ${G.year}</h2><div class="evrow">${yearEventIds().map(x => `<div class="${x === id ? 'evsel' : ''}">${eventCardHTML(x)}</div>`).join('')}</div><div class="mbtns">${btn('Close', 'closeModal()', { cls: 'primary' })}</div>`, 'wide'); }
 // whose secret decrees the person at the screen may see: their own (or everyone's with Spies), never a bot's
@@ -855,9 +917,12 @@ function showSetup() {
     <div class="mbtns">${saved ? btn('Continue saved game', 'continueSaved()') : ''}${btn('Rules', 'showRules(true)')}<button class="sndbtn" onclick="sndPanel(this)" title="Music and sound" aria-label="Music and sound">🔊</button>${btn('🎓 Tutorial', 'startTutorial()', { cls: 'tutbtn', title: 'Learn the game step by step in a guided first game' })}${btn('🔗 Join an online game', 'netJoinAsk()', { title: "Play on a friend's online game with their room code" })}${btn('Start expedition ▶', 'startNew()', { cls: 'primary' })}</div></div></div>`);
   setupNames();
 }
+// the crest each seat has chosen on the setup screen (click to cycle)
+function setupCrest(i) { ui.crests = ui.crests || []; return ui.crests[i] !== undefined ? ui.crests[i] : i % CRESTS.length; }
+function cycleCrest(i) { ui.crests = ui.crests || []; ui.crests[i] = (setupCrest(i) + 1) % CRESTS.length; $('#cr' + i).innerHTML = crestSVG({ id: i, color: i, crest: ui.crests[i] }, 30); }
 function setupNames() {
   const n = +$('#np').value;
-  $('#names').innerHTML = Array.from({ length: n }, (_, i) => `<div class="nm"><span class="sw" style="background:${PLAYER_COLORS[i].hex}"></span><input id="pn${i}" value="${PLAYER_COLORS[i].name}" maxlength="16"><div class="who2" role="radiogroup" aria-label="${PLAYER_COLORS[i].name} is played by">${['human', 'bot'].map(k => `<label class="${k === (i === 0 ? 'human' : 'bot') ? 'on' : ''}"><input type="radio" name="pt${i}" value="${k}" ${k === (i === 0 ? 'human' : 'bot') ? 'checked' : ''} onchange="seatKind(${i})">${k === 'human' ? '🙂 Human' : '🤖 Bot'}</label>`).join('')}</div>${i === 0 ? '' : `<label class="netseat" id="ns${i}" title="This player joins from their own device with the room code" ${i === 0 ? '' : 'hidden'}><input type="checkbox" id="pon${i}" onchange="seatKind(${i})">🌐 online</label>`}</div></div>`).join('');
+  $('#names').innerHTML = Array.from({ length: n }, (_, i) => `<div class="nm"><button type="button" class="crestpick" id="cr${i}" onclick="cycleCrest(${i})" title="Click to change your expedition's crest">${crestSVG({ id: i, color: i, crest: setupCrest(i) }, 30)}</button><input id="pn${i}" value="${PLAYER_COLORS[i].name}" maxlength="16"><div class="who2" role="radiogroup" aria-label="${PLAYER_COLORS[i].name} is played by">${['human', 'bot'].map(k => `<label class="${k === (i === 0 ? 'human' : 'bot') ? 'on' : ''}"><input type="radio" name="pt${i}" value="${k}" ${k === (i === 0 ? 'human' : 'bot') ? 'checked' : ''} onchange="seatKind(${i})">${k === 'human' ? '🙂 Human' : '🤖 Bot'}</label>`).join('')}</div>${i === 0 ? '' : `<label class="netseat" id="ns${i}" title="This player joins from their own device with the room code" ${i === 0 ? '' : 'hidden'}><input type="checkbox" id="pon${i}" onchange="seatKind(${i})">🌐 online</label>`}</div></div>`).join('');
 }
 // a seat is played by a human or a bot; a human seat other than yours may also play online from their own device
 function seatKind(i) {
@@ -874,7 +939,7 @@ function startNew() {
   if (typeof netLeave === 'function') netLeave();
   const bots = kinds.map(k => k === 'bot');
   closeModal(); newGame(names);
-  let nb = 0; G.players.forEach((p, i) => { p.bot = bots[i]; if (p.bot) p.style = nb++ % 2 === 0 ? 'apples' : 'builder'; }); // every other bot hunts golden apples
+  let nb = 0; G.players.forEach((p, i) => { p.crest = setupCrest(i); p.bot = bots[i]; if (p.bot) p.style = nb++ % 2 === 0 ? 'apples' : 'builder'; }); // every other bot hunts golden apples
   view.x = 0; view.y = 0; fitView(); render();
 }
 function continueSaved() { if (loadGame()) { closeModal(); fitView(); render(); } }
@@ -897,6 +962,49 @@ function selectUnit(id) { const t = G.turn; t.deploy = null; t.sel = t.sel === i
 function startDeploy(type) { const t = G.turn; t.sel = null; t.deploy = t.deploy === type ? null : type; render(); }
 // hover highlights from the side panel: remember when they were set, so a click, a new phase or a new turn clears them
 // (a row that is redrawn or removed under the mouse never reports that the mouse left it)
+// a player's crest: shield in their colour, a gold rim and their emblem
+function crestG(p) {
+  const c = CRESTS[(p.crest !== undefined ? p.crest : p.color) % CRESTS.length];
+  return `<path d="M2,2H22V13C22,20 17,24 12,27C7,24 2,20 2,13Z" fill="${PLAYER_COLORS[p.color].hex}" stroke="#f2d27a" stroke-width="1.6"/><path d="M2,2H22V6H2Z" fill="#000" opacity="0.18"/><circle cx="12" cy="13" r="7.2" fill="#fff8e6" opacity="0.92"/><use href="#${c[1]}" x="6.5" y="7.5" width="11" height="11"/>`;
+}
+function crestSVG(p, h = 20) { return `<svg class="crest" viewBox="0 0 24 28" width="${f1(h * 24 / 28)}" height="${h}" aria-label="${esc(CRESTS[(p.crest ?? p.color) % CRESTS.length][0])} crest">${crestG(p)}</svg>`; }
+// Collect: little resource tokens fly from each land to the storehouse counters in the panel
+function collectFly() {
+  if (!G) return; const lc = G.lastCollect;
+  if (ui.collectG !== G) { ui.collectG = G; ui.collectSeen = lc ? lc.n : null; return; } // a loaded game: nothing new to show
+  if (!lc) return;
+  if (ui.collectSeen === lc.n) return; ui.collectSeen = lc.n;
+  const world = $('#world'); if (!world || document.hidden) return;
+  const m = world.getScreenCTM(); if (!m) return;
+  const boxes = document.querySelectorAll('#side .resbar .res'); const chip = document.querySelector('#players .pchip.cur');
+  const mapR = $('#map').getBoundingClientRect();
+  let i = 0;
+  lc.src.forEach(src => {
+    const pts = src.cells.filter(k => G.cells[k]).map(cellPx); if (!pts.length) return;
+    const cx = pts.reduce((a, q) => a + q.x, 0) / pts.length, cy = pts.reduce((a, q) => a + q.y, 0) / pts.length;
+    const from = new DOMPoint(cx, cy).matrixTransform(m);
+    if (from.x < mapR.left || from.x > mapR.right || from.y < mapR.top || from.y > mapR.bottom) return; // off screen
+    RES.forEach(r => {
+      const n = Math.min(3, src.c[r] || 0);
+      for (let j = 0; j < n; j++) {
+        const tgt = boxes[RES.indexOf(r)] || chip; if (!tgt) return;
+        const tr = tgt.getBoundingClientRect(); const tx = tr.left + tr.width * 0.3, ty = tr.top + tr.height / 2;
+        const el = document.createElement('div'); el.className = 'flytok';
+        el.innerHTML = `<svg viewBox="-15 -15 30 30" width="24" height="24">${TOKEN_ART[r]}</svg>`;
+        document.body.appendChild(el);
+        const sx = from.x + (j - 1) * 10 - 12, sy = from.y - 12, mx = (sx + tx) / 2, my = Math.min(sy, ty) - 80;
+        const anim = el.animate([
+          { transform: `translate(${sx}px,${sy}px) scale(.4)`, opacity: 0 },
+          { transform: `translate(${sx}px,${sy - 26}px) scale(1.15)`, opacity: 1, offset: 0.22 },
+          { transform: `translate(${mx}px,${my}px) scale(1)`, opacity: 1, offset: 0.62 },
+          { transform: `translate(${tx - 12}px,${ty - 12}px) scale(.6)`, opacity: 0.9 },
+        ], { duration: 1100, delay: i * 70, easing: 'ease-in-out', fill: 'both' });
+        anim.onfinish = () => { el.remove(); tgt.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.18)' }, { transform: 'scale(1)' }], { duration: 260 }); };
+        i++;
+      }
+    });
+  });
+}
 function hoverStamp() { return G ? [G.year, G.season, G.turnIdx, G.phase, G.logN || 0].join('|') : ''; }
 function hoverOpt(id) { ui.hoverOpt = id ? buildOptions(cur()).find(o => o.id === id) : null; ui.hoverAt = hoverStamp(); renderMap(); }
 function hoverCells(cells) { ui.hoverOpt = cells ? { cells } : null; ui.hoverAt = hoverStamp(); renderMap(); }
@@ -977,7 +1085,7 @@ function newGameAsk() { openModal(`<h2>Start a new expedition?</h2><p>The curren
 function render() {
   if (!G) return;
   document.body.dataset.season = G.gameOver ? 1 : G.season; // the land's colours follow the season
-  trackUpdate(); renderHeader(); renderSide(); renderMap(); weatherUpdate();
+  trackUpdate(); renderHeader(); renderSide(); renderMap(); weatherUpdate(); collectFly();
   const dock = $('#boardDock'); dock.innerHTML = ui.showBoard && !G.gameOver ? boardHTML(cur()) + '<button class="dockx" onclick="ui.showBoard=false;render()" title="Hide board">✕</button>' : ''; dock.classList.toggle('open', !!(ui.showBoard && !G.gameOver));
   fitBoards();
   saveGame();
