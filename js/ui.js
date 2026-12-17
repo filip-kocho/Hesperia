@@ -617,7 +617,7 @@ function renderHeader() {
     if (p.out) return `<div class="pchip out" style="--pc:${pcol(pid)}" onclick="showPlayer(${pid})" title="Knocked out – lost every building"><div class="pname">💀 ${esc(p.name)}</div><div class="pstats">out of the game</div></div>`;
     return `<div class="pchip${isCur ? ' cur' : ''}" style="--pc:${pcol(pid)}" onclick="showPlayer(${pid})" title="Click for details">
       <div class="pname" title="${p.bot ? (p.style === 'apples' ? 'Bot – hunts the golden apples of the Garden of Hesperia' : 'Bot – builder') : ''}">${p.bot ? (p.style === 'apples' ? '🤖🍏 ' : '🤖 ') : ''}${crestSVG(p, 15)} ${esc(p.name)}</div>
-      <div class="pstats">⭐${p.pp + buildingPP(p)} 🍏${p.apples} ⚔️${p.conquest} 🃏${p.decrees.length}</div></div>`;
+      <div class="pstats">⭐${p.pp + buildingPP(p)}${G.gameOver ? '' : ` <span class="pexp" title="${esc(expectTitle(p))}">(~${expectScore(p)})</span>`} 🍏${p.apples} ⚔️${p.conquest} 🃏${p.decrees.length}${G.finalTurns && G.finalTurns.left.includes(p.id) ? ' <span class="plast" title="Last turn – someone has 10 golden apples">⌛</span>' : ''}</div></div>`;
   }).join('');
 }
 
@@ -866,6 +866,16 @@ function taleHTML() {
 function eventCardHTML(id) { return cardImg('event', id, 'big'); }
 function showEvent(id) { if (yearEventIds().length) openModal(`<h2>Events of year ${G.year}</h2><div class="evrow">${yearEventIds().map(x => `<div class="${x === id ? 'evsel' : ''}">${eventCardHTML(x)}</div>`).join('')}</div><div class="mbtns">${btn('Close', 'closeModal()', { cls: 'primary' })}</div>`, 'wide'); }
 // whose secret decrees the person at the screen may see: their own (or everyone's with Spies), never a bot's
+// the score a player would end with if the expedition ended now: the track plus everything counted only at the end
+// (another player's secret decrees stay hidden: their chip leaves those out)
+function expectScore(p) {
+  const key = [G.logN, G.phase, G.turnIdx, RES.map(r => p.res[r]).join(','), canSeeSecrets(p.id)].join('|');
+  ui.expC = ui.expC || {}; const c = ui.expC[p.id]; if (c && c.key === key) return c.v;
+  let v = computeScore(p).total;
+  if (!canSeeSecrets(p.id)) { const m = metrics(p); p.decrees.forEach(d => { if (!d.pub) v -= decreeResult(p, d, m).pts; }); }
+  ui.expC[p.id] = { key, v }; return v;
+}
+function expectTitle(p) { return `If the expedition ended now: about ${expectScore(p)} prestige – the track plus buildings, pentagons, decrees, treasures, apples, tokens and leftover resources${canSeeSecrets(p.id) ? '' : " (their secret decrees are hidden)"}.`; }
 function canSeeSecrets(pid) {
   if (G.gameOver) return true;
   if (typeof NET !== 'undefined' && NET.on && NET.started) { const me = netMySeat(); return me !== null && (pid === me || hasSkill(G.players[me], 19)); } // online: only your own

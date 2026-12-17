@@ -13,7 +13,7 @@ const humanCount = () => G.players.filter(p => !p.bot).length;
 // ---------- time and value ----------
 // turns (= seasons) each player still has; the bag gives one land per turn
 function botTurnsLeft() {
-  if (G.players.some(q => q.apples >= APPLE_END)) return 0;
+  if (G.finalTurns || G.players.some(q => q.apples >= APPLE_END)) return 0; // this turn is the last one
   return Math.max(0, Math.ceil(G.bag.length / live().length));
 }
 const botK = R => 0.2 + 1.05 * Math.min(1, R / 9); // prestige one MV of resources is worth: high early, low at the end

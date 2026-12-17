@@ -17,7 +17,7 @@ const TUT_STEPS = [
   { title: 'The known world', target: '#maparea', html: `<p>In the centre smokes the <b>Garden of Hesperia</b> – where the golden apples 🍏 grow. Around it lie the six start lands.</p>
       <p>Yours carries your <b>base camp</b> and your first <b>explorer</b> – the red wooden pieces. Everything else still lies under the <b>mist</b> of the Unknown World; you will uncover it land by land.</p>
       <p class="small">Drag to move the map; use the mouse wheel or the ＋ − buttons to zoom.</p>` },
-  { title: 'Prestige', target: '#players', html: `<p>The goal is <b>prestige ⭐</b>. The top bar shows every expedition's prestige, golden apples and conquering tokens.</p>
+  { title: 'Prestige', target: '#players', html: `<p>The goal is <b>prestige ⭐</b>. The top bar shows every expedition's prestige, golden apples and conquering tokens. The number in brackets, like (~180), is the prestige they would have if the expedition ended now.</p>
       <p>The same score is kept by the <b>wooden discs on the golden track</b> around the map. When someone scores, a coloured trail and a +N show how far they moved.</p>` },
   { title: 'Your supplies', target: '.resbar', html: `<p>Your resources: fish 🐟, wood 🪵, stone 🪨 and metal 🔩.</p>
       <p>The small number is your <b>storage limit</b>: 5 of each for every camp you own. Anything above it is lost – so new camps let you store more.</p>` },
@@ -55,10 +55,10 @@ const TUT_STEPS = [
       <p>Decrees you win later must be decided at once: <b>public</b> 🚩 (reward now, but every player can see it and complete it – if someone else does, you lose points; you have 3 flags, and each comes back once its decree is completed) or <b>secret</b> (more points, bigger penalty). A decree in your hand never changes side.</p>
       <p><b>Skills</b> are bought with conquering tokens (2, then 3, 4 …) or won in Royal Challenges, and <b>Treasures</b> from ★ tokens. Click any card picture to enlarge it.</p>` },
   { title: 'Golden apples', target: '#maparea', html: `<p>The great prize: every explorer or ship in the <b>Garden of Hesperia</b> collects one golden apple 🍏 in each Collect phase.</p>
-      <p>Apples score <b>1 + 2 + 3 + …</b> – 4 apples are worth 10 ⭐, 6 apples 21 ⭐. Explore toward the centre!</p>
-      <p>Watch the 🍏 counts in the top bar: when anyone holds <b>10 apples</b>, the expedition ends with that season.</p>` },
+      <p>Each apple is worth <b>3 ⭐</b> at the end – 4 apples are 12 ⭐, 6 apples 18 ⭐. Explore toward the centre!</p>
+      <p>Watch the 🍏 counts in the top bar: when anyone holds <b>10 apples</b>, every other expedition plays one last turn and the expedition ends.</p>` },
   { title: 'Seasons and years', target: '#yearbox', html: `<p>Four seasons make a year, and in each season every player takes one turn. After winter the expedition furthest behind goes first, and a new event begins.</p>` },
-  { title: 'The end of the expedition', target: '#bagbox', html: `<p>This shows how many lands are left in the bag. There are 14 lands per expedition. When the bag runs empty – or someone has 10 golden apples – the season is finished and the expedition ends.</p>
+  { title: 'The end of the expedition', target: '#bagbox', html: `<p>This shows how many lands are left in the bag. There are 14 lands per expedition. When the bag runs empty, the season is finished and the expedition ends.</p>
       <p>Then pentagon bonuses, decrees, treasures, conquering tokens, golden apples and distant discoveries are added – the most prestige wins, and a chart shows where everyone's prestige came from.</p>` },
   { title: 'You are ready!', final: true, html: `<p>You know the essentials. Keep playing this game against the Rival, or read the full rule book any time from the top bar.</p>` },
 ];

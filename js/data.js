@@ -158,10 +158,12 @@ const BRIDGES = {
 const BRIDGE_MATS = ['wood', 'stone', 'metal'];
 const ENGINEERS_WOOD_COST = { w: 2 }; // skill 15: your wooden bridges cost only this
 
-// Golden apples are kept in a basket and score progressively at the end: 1+2+3+... (n apples = n(n+1)/2).
-const applePP = n => n * (n + 1) / 2;
+// Golden apples are kept in a basket and score 3 prestige each at the end (user, 2026-12-18; was 1+2+3+…, which ran away).
+const APPLE_PP = 3;
+const applePP = n => n * APPLE_PP;
 const CONQUEST_PP = 1; // each conquering token is worth 1 prestige at the end
-// End of the expedition: at the end of the season in which the bag runs empty OR a player has APPLE_END golden apples.
+// End of the expedition: at the end of the season in which the bag runs empty, OR when a player has APPLE_END golden apples:
+// then every other expedition plays one last turn and the expedition ends.
 // expedition crests: a shield in the player's colour with an emblem (symbols from art.js)
 const CRESTS = [['Star', 'i-star'], ['Golden Apple', 'i-apple'], ['Sun', 'i-sun'], ['Helm', 'i-wheel'], ['Swords', 'i-swords'], ['Oak Leaf', 'i-leaf'], ['Treasure', 'i-chest'], ['Frost', 'i-snow'], ['Timber', 'i-w'], ['Fish', 'i-f']];
 const APPLE_END = 10;
