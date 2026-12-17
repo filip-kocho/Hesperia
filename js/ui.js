@@ -146,6 +146,82 @@ function seaSerpent() {
 }
 // ---------- the unknown: a bank of mist over every unexplored space ----------
 // A soft blurred base sheet, then drifting puffs of cloud (fixed per space, so the mist does not jump on redraw).
+// looping animations keep their place when the map is redrawn: a negative delay set from the clock
+function liveDelay(dur, h = 0) { return `animation-delay:-${((performance.now() / 1000 + h * dur) % dur).toFixed(2)}s`; }
+function hash01(k, n = 0) { let h = 2166136261; for (const ch of k + '#' + n) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return ((h >>> 0) % 1000) / 1000; }
+// living water: glints of light on the bays of every land
+function glintsSVG() {
+  let s = '';
+  for (const k of Object.keys(G.cells)) {
+    const cell = G.cells[k]; const { x, y } = cellPx(k);
+    cellRuns(cell).forEach(run => run.forEach(i => {
+      if (hash01(k, i) > 0.55) return;
+      const e = ePt(i, AP * 0.8); const h = hash01(k, i + 10);
+      s += `<path class="glint" style="${liveDelay(4.5, h)}" d="M${f1(x + e.x - 4)},${f1(y + e.y)} h8 M${f1(x + e.x - 1)},${f1(y + e.y + 3)} h5"/>`;
+    }));
+  }
+  return `<g stroke="#fff" stroke-width="1.4" stroke-linecap="round" pointer-events="none">${s}</g>`;
+}
+// hand-drawn look: an inked outline and a little paper grain on every explored land
+function inkSVG(skip) {
+  let s = '';
+  for (const k of Object.keys(G.cells)) { if (skip.has(k)) continue; const { x, y } = cellPx(k); s += `<polygon points="${hexPts(S - 0.6, x, y)}"/>`; }
+  return `<g pointer-events="none"><g fill="url(#tqParchment)" opacity="0.16" style="mix-blend-mode:multiply">${s}</g><g fill="none" stroke="#3b2814" stroke-width="1.3" stroke-opacity="0.5" stroke-linejoin="round">${s}</g></g>`;
+}
+// worn trails: the routes explorers walk again and again become paths on the map
+function trailsSVG() {
+  const T = G.trails; if (!T) return '';
+  let s = '';
+  Object.entries(T).forEach(([key, n]) => {
+    const [a, b] = key.split('>'); if (!G.cells[a] || !G.cells[b] || n < 2) return;
+    const A = cellPx(a), B = cellPx(b);
+    s += `<path d="M${f1(A.x)},${f1(A.y + S * 0.42)} L${f1(B.x)},${f1(B.y + S * 0.42)}" stroke-opacity="${Math.min(0.6, 0.12 + n * 0.07).toFixed(2)}"/>`;
+  });
+  return s ? `<g stroke="#6b4a22" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="0.1 6" fill="none" pointer-events="none">${s}</g>` : '';
+}
+// ---------- little life on the map: birds, a jumping fish, a deer at the forest edge (rare, small, never in the way) ----------
+function wildStart() { if (ui.wildOn) return; ui.wildOn = true; setInterval(wildTick, 3500); }
+function wildBox() { let b = $('#wild'); if (!b) { b = document.createElement('div'); b.id = 'wild'; b.setAttribute('aria-hidden', 'true'); $('#map').after(b); } return b; }
+function wildAt(x, y) { const w = $('#world'); const m = w && w.getScreenCTM(); if (!m) return null; const p = new DOMPoint(x, y).matrixTransform(m); const r = wildBox().getBoundingClientRect(); return { x: p.x - r.left, y: p.y - r.top, w: r.width, h: r.height }; }
+function wildTick() {
+  if (!G || document.hidden || $('#modal').classList.contains('open')) return;
+  const keys = Object.keys(G.cells); if (!keys.length) return;
+  const box = wildBox(); const r = Math.random(); const k = keys[Math.floor(Math.random() * keys.length)]; const c = cellPx(k); const z = Math.max(0.6, Math.min(1.6, view.k));
+  const add = (html, x, y) => { const el = document.createElement('div'); el.className = 'wild'; el.style.left = x + 'px'; el.style.top = y + 'px'; el.innerHTML = html; box.appendChild(el); return el; };
+  if (r < 0.12) { // a flock of birds crossing the sky
+    const at = { w: box.clientWidth, h: box.clientHeight }; const y = at.h * (0.1 + Math.random() * 0.5); const ltr = Math.random() < 0.5;
+    const birds = Array.from({ length: 3 + Math.floor(Math.random() * 3) }, (_, i) => `<svg class="bird" style="left:${i * 16 + (i % 2) * 6}px;top:${(i % 3) * 9}px;animation-delay:-${(i * 0.13).toFixed(2)}s" width="16" height="8" viewBox="0 0 16 8"><path d="M1,6 Q4,1 8,5 Q12,1 15,6" fill="none" stroke="#1c2a33" stroke-width="1.6" stroke-linecap="round"/></svg>`).join('');
+    const el = add(birds, ltr ? -120 : at.w + 20, y);
+    el.animate([{ transform: 'translate(0,0)' }, { transform: `translate(${ltr ? at.w + 160 : -(at.w + 160)}px,${(Math.random() - 0.5) * 80}px)` }], { duration: 16000, easing: 'linear' }).onfinish = () => el.remove();
+    if (!ltr) el.style.transform = 'scaleX(-1)';
+  } else if (r < 0.3) { // a fish jumps out of a bay
+    const runs = cellRuns(G.cells[k]).flat(); if (!runs.length) return;
+    const e = ePt(runs[Math.floor(Math.random() * runs.length)], AP * 0.72); const at = wildAt(c.x + e.x, c.y + e.y); if (!at || at.x < 0 || at.y < 0 || at.x > at.w || at.y > at.h) return;
+    const el = add(`<svg width="${f1(16 * z)}" height="${f1(8 * z)}" viewBox="0 0 16 8"><path d="M1,4 Q6,-1 12,4 Q6,9 1,4Z M12,4 L16,1 L16,7Z" fill="#c9d6dc" stroke="#3a5560" stroke-width=".8"/></svg>`, at.x, at.y);
+    el.animate([{ transform: 'translate(0,0) rotate(-40deg)', opacity: 0 }, { transform: `translate(${9 * z}px,${-16 * z}px) rotate(0deg)`, opacity: 1, offset: 0.45 }, { transform: `translate(${18 * z}px,0) rotate(50deg)`, opacity: 0 }], { duration: 950, easing: 'ease-in-out' }).onfinish = () => {
+      el.innerHTML = `<svg width="${f1(22 * z)}" height="${f1(8 * z)}" viewBox="0 0 22 8"><ellipse cx="11" cy="4" rx="9" ry="3" fill="none" stroke="#fff" stroke-width="1.2"/></svg>`; el.style.left = (at.x + 10 * z) + 'px';
+      el.animate([{ opacity: 0.9, transform: 'scale(.5)' }, { opacity: 0, transform: 'scale(1.6)' }], { duration: 700 }).onfinish = () => el.remove();
+    };
+  } else if (r < 0.36) { // a deer at the edge of a forest
+    const d = tdef(G.cells[k]); if (!d.res || !d.res.w) return;
+    const v = vPt(Math.floor(Math.random() * 6), S * 0.5); const at = wildAt(c.x + v.x, c.y + v.y); if (!at || at.x < 0 || at.y < 0 || at.x > at.w || at.y > at.h) return;
+    const el = add(`<svg width="${f1(16 * z)}" height="${f1(16 * z)}" viewBox="0 0 16 16"><path d="M3,9 Q4,6 8,6 L11,6 L12,3 L11,1 M12,3 L14,1 M12,4 L13,6 L12,7 L11,7 L11,9 L11,13 M10,9 L10,13 M5,9 L5,13 M4,9 L3.5,13 M3,9 L2,8" fill="none" stroke="#5a3a1c" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M3,9 Q4,6 8,6 L11,6 L11,9 L4,9Z" fill="#8a5a2b"/></svg>`, at.x - 8 * z, at.y - 14 * z);
+    el.animate([{ opacity: 0 }, { opacity: 1, offset: 0.15 }, { opacity: 1, offset: 0.85 }, { opacity: 0 }], { duration: 4500 }).onfinish = () => el.remove();
+  }
+}
+// the small badge on a Camp or Harbor that does not score yet
+function idleBadge(title) { return `<g class="idlebadge"><title>${title}</title><circle r="6" fill="#fff4d8" stroke="#8a5a1a" stroke-width="1.2"/><text y="3.6" text-anchor="middle" font-size="10" font-weight="800" fill="#8a3a1a">!</text></g>`; }
+// a wonder is raised: the view eases to it and a banner with its name unfurls
+const WONDERS = ['lighthouse', 'temple', 'monument'];
+function wonderReveal(b) {
+  if (!G || !b.loc || b.loc.kind !== 'center') return;
+  const c = cellPx(b.loc.cell); const from = { x: view.x, y: view.y }, to = { x: -c.x * view.k, y: -c.y * view.k }; const t0 = performance.now();
+  const step = now => { const t = Math.min(1, (now - t0) / 800), e = t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; view.x = from.x + (to.x - from.x) * e; view.y = from.y + (to.y - from.y) * e; renderMap(); if (t < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+  const el = document.createElement('div'); el.className = 'wbanner';
+  el.innerHTML = `${crestSVG(G.players[b.owner], 26)}<span>${esc(G.players[b.owner].name)} raises the <b>${BOARD[b.type].name}</b></span>`;
+  wildBox().appendChild(el); setTimeout(() => el.remove(), 3400);
+}
 // territory borders: a line in the owner's colour along the outside of the lands each expedition controls
 function bordersSVG() {
   let s = '';
@@ -168,7 +244,7 @@ function bordersSVG() {
 function frostSVG() {
   let s = '';
   for (const k of Object.keys(G.cells)) { const { x, y } = cellPx(k); s += `<polygon points="${hexPts(S, x, y)}"/>`; }
-  return `<defs><radialGradient id="tqFrost"><stop offset="55%" stop-color="#fff" stop-opacity="0"/><stop offset="100%" stop-color="#f4fbff" stop-opacity="0.75"/></radialGradient></defs><g fill="url(#tqFrost)" pointer-events="none">${s}</g>`;
+  return `<defs><radialGradient id="tqFrost"><stop offset="55%" stop-color="#fff" stop-opacity="0"/><stop offset="100%" stop-color="#f4fbff" stop-opacity="0.5"/></radialGradient></defs><g fill="url(#tqFrost)" pointer-events="none">${s}</g>`;
 }
 // the Unknown World is an old sea chart: parchment, inked hex lines and the cartographer's guesses
 function chartSketch(k, x, y, h) {
@@ -206,7 +282,7 @@ function mistSVG() {
 }
 function seaDecor() {
   // static waves on a wide sea, a compass rose and a far ship outside the frame
-  let s = `<rect x="-1600" y="-1400" width="3200" height="2800" fill="url(#tqWaves)"/>` + seaSerpent();
+  let s = `<rect class="seadrift" style="${liveDelay(24)}" x="-1600" y="-1400" width="3200" height="2800" fill="url(#tqWaves)"/>` + seaSerpent();
   s += `<g opacity="0.85">${compassRose(-470, 505, 62, '#e8c46a', '#0b3344')}</g>`;
   s += `<g transform="translate(470,-520) scale(2.2)" opacity="0.8">${sailSprite('#a33b2a')}</g>`;
   return s;
@@ -225,7 +301,8 @@ function weatherUpdate() {
   const season = G.gameOver ? 1 : G.season;
   if (box.dataset.season === String(season)) return;
   box.dataset.season = season; const W = WEATHER[season];
-  let h = `<div class="tint" style="background:${W.tint}"></div>`;
+  let h = `<div class="tint" style="background:${W.tint}"></div><div class="daylight dl${season}"></div>`;
+  if (season === 3) for (let i = 0; i < 26; i++) h += `<b class="star" style="left:${(i * 37.3) % 100}%;top:${(i * 13.7) % 22}%;animation-delay:-${(i * 0.61) % 4}s"></b>`;
   for (let i = 0; i < 3; i++) h += `<div class="cloud" style="top:${10 + i * 30}%;animation-duration:${140 + i * 50}s;animation-delay:-${i * 60}s"></div>`;
   for (let i = 0; i < W.n; i++) {
     const d = W.dur[0] + Math.random() * (W.dur[1] - W.dur[0]);
@@ -291,7 +368,7 @@ function conquerAct(id) {
   const c = conflicts(cur()).find(x => x.obj.id === id);
   const cells = c ? (c.kind === 'unit' ? [c.obj.cell] : locCells(c.obj.loc)) : null;
   const err = attack(id);
-  if (!err && cells) fxAdd('clash', { cells }, 1500);
+  if (!err && cells) fxAdd('clash', { cells, pid: cur().id }, 1800);
   return err;
 }
 function clashSVG() {
@@ -301,7 +378,7 @@ function clashSVG() {
   list.forEach(f => {
     const ps = f.cells.filter(k => G.cells[k]).map(cellPx); if (!ps.length) return;
     const x = ps.reduce((a, q) => a + q.x, 0) / ps.length, y = ps.reduce((a, q) => a + q.y, 0) / ps.length - S * 0.15;
-    s += `<g transform="translate(${f1(x)},${f1(y)})" pointer-events="none"><g class="clash" style="${fxDelay(f)}"><circle r="40" fill="url(#tqClashGlow)"/><g transform="rotate(40)">${blade}</g><g transform="rotate(-40)">${blade}</g></g></g>`;
+    s += `<g transform="translate(${f1(x)},${f1(y)})" pointer-events="none"><ellipse class="dust" style="${fxDelay(f)}" cy="14" rx="30" ry="9" fill="#c9a878"/><g class="clash" style="${fxDelay(f)}"><circle r="40" fill="url(#tqClashGlow)"/><g transform="rotate(40)">${blade}</g><g transform="rotate(-40)">${blade}</g></g>${f.pid !== undefined && G.players[f.pid] ? `<g class="crestpop" style="${fxDelay(f)}"><g transform="translate(-12,-62)">${crestG(G.players[f.pid])}</g></g>` : ''}</g>`;
   });
   return s;
 }
@@ -389,9 +466,10 @@ function renderMap() {
     if (homes.has(k)) hl += `<polygon ${at} points="${hexPts(S - 3)}" class="hl-home"/>`;
     if (optCells.has(k)) hl += `<polygon ${at} points="${hexPts(S - 3)}" class="hl-opt"/>`;
   }
+  s += inkSVG(new Set(rising.keys()));
   s += `</g>`;
   if (G.season === 3 && !G.gameOver) s += frostSVG();
-  s += bordersSVG();
+  s += glintsSVG() + bordersSVG() + trailsSVG();
   s += `<g pointer-events="none">${hl}</g>`;
   // the mist parting around a land that has just been explored
   rising.forEach((f, k) => {
@@ -425,21 +503,31 @@ function renderMap() {
   let dropC = '', site = null;
   const piece = (type, x, y, col, R, title) => `<g transform="translate(${f1(x)},${f1(y)})" class="bpiece"><title>${title}</title>${site ? buildSite(type, col, site, R) : `<g class="pcin${dropC}">${buildingPiece(type, col, R)}</g>`}</g>`;
   const building = fxActive('build');
+  // a Camp scores only with an Explorer, a Harbor only with a Ship: the first ones built are the staffed ones
+  const staffed = new Set();
+  G.players.forEach(q => [['camp', 'explorer'], ['harbor', 'ship']].forEach(([bt, ut]) => buildingsOf(q, bt).slice().sort((a, b) => a.id - b.id).slice(0, countOf(q, ut)).forEach(b => staffed.add(b.id))));
   G.buildings.forEach(b => {
     dropC = dropClass('b' + b.id);
     // a new building is raised on the spot step by step (not the pieces placed when the expedition starts)
-    if (dropC && ui.builtOnce) { fxAdd('build', { id: b.id }, 2000); dropC = ''; }
+    if (dropC && ui.builtOnce) { fxAdd('build', { id: b.id }, 2000); dropC = ''; if (WONDERS.includes(b.type)) { fxAdd('wonder', { id: b.id }, 3400); setTimeout(() => wonderReveal(b), 0); } }
+    const wfx = fxActive('wonder').find(f => f.id === b.id);
+    if (wfx && b.loc.kind === 'center') { const { x, y } = cellPx(b.loc.cell); s += `<g transform="translate(${f1(x)},${f1(y - S * 0.2)})" pointer-events="none"><g class="rays" style="${fxDelay(wfx)}">${Array.from({ length: 12 }, (_, i) => `<path transform="rotate(${i * 30})" d="M-5,0 L0,-${f1(S * 1.5)} L5,0Z" fill="#fff2a8"/>`).join('')}</g></g>`; }
     site = building.find(f => f.id === b.id) || (fxActive('build').find(f => f.id === b.id)) || null;
     const col = pcol(b.owner); const B = BOARD[b.type]; const who = esc(G.players[b.owner].name);
     if (b.loc.kind === 'center') {
       const { x, y } = cellPx(b.loc.cell);
-      s += piece(b.type, x, y, col, S * (b.type === 'camp' ? 0.27 : 0.36), `${who}: ${b.base ? 'base camp' : B.name}`); // camps are the small, common piece; wonders and forges stand tall
+      const idle = b.type === 'camp' && !staffed.has(b.id);
+      s += (idle ? '<g class="unstaffed">' : '') + piece(b.type, x, y, col, S * (b.type === 'camp' ? 0.27 : 0.36), `${who}: ${b.base ? 'base camp' : B.name}${idle ? ' – not scoring: needs an Explorer' : ''}`) + (idle ? `<g transform="translate(${f1(x + S * 0.2)},${f1(y - S * 0.28)})">${idleBadge('Needs an Explorer to score')}</g></g>` : ''); // camps are the small, common piece; wonders and forges stand tall
+      if (b.type === 'camp' && !idle && !b.base) s += `<g pointer-events="none" transform="translate(${f1(x - S * 0.22)},${f1(y + S * 0.12)})"><ellipse rx="4" ry="1.6" fill="#3b2814"/><path class="fire" style="${liveDelay(0.9, hash01('b' + b.id))}" d="M-2.5,0 Q-3,-4 0,-7 Q3,-4 2.5,0Z" fill="#ff9a2a"/></g>`;
+      if (b.type === 'forge') s += `<g pointer-events="none" transform="translate(${f1(x + S * 0.08)},${f1(y - S * 0.42)})">${[0, 1, 2].map(i => `<circle class="smoke" style="${liveDelay(3.6, i / 3)}" r="4" fill="#d8d2c8"/>`).join('')}</g>`;
+      if (b.type === 'camp' && G.season === 3 && !G.gameOver) s += `<circle pointer-events="none" class="window" cx="${f1(x + 2)}" cy="${f1(y - S * 0.05)}" r="3" fill="#ffd76a"/>`;
       if (b.base) s += `<g transform="translate(${f1(x + S * 0.2)},${f1(y - S * 0.62)})" pointer-events="none"><line x1="0" y1="4" x2="0" y2="30" stroke="#3b2a14" stroke-width="1.6"/><g transform="translate(1,0) scale(0.62)">${crestG(G.players[b.owner])}</g></g>`; // the expedition's banner over its Base Camp
     } else if (b.loc.kind === 'harbor') {
       const { x, y } = cellPx(b.loc.cell); const cell = G.cells[b.loc.cell];
       const j = b.loc.spot !== undefined ? b.loc.spot : harborsAt(b.loc.cell).indexOf(b);
       const d = harborDock(cell.def, cell.rot, j);
-      s += piece('harbor', x + d.x, y + d.y, col, S * 0.21, `${who}: Harbor`);
+      const idle = !staffed.has(b.id);
+      s += (idle ? '<g class="unstaffed">' : '') + piece('harbor', x + d.x, y + d.y, col, S * 0.21, `${who}: Harbor${idle ? ' – not scoring: needs a Ship' : ''}`) + (idle ? `<g transform="translate(${f1(x + d.x + S * 0.16)},${f1(y + d.y - S * 0.22)})">${idleBadge('Needs a Ship to score')}</g></g>` : `<g pointer-events="none" transform="translate(${f1(x + d.x * 1.12)},${f1(y + d.y * 1.12 + 6)})"><path d="M-6,0 L6,0 L4,3 L-4,3Z" fill="#7a4a22" stroke="#3b2814" stroke-width=".8"/><line x1="-1" y1="1" x2="5" y2="-3" stroke="#3b2814" stroke-width=".8"/></g>`);
     } else if (b.loc.kind === 'edge') {
       const [a, c] = b.loc.key.split('|'); const A = cellPx(a), C = cellPx(c);
       s += piece(b.type, (A.x + C.x) / 2, (A.y + C.y) / 2, col, S * 0.26, `${who}: ${B.name}`);
@@ -491,7 +579,7 @@ function renderMap() {
         const route = mv.pts ? `<style>@keyframes ${mv.name} { ${mv.pts.map((q, i) => `${f1(100 * i / (mv.pts.length - 1))}% { transform:translate(${f1(q.x)}px,${f1(q.y)}px); }`).join(' ')} }</style>` : '';
         const anim = mv.pts ? `;animation:${mv.name} ${mv.dur}ms ease-in-out both;${fxDelay(mv)}` : '';
         s += `${trail}${route}<g class="mv${mv.far ? (mv.ship ? ' sail' : ' walk') : ''}" style="${st}${anim}"><g class="bob" style="${fxDelay(mv)}${mv.pts ? `;animation-iteration-count:${Math.max(2, Math.round(mv.dur / (mv.ship ? 650 : 200)))}` : ''}">${sprite}</g></g>`;
-      } else s += sprite;
+      } else s += (u.type === 'ship' ? `<ellipse class="ripple" style="${liveDelay(3, hash01('u' + u.id))}" cx="0" cy="5" rx="12" ry="4"/>` : '') + sprite;
       s += `</g>`;
     });
   });
@@ -736,10 +824,17 @@ function finalHTML() {
       <div class="fbar"><div class="fneg" style="width:${negW}%">${neg.map(x => seg(x, maxNeg)).join('')}</div><div class="fzero"></div><div class="fpos"><div class="fsegs" style="width:${(pos.reduce((a, x) => a + x.v, 0) / maxPos) * FIT * 100}%">${pos.map(x => seg(x, pos.reduce((a, y) => a + y.v, 0))).join('')}</div><b class="ftot">${f.total} ⭐</b></div></div></div>`;
   }).join('');
   const tables = G.final.map((f, i) => `<details class="fs" style="--pc:${pcol(f.pid)}"><summary><b>${i + 1}. ${esc(G.players[f.pid].name)}${f.out ? ' 💀 knocked out' : ''} – ${f.total} ⭐</b></summary><table>${f.rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</table></details>`).join('');
-  return `<div class="final"><h2>🏆 Expedition complete</h2><p>${esc(G.endReason || '')}</p><div class="fchart">${headline}${legend}${bars}</div>${taleHTML()}${tables}${btn('New expedition', 'showSetup()', { cls: 'primary' })}</div>`;
+  return `<div class="final"><h2>🏆 Expedition complete</h2>${podiumHTML()}<p>${esc(G.endReason || '')}</p><div class="fchart">${headline}${legend}${bars}</div>${taleHTML()}${tables}${btn('New expedition', 'showSetup()', { cls: 'primary' })}</div>`;
 }
 
 // ---------- modals ----------
+// the podium: the top three crests on the steps, a laurel for the winner
+function podiumHTML() {
+  const top = G.final.slice(0, 3); if (top.length < 2) return '';
+  const laurel = `<svg class="laurel" viewBox="0 0 60 30" width="62" height="31"><g fill="#d9a93a" stroke="#7a5208" stroke-width=".6">${[0, 1, 2, 3, 4].map(i => `<ellipse cx="${12 - i * 1.2}" cy="${22 - i * 4.2}" rx="4.2" ry="2" transform="rotate(${-50 + i * 14} ${12 - i * 1.2} ${22 - i * 4.2})"/><ellipse cx="${48 + i * 1.2}" cy="${22 - i * 4.2}" rx="4.2" ry="2" transform="rotate(${50 - i * 14} ${48 + i * 1.2} ${22 - i * 4.2})"/>`).join('')}</g></svg>`;
+  const step = (f, place) => { const q = G.players[f.pid]; return `<div class="pod p${place}">${place === 1 ? laurel : ''}${crestSVG(q, place === 1 ? 52 : 40)}<div class="pn">${esc(q.name)}</div><div class="pblock" style="--pc:${pcol(q.id)}"><b>${place}</b><small>${f.total} ⭐</small></div></div>`; };
+  return `<div class="podium">${top[1] ? step(top[1], 2) : ''}${step(top[0], 1)}${top[2] ? step(top[2], 3) : ''}</div>`;
+}
 // the tale of the expedition: the story of the game, year by year, told on a page of the explorers' journal
 function taleHTML() {
   const T = G.tale || []; if (!T.length) return '';
@@ -802,7 +897,7 @@ function renderPending() {
   const it = G.pending[0]; const who = it.pid !== undefined ? G.players[it.pid] : null;
   const head = who ? `<div class="who" style="--pc:${pcol(who.id)}">${esc(who.name)}</div>` : '';
   if (it.t === 'info') {
-    openModal(`${head}<h2>${esc(it.title)}</h2>${it.html}<div class="mbtns">${btn('OK', 'resolvePending()', { cls: 'primary' })}</div>`, it.events ? 'wide' : '');
+    openModal(`${head}<h2>${esc(it.title)}</h2>${it.html}<div class="mbtns">${btn('OK', 'resolvePending()', { cls: 'primary' })}</div>`, it.events ? 'wide' : /^👑/.test(it.title || '') ? 'scroll' : '');
   } else if (it.t === 'mv') {
     if (!mvSel) mvSel = { f: 0, w: 0, s: 0, m: 0 };
     const q = mvQuarters(mvSel), goal = it.n * 4; const cap = capacity(who);
@@ -811,9 +906,9 @@ function renderPending() {
       <p class="small">Storage holds ${cap} of each resource – anything above is lost.</p>
       <div class="mbtns">${btn(`Take ${mvText(q)} / ${it.n} MV`, 'resolveMV()', { cls: 'primary', disabled: q !== goal })}</div>`);
   } else if (it.t === 'decreePick') {
-    openModal(`${head}<h2>Royal Decrees</h2><p class="hint">${esc(it.why)}. Decide now whether it is public or secret – it cannot be changed later.</p><div class="cpick">${it.options.map(id => decreeChoice(who, id, `resolvePick(${id},PUB)`)).join('')}</div>`, 'wide');
+    openModal(`${head}<h2>Royal Decrees</h2><p class="hint">${esc(it.why)}. Decide now whether it is public or secret – it cannot be changed later.</p><div class="cpick">${it.options.map(id => decreeChoice(who, id, `resolvePick(${id},PUB)`)).join('')}</div>`, 'wide scroll');
   } else if (it.t === 'decreeSide') {
-    openModal(`${head}<h2>A new Royal Decree</h2><p class="hint">${esc(it.why)}. Decide now whether it is public or secret – it cannot be changed later.</p><div class="cpick">${decreeChoice(who, it.id, 'resolveDecreeSide(PUB)')}</div>`, 'wide');
+    openModal(`${head}<h2>A new Royal Decree</h2><p class="hint">${esc(it.why)}. Decide now whether it is public or secret – it cannot be changed later.</p><div class="cpick">${decreeChoice(who, it.id, 'resolveDecreeSide(PUB)')}</div>`, 'wide scroll');
   } else if (it.t === 'skillPick') {
     openModal(`${head}<h2>Choose a skill</h2><p class="hint">${esc(it.why)}</p><div class="cpick">${it.options.map(id => `<button class="cardbtn" onclick="resolvePick(${id})">${cardImg('skill', id)}</button>`).join('')}</div>`, 'wide');
   } else if (it.t === 'treasurePick') {
@@ -862,6 +957,15 @@ function resolvePick(x, pub) {
 function resolvePending() { G.pending.shift(); closeModal(); render(); }
 
 // ---------- pictures: opening scene and the sun medallion ----------
+// the title picture follows the season of the year you play in: spring blossom, summer fireflies, autumn leaves, winter snow
+function heroSeason() {
+  const m = new Date().getMonth(); const s = m >= 2 && m <= 4 ? 0 : m >= 5 && m <= 7 ? 1 : m >= 8 && m <= 10 ? 2 : 3;
+  const fall = (n, draw) => Array.from({ length: n }, (_, i) => `<g class="hfall" style="--fx:${((i * 47) % 90) - 45}px;animation-duration:${(7 + (i * 1.7) % 6).toFixed(1)}s;animation-delay:-${((i * 2.3) % 9).toFixed(1)}s"><g transform="translate(${f1((i * 61.7) % 660)},-12)">${draw(i)}</g></g>`).join('');
+  if (s === 0) return `<g transform="translate(222,154)">${[[-14, -48], [10, -40], [-2, -60], [16, -56], [-18, -32], [4, -28]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.4" fill="#f7b6c8"/>`).join('')}</g>${fall(18, i => `<ellipse rx="3" ry="1.8" fill="${i % 2 ? '#f7b6c8' : '#fff0f4'}"/>`)}`;
+  if (s === 1) return Array.from({ length: 16 }, (_, i) => `<circle class="twk" style="animation-delay:${((i * 0.43) % 3).toFixed(2)}s" cx="${f1(60 + (i * 83) % 560)}" cy="${f1(150 + (i * 29) % 50)}" r="1.8" fill="#fff59a"/>`).join('');
+  if (s === 2) return `<rect width="660" height="320" fill="#ff7a1a" opacity="0.08"/>${fall(16, i => `<path d="M-5,3 C-5,-2 -1,-5 5,-5 C5,1 1,5 -5,3Z" fill="${['#d9772b', '#c9541f', '#e8a63a'][i % 3]}"/>`)}`;
+  return `<path d="M298,80 L312,70 L348,70 L362,80 L354,92 L344,86 L334,96 L322,86 L310,94Z" fill="#f2f6fa" opacity="0.92"/><rect width="660" height="320" fill="#9ab8ff" opacity="0.06"/>${fall(34, i => `<circle r="${1.2 + (i % 3) * 0.6}" fill="#fff"/>`)}`;
+}
 function heroArt() {
   // night over the Unknown World: the volcano of Hesperia erupts, the golden-apple tree glows on its slope, ships set out
   const apples = [[-14, -58], [6, -64], [20, -52], [-4, -46], [12, -40], [-20, -44], [26, -64]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4.2" fill="#f7cc3e" stroke="#8a5a08" stroke-width="1"/><circle cx="${x - 1.3}" cy="${y - 1.4}" r="1.3" fill="#fff6c8"/>`).join('');
@@ -900,7 +1004,7 @@ function heroArt() {
     <g transform="translate(585,272) scale(2.7)">${sailSprite('#d63a3a')}</g><circle cx="575" cy="262" r="10" fill="url(#hGold)" class="hpulse"/>
     <path d="M0,320 L0,246 Q24,238 46,252 Q66,266 90,282 Q112,300 132,320 Z" fill="#06040a"/>
     <rect width="660" height="320" fill="url(#hShade)"/><rect width="660" height="320" fill="url(#hVig)"/>
-  </svg>`;
+  ${heroSeason()}</svg>`;
 }
 function sunMedal(col, n) {
   let rays = ''; for (let i = 0; i < 16; i++) { const a = i * 22.5; rays += `<path d="M0,-44 L5,-30 L-5,-30 Z" transform="rotate(${a})" fill="${i % 2 ? '#f6d06a' : '#e7a92a'}"/>`; }
@@ -979,6 +1083,14 @@ function collectFly() {
   const boxes = document.querySelectorAll('#side .resbar .res'); const chip = document.querySelector('#players .pchip.cur');
   const mapR = $('#map').getBoundingClientRect();
   let i = 0;
+  if (lc.apples && G.cells[hkey(0, 0)] && chip) { // golden apples float from the Garden to the player's basket
+    const g = cellPx(hkey(0, 0)); const from = new DOMPoint(g.x, g.y - S * 0.3).matrixTransform(m); const tr = chip.getBoundingClientRect();
+    for (let j = 0; j < Math.min(5, lc.apples); j++) {
+      const el = document.createElement('div'); el.className = 'flytok apple'; el.innerHTML = `<svg viewBox="0 0 24 24" width="26" height="26"><use href="#i-apple"/></svg>`; document.body.appendChild(el);
+      const sx = from.x - 13 + (j - 1) * 12, sy = from.y - 13, tx = tr.left + tr.width / 2 - 13, ty = tr.top + tr.height / 2 - 13;
+      el.animate([{ transform: `translate(${sx}px,${sy}px) scale(.3)`, opacity: 0 }, { transform: `translate(${sx}px,${sy - 30}px) scale(1.25)`, opacity: 1, offset: .25 }, { transform: `translate(${(sx + tx) / 2}px,${Math.min(sy, ty) - 90}px) scale(1.1)`, opacity: 1, offset: .65 }, { transform: `translate(${tx}px,${ty}px) scale(.7)`, opacity: .9 }], { duration: 1500, delay: j * 160, easing: 'ease-in-out', fill: 'both' }).onfinish = () => el.remove();
+    }
+  }
   lc.src.forEach(src => {
     const pts = src.cells.filter(k => G.cells[k]).map(cellPx); if (!pts.length) return;
     const cx = pts.reduce((a, q) => a + q.x, 0) / pts.length, cy = pts.reduce((a, q) => a + q.y, 0) / pts.length;
@@ -1085,7 +1197,7 @@ function newGameAsk() { openModal(`<h2>Start a new expedition?</h2><p>The curren
 function render() {
   if (!G) return;
   document.body.dataset.season = G.gameOver ? 1 : G.season; // the land's colours follow the season
-  trackUpdate(); renderHeader(); renderSide(); renderMap(); weatherUpdate(); collectFly();
+  trackUpdate(); renderHeader(); renderSide(); renderMap(); weatherUpdate(); collectFly(); wildStart();
   const dock = $('#boardDock'); dock.innerHTML = ui.showBoard && !G.gameOver ? boardHTML(cur()) + '<button class="dockx" onclick="ui.showBoard=false;render()" title="Hide board">✕</button>' : ''; dock.classList.toggle('open', !!(ui.showBoard && !G.gameOver));
   fitBoards();
   saveGame();

@@ -63,9 +63,12 @@ function cardFace(kind, id) {
   return { theme, html: `<div class="tc-frame"><div class="tc-head"><span class="tc-name">${title}</span></div><span class="tc-no">${id}</span>
     <div class="tc-art">${art}</div>${sub ? `<div class="tc-sub">${sub}</div>` : ''}<div class="tc-text${long}"><div class="tc-tx">${text}</div></div>${extra}<div class="tc-foot"><span>${foot}</span></div></div>` };
 }
+// rare treasures (relics and the most precious gems) shine like foil
+function rareCls(kind, id) { return kind === 'treasure' && TREASURES[id] && (TREASURES[id].kind === 'relic' || (TREASURES[id].value || 0) >= 8) ? ' rare' : ''; }
 function cardImg(kind, id, cls = '') {
+  const rare = rareCls(kind, id);
   const alt = esc(CARD_ALT[kind](id)); const f = cardFace(kind, id);
-  return `<div class="tc tc-${f.theme} c-${kind} ${cls}" role="img" aria-label="${alt}" title="${alt}">${f.html}</div>`;
+    return `<div class="tc tc-${f.theme} c-${kind}${rare} ${cls}" role="img" aria-label="${alt}" title="${alt}">${f.html}</div>`;
 }
 // Card pictures load in the background as soon as the page is ready, so a card shows its art the moment it appears.
 const CARD_ART_CACHE = [];
@@ -77,7 +80,7 @@ function preloadCardArt() {
 window.addEventListener('load', () => (window.requestIdleCallback || setTimeout)(preloadCardArt));
 function cardThumb(kind, id) {
   const f = cardFace(kind, id);
-  return `<div class="tc mini tc-${f.theme} c-${kind}" title="Click to enlarge" onclick="event.stopPropagation();zoomCard('${kind}',${id})">${f.html}</div>`;
+  return `<div class="tc mini tc-${f.theme} c-${kind}${rareCls(kind, id)}" title="Click to enlarge" onclick="event.stopPropagation();zoomCard('${kind}',${id})">${f.html}</div>`;
 }
 function zoomCard(kind, id) {
   openModal(`<div class="czoom">${cardImg(kind, id, 'big')}</div><div class="mbtns">${btn('Close', 'closeModal()', { cls: 'primary' })}</div>`);

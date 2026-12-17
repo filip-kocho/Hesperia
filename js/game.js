@@ -440,7 +440,7 @@ function collectPreview(p) {
 function doCollect() {
   const p = cur(); const t = G.turn; if (t.collected) return;
   const pr = collectPreview(p);
-  G.lastCollect = { n: (G.logN || 0) + 1, pid: p.id, src: pr.src.map(x => ({ cells: x.cells, c: x.c })) }; // the map shows the resources flying home
+  G.lastCollect = { n: (G.logN || 0) + 1, pid: p.id, apples: pr.apples || 0, src: pr.src.map(x => ({ cells: x.cells, c: x.c })) }; // the map shows the resources flying home
   gain(p, pr.tot);
   if (pr.apples && !G.players.some(q => q.apples > 0)) tale(`${p.name} picks the first golden apple of Hesperia.`, p.id);
   if (pr.apples) { const before = p.apples; p.apples += pr.apples;
@@ -654,6 +654,7 @@ function moveUnit(uid, k) {
   } else {
     const route = explorerRoutes(u).get(k); if (!route) return 'Out of reach.';
     const path = []; for (let s = route; s; s = s.prev) path.unshift({ k: s.k }); G.lastMove = { id: u.id, path };
+    G.trails = G.trails || {}; for (let i = 1; i < path.length; i++) { const key = [path[i - 1].k, path[i].k].sort().join('>'); G.trails[key] = (G.trails[key] || 0) + 1; } // worn paths on the map
     routeBridges(route).reverse().forEach(ek => crossBridge(ek, p));
   }
   u.cell = k; t.moved.push(uid);
