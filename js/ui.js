@@ -605,7 +605,7 @@ function renderHeader() {
     const p = G.players[pid]; const isCur = pid === me.id && !G.gameOver;
     if (p.out) return `<div class="pchip out" style="--pc:${pcol(pid)}" onclick="showPlayer(${pid})" title="Knocked out – lost every building"><div class="pname">💀 ${esc(p.name)}</div><div class="pstats">out of the game</div></div>`;
     return `<div class="pchip${isCur ? ' cur' : ''}" style="--pc:${pcol(pid)}" onclick="showPlayer(${pid})" title="Click for details">
-      <div class="pname" title="${p.bot ? (p.style === 'apples' ? 'Bot – hunts the golden apples of the Garden of Hesperia' : 'Bot – builder') : ''}">${i === 0 ? '🌙' : ''}☀️${i + 1} ${p.bot ? (p.style === 'apples' ? '🤖🍏 ' : '🤖 ') : ''}${crestSVG(p, 15)} ${esc(p.name)}</div>
+      <div class="pname" title="${p.bot ? (p.style === 'apples' ? 'Bot – hunts the golden apples of the Garden of Hesperia' : 'Bot – builder') : ''}">${p.bot ? (p.style === 'apples' ? '🤖🍏 ' : '🤖 ') : ''}${crestSVG(p, 15)} ${esc(p.name)}</div>
       <div class="pstats">⭐${p.pp + buildingPP(p)} 🍏${p.apples} ⚔️${p.conquest} 🃏${p.decrees.length}</div></div>`;
   }).join('');
 }

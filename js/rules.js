@@ -50,7 +50,7 @@ function rulesChapters() {
         <li>Each expedition gets a start land with its <b>base camp</b> and one <b>explorer</b> on it.</li>
         <li>Starting supplies: <b>4🐟 4🪵 2🪨 1🔩</b>.</li>
         <li>One <b>secret Royal Decree</b>, and the five spyglass markers (−1 … −5).</li>
-        <li>The order of play follows the sun medallions 1, 2, 3 … The first year's event is revealed.</li>
+        <li>The players take turns in the order of the chips at the top, left to right; the highlighted chip is the player on turn. The first year's events are revealed.</li>
       </ul>`],
     ['res', 'Resources & storage', `
       ${rulesTable(['Resource', 'From', 'Market value'], [
@@ -62,7 +62,7 @@ function rulesChapters() {
       <ol class="rlist">
         <li><b>A new year</b> begins with an <b>Event</b> card that lasts the whole year: a nature event, a shaman prediction, or a Royal Challenge.</li>
         <li>Each year has four <b>seasons</b> – 🌱 spring, ☀️ summer, 🍂 autumn, ❄️ winter. In every season each player takes <b>one turn</b>, in sun-medallion order.</li>
-        <li>After winter the order is set again <b>from lowest to highest prestige</b> – whoever is behind goes first.</li>
+        <li>After winter the order is set again <b>from lowest to highest prestige</b> – whoever is behind goes first, and the chips at the top move into the new order.</li>
       </ol>
       <p>Every turn has five phases, always in this order:</p>
       <div class="rphases"><span>I. Collect</span><span>II. Explore</span><span>III. Conquer</span><span>IV. Build</span><span>V. Feed</span></div>`],
