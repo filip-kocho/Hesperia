@@ -123,7 +123,7 @@ function rulesChapters() {
       <p>Feeding is <b>accumulative</b>: the 1st explorer eats 1🐟, the 2nd 2🐟, the 3rd 3🐟, the 4th 4🐟 (four explorers eat 10🐟). Ships need 1🪵, 2🪵, 3🪵 for repairs.</p>
       <p>If you cannot pay, the unit on the last place returns to your board until you can afford it again.</p>`],
     ['apples', 'Golden apples', `
-      <p>A tree in the Garden of Hesperia grows the golden apples: <b>${APPLES_START}</b> hangs on it at the start, and <b>one more grows every season</b> (the first Spring included), <b>${APPLES_TOTAL}</b> in all. Apples nobody picks stay on the tree and wait. In your Collect phase, each of your Explorers and Ships in the Garden picks <b>one waiting apple</b> – as long as there are apples on the tree. Each apple scores <b>${APPLE_PP} prestige</b> at the end.</p>
+      <p>A tree in the Garden of Hesperia grows the golden apples: <b>${APPLES_START}</b> hangs on it at the start, and <b>one more grows at the start of every later season</b>, up to <b>${APPLES_TOTAL}</b> in all. Apples nobody picks stay on the tree and wait. In your Collect phase, each of your Explorers and Ships in the Garden picks <b>one waiting apple</b> – as long as there are apples on the tree. Each apple scores <b>${APPLE_PP} prestige</b> at the end.</p>
       ${rulesTable(['Apples', ...apples.map(a => a[0])], [['Prestige', ...apples.map(a => a[1])]], 'center')}`],
     ['cards', 'Cards', `
       <h4>Events</h4>

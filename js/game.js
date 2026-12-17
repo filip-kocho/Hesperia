@@ -126,7 +126,6 @@ function newGame(names) {
     decks: {}, event: null, eventHistory: [], turn: null, endReason: null, handoff: true, radius: radiusFor(n),
     gardenApples: APPLES_START, applesGrown: APPLES_START,
   };
-  gardenGrow(); // the first Spring's apple
   // bag
   // sort the lands into piles by centre spot, shuffle each pile, count off the mix for this many expeditions;
   // the others stay in the box unseen

@@ -163,8 +163,8 @@ const APPLE_PP = 3;
 const applePP = n => n * APPLE_PP;
 const CONQUEST_PP = 1; // each conquering token is worth 1 prestige at the end
 // End of the expedition: at the end of the season in which the bag runs empty (user, 2026-12-18: golden apples no longer end it).
-// The Garden of Hesperia: 1 golden apple hangs on its tree at the start and one more grows every season (Year 1 Spring
-// included), 15 in all. A player collects one waiting apple for each Explorer or Ship there, while apples last.
+// The Garden of Hesperia: 1 golden apple hangs on its tree at the start and one more grows at the start of every
+// later season (user, 2026-12-18: the game starts with exactly 1), 15 in all. A player collects one waiting apple for each Explorer or Ship there, while apples last.
 // expedition crests: a shield in the player's colour with an emblem (symbols from art.js)
 const CRESTS = [['Star', 'i-star'], ['Golden Apple', 'i-apple'], ['Sun', 'i-sun'], ['Helm', 'i-wheel'], ['Swords', 'i-swords'], ['Oak Leaf', 'i-leaf'], ['Treasure', 'i-chest'], ['Frost', 'i-snow'], ['Timber', 'i-w'], ['Fish', 'i-f']];
 const APPLE_END = 10; // only the bots' planning horizon still uses it
