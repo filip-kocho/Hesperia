@@ -41,11 +41,34 @@ async function netHost(names, kinds) {
     NET.lobby && (NET.lobby.err = e.type === 'network' || e.type === 'server-error' ? 'Cannot reach the online service – check your internet connection.' : `Online error: ${e.type}`);
     lobbyRender();
   });
+  netHostListen();
+  lobbyRender();
+}
+function netHostListen() {
   NET.peer.on('connection', conn => {
     conn.on('data', d => netHostData(conn, d));
     conn.on('close', () => netDrop(conn));
   });
-  lobbyRender();
+}
+// the host continues a saved online game: the same room opens again, so friends can rejoin with the same code
+async function netReopen(tries = 0) {
+  if (!G || !G.online || !G.online.code || G.gameOver) return;
+  try { await netLoadLib(); } catch (e) { toast(e.message + ' The game goes on here, without the room.'); return; }
+  if (tries === 0) netLeave();
+  const kinds = G.players.map((p, i) => G.online.seats[i] ? 'online' : p.bot ? 'bot' : 'local');
+  Object.assign(NET, { on: true, host: true, started: true, code: G.online.code, lobby: { names: G.players.map(p => p.name), kinds, joined: {} },
+    mySeats: new Set(kinds.map((k, i) => k === 'online' ? -1 : i).filter(i => i >= 0)) });
+  NET.peer = new Peer(peerId(G.online.code));
+  NET.peer.on('open', () => { toast(`Room ${NET.code} is open again – your friends can rejoin.`); render(); });
+  NET.peer.on('error', e => {
+    if (e.type === 'unavailable-id') { // the online service still holds the old room for a moment: try again, then take a new code
+      NET.peer.destroy();
+      if (tries < 4) { setTimeout(() => netReopen(tries + 1), 3000); return; }
+      G.online.code = netNewCode(); saveGame(); toast(`The old room code was taken – the new code is ${G.online.code}. Send it to your friends.`); netReopen(0); return;
+    }
+    toast(e.type === 'network' || e.type === 'server-error' ? 'Cannot reach the online service – the room is closed for now.' : `Online error: ${e.type}`);
+  });
+  netHostListen();
 }
 function lobbyRender() {
   const L = NET.lobby; if (!L || NET.started) return;
@@ -121,7 +144,7 @@ async function netJoin(code, name) {
   openModal(`<div class="lobby"><h2>🔗 Joining ${esc(code)}…</h2><p>Connecting to the host.</p><div class="mbtns">${btn('Cancel', 'netLeave();showSetup()')}</div></div>`);
   NET.peer = new Peer();
   NET.peer.on('error', e => {
-    toast(e.type === 'peer-unavailable' ? `No game with code ${code} – check the code, or ask the host to open the room.` : `Online error: ${e.type}`);
+    toast(e.type === 'peer-unavailable' ? `Room ${code} is not open – check the code. If the host closed the game, ask them to open Hesperia and choose Continue saved game, then try again.` : `Online error: ${e.type}`);
     netLeave(); netJoinAsk();
   });
   NET.peer.on('open', () => {
@@ -134,13 +157,13 @@ async function netJoin(code, name) {
 function netGuestData(d) {
   if (!d || typeof d !== 'object') return;
   if (d.t === 'full') { toast('That game has no free seat for you.'); netLeave(); showSetup(); return; }
-  if (d.t === 'welcome') { NET.mySeats = new Set([d.seat]); NET.seatColor = d.color; if (!NET.started) netGuestWait(); return; }
+  if (d.t === 'welcome') { netRemember(NET.code, NET.name); NET.mySeats = new Set([d.seat]); NET.seatColor = d.color; if (!NET.started) netGuestWait(); return; }
   if (d.t === 'lobby') { NET.lobbySeats = d.seats; if (!NET.started) netGuestWait(); return; }
   if (d.t === 'state' && typeof d.g === 'string') {
     let g; try { g = JSON.parse(d.g); } catch (e) { return; }
     const first = !NET.started; const wasMine = G && NET.started && netMayAct();
     const oldEvent = G && JSON.stringify(yearEventIds());
-    G = g; NET.started = true; NET.applying = true;
+    G = g; NET.started = true; NET.applying = true; if (G.gameOver) netForget();
     if (first) { closeModal(); view.x = 0; view.y = 0; fitView(); }
     render(); NET.applying = false;
     if (!wasMine && netMayAct() && !G.gameOver) { toast(`Your turn, ${cur().name}!`); if (typeof sndPlay === 'function') sndPlay('open'); }
@@ -151,7 +174,17 @@ function netGuestWait() {
   const seats = NET.lobbySeats || [];
   openModal(`<div class="lobby"><h2>🌐 You joined ${esc(NET.code)}</h2><p>You play <b>${esc(NET.seatColor || '')}</b>. Waiting for the host to start the expedition…</p>
     ${seats.length ? `<ul class="lob-seats">${seats.map((n, i) => `<li><span class="sw" style="background:${PLAYER_COLORS[i].hex}"></span>${n ? esc(n) : '<i>waiting for a friend…</i>'}</li>`).join('')}</ul>` : ''}
-    <div class="mbtns">${btn('Leave', 'netLeave();showSetup()')}</div></div>`);
+    <div class="mbtns">${btn('Leave', 'netForget();netLeave();showSetup()')}</div></div>`);
+}
+// a friend's device remembers the room and the name, so closing the game by accident is no problem
+const REJOIN_KEY = 'hesperia-rejoin';
+function netRemember(code, name) { try { localStorage.setItem(REJOIN_KEY, JSON.stringify({ code, name, t: Date.now() })); } catch (e) { /* storage unavailable */ } }
+function netForget() { try { localStorage.removeItem(REJOIN_KEY); } catch (e) { /* storage unavailable */ } }
+function netRemembered() { try { const r = JSON.parse(localStorage.getItem(REJOIN_KEY)); return r && r.code && r.name && Date.now() - r.t < 7 * 864e5 ? r : null; } catch (e) { return null; } }
+function netCopyCode() {
+  const c = NET.code; if (!c) return;
+  const ok = () => toast(`Room code ${c} copied – paste it to your friends.`);
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(c).then(ok, () => toast(`Room code: ${c}`)); else toast(`Room code: ${c}`);
 }
 
 // ---------- hooks ----------
@@ -174,6 +207,28 @@ function netGuestWait() {
   const _before = window.botBefore, _after = window.botAfter;
   window.botBefore = function () { if (NET.on && NET.started && !NET.host) return; _before(); };
   window.botAfter = function () { if (NET.on && NET.started && !NET.host) return; _after(); };
+  // the room code stays in the top bar for everyone in an online game
+  const _header = window.renderHeader;
+  window.renderHeader = function () {
+    _header();
+    let box = document.getElementById('roombox');
+    if (!box) { box = document.createElement('div'); box.id = 'roombox'; const bag = document.getElementById('bagbox'); bag.after(box); }
+    const on = NET.on && NET.started && NET.code;
+    const friends = NET.host ? NET.conns.filter(c => c.open).length : null;
+    box.innerHTML = on ? `<button class="chip roomchip" onclick="netCopyCode()" title="Room code of this online game – click to copy it${NET.host ? ` (${friends} friend${friends === 1 ? '' : 's'} connected)` : ''}">🌐 Room <b>${NET.code}</b> 📋</button>` : '';
+  };
+  // the title screen: a friend can rejoin with one click; the host's saved online game says it reopens its room
+  const _setup = window.showSetup;
+  window.showSetup = function () {
+    _setup();
+    const bar = document.querySelector('.setup .mbtns'); if (!bar) return;
+    const r = netRemembered();
+    if (r && !(NET.on && NET.started)) bar.insertAdjacentHTML('afterbegin', btn(`🔗 Rejoin room ${esc(r.code)} as ${esc(r.name)}`, `netJoin('${r.code}', ${esc(JSON.stringify(r.name)).replace(/'/g, '&#39;')})`, { cls: 'primary', title: 'Go back into the online game you were playing' }));
+    try { const s = JSON.parse(localStorage.getItem('terraquest-save') || 'null'); const b = [...bar.querySelectorAll('button')].find(x => /Continue saved game/.test(x.textContent));
+      if (s && s.online && s.online.code && !s.gameOver && b) b.textContent = `Continue saved game (reopens room ${s.online.code})`; } catch (e) { /* no save */ }
+  };
+  const _cont = window.continueSaved;
+  window.continueSaved = function () { _cont(); if (G && G.online && G.online.code && !G.gameOver) netReopen(); };
   // only the host keeps the game in this browser
   const _save = window.saveGame;
   window.saveGame = function () { if (NET.on && !NET.host) return; _save(); };
