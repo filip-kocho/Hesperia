@@ -124,7 +124,9 @@ function newGame(names) {
     version: 1, year: 1, season: 0, turnIdx: 0, phase: 'collect', gameOver: false, nextId: 1,
     players: [], order: [], cells: {}, bag: [], units: [], buildings: [], links: [], log: [], pending: [],
     decks: {}, event: null, eventHistory: [], turn: null, endReason: null, handoff: true, radius: radiusFor(n),
+    gardenApples: APPLES_START, applesGrown: APPLES_START,
   };
+  gardenGrow(); // the first Spring's apple
   // bag
   // sort the lands into piles by centre spot, shuffle each pile, count off the mix for this many expeditions;
   // the others stay in the box unseen
@@ -318,11 +320,6 @@ function nextPhase() {
 
 function endTurn() {
   checkPublicDecrees(cur());
-  // after someone gathered the apples, each other expedition plays one last turn, then the expedition ends
-  if (G.finalTurns) {
-    const ended = cur().id; G.finalTurns.left = G.finalTurns.left.filter(id => id !== ended && !P(id).out);
-    if (!G.finalTurns.left.length && G.turnIdx + 1 < G.order.length) { appleEnd(); return; }
-  }
   G.turnIdx++;
   if (G.turnIdx >= G.order.length) { endSeason(); G.turnIdx = 0; if (G.gameOver) return; }
   startTurn();
@@ -351,12 +348,12 @@ function endSeason() {
   G.season = (s + 1) % 4;
   if (G.season === 0) G.year++;
   // end check
-  if (G.finalTurns && !G.finalTurns.left.length) { appleEnd(); return; }
   if (G.bag.length === 0) {
     G.endReason = 'The Unknown World is fully explored – the tile bag is empty.';
     finishGame();
     return;
   }
+  gardenGrow();
   if (G.season === 0) startYear();
 }
 
@@ -439,7 +436,13 @@ function collectPreview(p) {
   });
   const mod = evFx(p, 'collect');
   if (mod) { RES.forEach(r => { if (mod[r]) { tot[r] = Math.max(0, tot[r] + mod[r]); } }); lines.push(`🔮 Shaman: ${RES.filter(r => mod[r]).map(r => (mod[r] > 0 ? '+' : '') + mod[r] + RES_ICON[r]).join(' ')}`); }
-  return { tot, lines, apples, src };
+  const pickers = apples; if (G.gardenApples !== undefined) apples = Math.min(apples, G.gardenApples); // one apple per piece, while apples last
+  return { tot, lines, apples, pickers, src };
+}
+// a new golden apple grows on the tree of the Garden every season, until all 15 have grown
+function gardenGrow() {
+  if (G.gardenApples === undefined || (G.applesGrown || 0) >= APPLES_TOTAL) return;
+  G.gardenApples++; G.applesGrown = (G.applesGrown || 0) + 1;
 }
 
 function doCollect() {
@@ -448,8 +451,8 @@ function doCollect() {
   G.lastCollect = { n: (G.logN || 0) + 1, pid: p.id, apples: pr.apples || 0, src: pr.src.map(x => ({ cells: x.cells, c: x.c })) }; // the map shows the resources flying home
   gain(p, pr.tot);
   if (pr.apples && !G.players.some(q => q.apples > 0)) tale(`${p.name} picks the first golden apple of Hesperia.`, p.id);
-  if (pr.apples) { const before = p.apples; p.apples += pr.apples; G.applesYear = (G.applesYear || 0) + pr.apples;
-    if (before < APPLE_END && p.apples >= APPLE_END && !G.finalTurns) { G.finalTurns = { by: p.id, left: live().filter(q => q.id !== p.id).map(q => q.id) }; log(`🍏 ${p.name} has ${APPLE_END} golden apples – every other expedition has one last turn!`, 'big'); tale(`${p.name} fills the basket with ${APPLE_END} golden apples. The others have one last turn.`, p.id); } log(`🍏 ${p.name} puts ${pr.apples} golden apple${pr.apples > 1 ? 's' : ''} from the Garden of Hesperia in the basket (${p.apples} = ${applePP(p.apples)} prestige).`, 'good'); }
+  if (pr.apples) { p.apples += pr.apples; G.applesYear = (G.applesYear || 0) + pr.apples; if (G.gardenApples !== undefined) G.gardenApples -= pr.apples;
+    log(`🍏 ${p.name} puts ${pr.apples} golden apple${pr.apples > 1 ? 's' : ''} from the Garden of Hesperia in the basket (${p.apples} = ${applePP(p.apples)} prestige; ${G.gardenApples !== undefined ? `${G.gardenApples} left on the tree` : ''}).`, 'good'); }
   const lost = capRes(p);
   t.collected = true; t.tradesLeft = countOf(p, 'market');
   t.collectReport = { ...pr, lost };
@@ -1202,11 +1205,6 @@ function computeScore(p) {
   rows.push([`Resources – end of game (${resMV(p)} MV: 4🐟 = 4🪵 = 2🪨 = 1🔩 = 1 MV; 2 MV = 1 prestige)`, Math.floor(resMV(p) / 2)]);
   const total = rows.reduce((a, r) => a + r[1], 0);
   return { rows, total };
-}
-function appleEnd() {
-  const k = P(G.finalTurns.by);
-  G.endReason = `${k.name} gathered ${APPLE_END} golden apples of Hesperia, and every other expedition had one last turn.`;
-  finishGame();
 }
 function finishGame() {
   checkPublicDecrees(cur());

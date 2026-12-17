@@ -54,9 +54,9 @@ const TUT_STEPS = [
   { title: 'Your cards', target: 'details.cards', html: `<p>You hold a secret <b>Royal Decree</b> – a goal that scores at the end. Your first decree is always secret.</p>
       <p>Decrees you win later must be decided at once: <b>public</b> 🚩 (reward now, but every player can see it and complete it – if someone else does, you lose points; you have 3 flags, and each comes back once its decree is completed) or <b>secret</b> (more points, bigger penalty). A decree in your hand never changes side.</p>
       <p><b>Skills</b> are bought with conquering tokens (2, then 3, 4 …) or won in Royal Challenges, and <b>Treasures</b> from ★ tokens. Click any card picture to enlarge it.</p>` },
-  { title: 'Golden apples', target: '#maparea', html: `<p>The great prize: every explorer or ship in the <b>Garden of Hesperia</b> collects one golden apple 🍏 in each Collect phase.</p>
+  { title: 'Golden apples', target: '#maparea', html: `<p>The great prize: a tree in the <b>Garden of Hesperia</b> grows one golden apple 🍏 every season, ${APPLES_TOTAL} in all. Each of your explorers or ships there picks one waiting apple in your Collect phase.</p>
       <p>Each apple is worth <b>3 ⭐</b> at the end – 4 apples are 12 ⭐, 6 apples 18 ⭐. Explore toward the centre!</p>
-      <p>Watch the 🍏 counts in the top bar: when anyone holds <b>10 apples</b>, every other expedition plays one last turn and the expedition ends.</p>` },
+      <p>Apples nobody picks stay on the tree – the top bar shows how many are waiting.</p>` },
   { title: 'Seasons and years', target: '#yearbox', html: `<p>Four seasons make a year, and in each season every player takes one turn. After winter the expedition furthest behind goes first, and a new event begins.</p>` },
   { title: 'The end of the expedition', target: '#bagbox', html: `<p>This shows how many lands are left in the bag. There are 14 lands per expedition. When the bag runs empty, the season is finished and the expedition ends.</p>
       <p>Then pentagon bonuses, decrees, treasures, conquering tokens, golden apples and distant discoveries are added – the most prestige wins, and a chart shows where everyone's prestige came from.</p>` },

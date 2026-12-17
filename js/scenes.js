@@ -3,15 +3,14 @@
 'use strict';
 
 // ---------- the Garden of Hesperia: a golden apple tree on the volcano ----------
-// The apples picked this year are gone from the tree; it is full again every Spring.
-const GARDEN_APPLES = 9;
+// The tree shows the golden apples waiting to be picked (one grows every season, 15 in all).
 function gardenTreeSVG() {
   const k = hkey(0, 0); if (!G.cells[k]) return '';
-  const left = Math.max(0, GARDEN_APPLES - (G.applesYear || 0));
+  const left = G.gardenApples !== undefined ? G.gardenApples : Math.max(0, 9 - (G.applesYear || 0));
   const spots = [[-9, -31], [9, -32], [0, -40], [-14, -23], [13, -24], [3, -28], [-5, -24], [7, -38], [-9, -38]];
-  const apples = spots.slice(0, left).map(([x, y], i) => `<circle class="gapple" style="${liveDelay(3.2, i / 9)}" cx="${x}" cy="${y}" r="3.1" fill="#f5c518" stroke="#8a6200" stroke-width=".8"/>`).join('');
+  const apples = spots.slice(0, Math.min(9, left)).map(([x, y], i) => `<circle class="gapple" style="${liveDelay(3.2, i / 9)}" cx="${x}" cy="${y}" r="3.1" fill="#f5c518" stroke="#8a6200" stroke-width=".8"/>`).join('');
   const crown = [[-10, -28, 11], [10, -29, 11], [0, -36, 12], [0, -25, 11]].map(([x, y, r], i) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${['#5f9a32', '#6aa83a', '#79b843', '#5a922f'][i]}" stroke="#2f5a18" stroke-width=".8"/>`).join('');
-  return `<g pointer-events="none" transform="translate(${f1(S * 0.42)},${f1(-S * 0.02)}) scale(.78)"><title>The golden apple tree: ${left} apples left this year</title>
+  return `<g pointer-events="none" transform="translate(${f1(S * 0.42)},${f1(-S * 0.02)}) scale(.78)"><title>The golden apple tree: ${left} golden apple${left === 1 ? '' : 's'} waiting</title>${left > 9 ? `<text x="14" y="-44" font-size="11" font-weight="800" fill="#8a5a08">+${left - 9}</text>` : ''}
     <ellipse cx="2" cy="1" rx="14" ry="3.5" fill="#000" opacity=".3"/>
     <g class="sway" style="${liveDelay(6)}"><path d="M-2,0 Q-1,-10 -3,-18 M2,0 Q1,-10 3,-18 M0,-12 Q-6,-16 -9,-20 M0,-10 Q6,-14 9,-19" stroke="#5a3a1a" stroke-width="3" fill="none" stroke-linecap="round"/>
     ${crown}<g fill="#e8d36a" opacity=".55">${[[-12, -32], [6, -40], [12, -27], [-3, -30]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.2"/>`).join('')}</g>${apples}</g></g>`;

@@ -13,7 +13,6 @@ const humanCount = () => G.players.filter(p => !p.bot).length;
 // ---------- time and value ----------
 // turns (= seasons) each player still has; the bag gives one land per turn
 function botTurnsLeft() {
-  if (G.finalTurns || G.players.some(q => q.apples >= APPLE_END)) return 0; // this turn is the last one
   return Math.max(0, Math.ceil(G.bag.length / live().length));
 }
 const botK = R => 0.2 + 1.05 * Math.min(1, R / 9); // prestige one MV of resources is worth: high early, low at the end
@@ -99,7 +98,9 @@ function botEval(pid) {
   const onIsland = G.units.filter(u => u.owner === pid && u.cell === centre).length;
   const hunt = p.style === 'apples';
   if (onIsland && R) {
-    v += (hunt ? 0.8 : 0.55) * (applePP(Math.min(APPLE_END + 2, p.apples + onIsland * R)) - applePP(p.apples));
+    const rivals = G.units.filter(u => u.owner !== pid && u.cell === centre).length; // the tree grows one apple a season for everyone
+    const grow = G.gardenApples === undefined ? onIsland * R : Math.min(onIsland * R, (G.gardenApples || 0) + Math.min(R, APPLES_TOTAL - (G.applesGrown || 0)) * onIsland / (onIsland + rivals));
+    v += (hunt ? 0.8 : 0.55) * applePP(grow);
     v += (hunt ? 12 : 5) * T; // standing on the island must beat merely being able to reach it
   }
   // apple hunters: open the lands around the Garden of Hesperia and keep one or two pieces heading there

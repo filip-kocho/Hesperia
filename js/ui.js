@@ -610,14 +610,14 @@ function renderMap() {
 function renderHeader() {
   $('#yearbox').innerHTML = `Year <b>${G.year}</b>` + SEASONS.map((n, i) => `<span class="season${i === G.season ? ' on' : ''}" title="${n}">${SEASON_ICON[i]} ${i === G.season ? n : ''}</span>`).join('');
   $('#eventbox').innerHTML = yearEventIds().map(id => `<button class="chip ev-${evGroup(id)}" onclick="showEvent(${id})" title="${esc(EVENTS[id].text)}">📜 ${esc(EVENTS[id].name)}</button>`).join('');
-  $('#bagbox').innerHTML = `🎒 ${G.bag.length} tiles`;
+  $('#bagbox').innerHTML = `🎒 ${G.bag.length} tiles${G.gardenApples !== undefined ? ` <span title="Golden apples waiting on the tree of the Garden of Hesperia (${APPLES_TOTAL - (G.applesGrown || 0)} more will grow)">· 🍏 ${G.gardenApples} on the tree</span>` : ''}`;
   const me = cur();
   $('#players').innerHTML = G.order.concat(G.players.filter(q => q.out).map(q => q.id)).map((pid, i) => {
     const p = G.players[pid]; const isCur = pid === me.id && !G.gameOver;
     if (p.out) return `<div class="pchip out" style="--pc:${pcol(pid)}" onclick="showPlayer(${pid})" title="Knocked out – lost every building"><div class="pname">💀 ${esc(p.name)}</div><div class="pstats">out of the game</div></div>`;
     return `<div class="pchip${isCur ? ' cur' : ''}" style="--pc:${pcol(pid)}" onclick="showPlayer(${pid})" title="Click for details">
       <div class="pname" title="${p.bot ? (p.style === 'apples' ? 'Bot – hunts the golden apples of the Garden of Hesperia' : 'Bot – builder') : ''}">${p.bot ? (p.style === 'apples' ? '🤖🍏 ' : '🤖 ') : ''}${crestSVG(p, 15)} ${esc(p.name)}</div>
-      <div class="pstats">⭐${p.pp + buildingPP(p)}${G.gameOver ? '' : ` <span class="pexp" title="${esc(expectTitle(p))}">(~${expectScore(p)})</span>`} 🍏${p.apples} ⚔️${p.conquest} 🃏${p.decrees.length}${G.finalTurns && G.finalTurns.left.includes(p.id) ? ' <span class="plast" title="Last turn – someone has 10 golden apples">⌛</span>' : ''}</div></div>`;
+      <div class="pstats">⭐${p.pp + buildingPP(p)}${G.gameOver ? '' : ` <span class="pexp" title="${esc(expectTitle(p))}">(~${expectScore(p)})</span>`} 🍏${p.apples} ⚔️${p.conquest} 🃏${p.decrees.length}</div></div>`;
   }).join('');
 }
 
@@ -649,7 +649,7 @@ function phaseHTML(p, t) {
   if (G.phase === 'collect') {
     if (!t.collected) {
       const pr = collectPreview(p);
-      s += `<p class="hint">Collect resources from the territories you control.</p><ul class="mini">${pr.lines.map(l => `<li>${l}</li>`).join('') || '<li>Nothing to collect.</li>'}${pr.apples ? `<li>🍏 Garden of Hesperia: +${pr.apples} golden apple to your basket</li>` : ''}</ul>`;
+      s += `<p class="hint">Collect resources from the territories you control.</p><ul class="mini">${pr.lines.map(l => `<li>${l}</li>`).join('') || '<li>Nothing to collect.</li>'}${pr.pickers ? `<li>🍏 Garden of Hesperia: +${pr.apples} golden apple${pr.apples === 1 ? '' : 's'} to your basket${pr.apples < pr.pickers ? ` <small>(only ${G.gardenApples} waiting on the tree)</small>` : ''}</li>` : ''}</ul>`;
       s += `<div class="total">Total: <b>${costStr(pr.tot)}</b></div>`;
       s += btn('🧺 Collect', 'act(collectAct)', { cls: 'primary' });
     } else {

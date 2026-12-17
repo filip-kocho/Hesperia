@@ -23,7 +23,7 @@ function rulesChapters() {
     ['story', 'The expedition', `
       <p class="rlead">The King sends 2–6 explorer groups into the Unknown World. Somewhere at its heart a volcano rises from the sea, and on its slopes grow the <b>golden apples of Hesperia</b>.</p>
       <p>Each player leads one expedition. You explore the unknown by laying land tiles, gather fish, wood, stone and metal, raise camps, harbors, workshops and wonders, sail and march across the map, and win the favour of the court.</p>
-      <div class="rbox"><b>Goal:</b> have the most <b>prestige ⭐</b> when the expedition ends. The expedition ends at the end of the season in which the bag of lands runs empty, <b>or</b> when a player gathers ${APPLE_END} golden apples and every other expedition has played one last turn.</div>`],
+      <div class="rbox"><b>Goal:</b> have the most <b>prestige ⭐</b> when the expedition ends. The expedition ends at the end of the season in which the bag of lands runs empty.</div>`],
     ['parts', 'What is in the game', `
       <h4>The map</h4>
       <p>The world grows from seven fixed lands: the <b>Garden of Hesperia</b> in the centre and six <b>start lands</b> around it, one for each possible expedition. The other lands (${Object.keys(TILES).filter(k => k !== 'start' && k !== 'center').reduce((a, k) => a + TILES[k].count, 0)} tiles) go into the bag – <b>${TILES_PER_PLAYER} per expedition</b> – and are drawn during play. The map fits the table: with <b>2–3 expeditions</b> use the small side of the board (61 spaces, start lands 4 steps from the centre), with <b>4–6</b> the large side (91 spaces, 5 steps). A golden <b>prestige track</b> frames the map; your wooden disc on it shows your prestige at every moment.</p>
@@ -123,7 +123,7 @@ function rulesChapters() {
       <p>Feeding is <b>accumulative</b>: the 1st explorer eats 1🐟, the 2nd 2🐟, the 3rd 3🐟, the 4th 4🐟 (four explorers eat 10🐟). Ships need 1🪵, 2🪵, 3🪵 for repairs.</p>
       <p>If you cannot pay, the unit on the last place returns to your board until you can afford it again.</p>`],
     ['apples', 'Golden apples', `
-      <p>Every explorer or ship in the Garden of Hesperia picks one golden apple each Collect phase. Each apple scores <b>${APPLE_PP} prestige</b> at the end. Careful: as soon as one player has <b>${APPLE_END} apples</b>, every other expedition plays <b>one last turn</b>, and then the expedition ends.</p>
+      <p>A tree in the Garden of Hesperia grows the golden apples: <b>${APPLES_START}</b> hangs on it at the start, and <b>one more grows every season</b> (the first Spring included), <b>${APPLES_TOTAL}</b> in all. Apples nobody picks stay on the tree and wait. In your Collect phase, each of your Explorers and Ships in the Garden picks <b>one waiting apple</b> – as long as there are apples on the tree. Each apple scores <b>${APPLE_PP} prestige</b> at the end.</p>
       ${rulesTable(['Apples', ...apples.map(a => a[0])], [['Prestige', ...apples.map(a => a[1])]], 'center')}`],
     ['cards', 'Cards', `
       <h4>Events</h4>
@@ -151,8 +151,7 @@ function rulesChapters() {
         <li><b>Relics</b> – special powers and prestige.</li>
         <li><b>Treasure maps</b> – collect parts of the same place: 1/2/3/4 parts score 5/15/25/35 ⭐.</li></ul>`],
     ['end', 'End of the expedition', `
-      <p>The expedition ends when</p>
-      <ul class="rlist"><li>the bag of lands runs empty: the current season is played to its end, so every player gets the same number of turns in it; or</li><li>a player has gathered <b>${APPLE_END} golden apples</b> in their basket: every other expedition plays <b>one last turn</b> (marked ⌛ in the top bar), and then the expedition ends.</li></ul>
+      <p>The expedition ends when the bag of lands runs empty. The current season is played to its end, so every player gets the same number of turns in it.</p>
       <p> Then add to the prestige track:</p>
       <ul class="rlist">
         <li>Pentagon bonuses for every complete row (and +${WONDERS_ALL_BONUS} for all three Wonders)</li>

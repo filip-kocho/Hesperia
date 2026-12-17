@@ -162,11 +162,13 @@ const ENGINEERS_WOOD_COST = { w: 2 }; // skill 15: your wooden bridges cost only
 const APPLE_PP = 3;
 const applePP = n => n * APPLE_PP;
 const CONQUEST_PP = 1; // each conquering token is worth 1 prestige at the end
-// End of the expedition: at the end of the season in which the bag runs empty, OR when a player has APPLE_END golden apples:
-// then every other expedition plays one last turn and the expedition ends.
+// End of the expedition: at the end of the season in which the bag runs empty (user, 2026-12-18: golden apples no longer end it).
+// The Garden of Hesperia: 1 golden apple hangs on its tree at the start and one more grows every season (Year 1 Spring
+// included), 15 in all. A player collects one waiting apple for each Explorer or Ship there, while apples last.
 // expedition crests: a shield in the player's colour with an emblem (symbols from art.js)
 const CRESTS = [['Star', 'i-star'], ['Golden Apple', 'i-apple'], ['Sun', 'i-sun'], ['Helm', 'i-wheel'], ['Swords', 'i-swords'], ['Oak Leaf', 'i-leaf'], ['Treasure', 'i-chest'], ['Frost', 'i-snow'], ['Timber', 'i-w'], ['Fish', 'i-f']];
-const APPLE_END = 10;
+const APPLE_END = 10; // only the bots' planning horizon still uses it
+const APPLES_TOTAL = 15, APPLES_START = 1;
 // The bag holds TILES_PER_PLAYER lands per expedition (84 = 6 × 14), counted off by kind (see bagMix); the rest stay in the box unseen.
 const TILES_PER_PLAYER = 14;
 // The bag is built by land category (centre spot), so every game gets the same mix for its player count.
@@ -208,7 +210,7 @@ const DECREE_ROWS = [
   [25, 'Control the Garden of Hesperia', 'volcano', 1, '2MV', 3, -2, 5, -3, 0, 0],
   [26, 'Have pieces on 3+ lands touching the Garden of Hesperia', 'nearCentre', 3, '2MV', 4, -2, 8, -3, 0, 0],
   [27, 'Control a land beside a Lake', 'lakes', 1, '2MV', 4, -2, 7, -4, 0, 0],
-  [28, 'Collect 5+ Golden Apples', 'apples', 5, '2MV', 8, -3, 15, -5, 3, 5],
+  [28, 'Collect 3+ Golden Apples', 'apples', 3, '2MV', 8, -3, 15, -5, 3, 5],
   [29, 'Complete 2+ Public Decrees', 'publicDone', 2, '2MV', 5, -2, 10, -3, 2, 1],
   [30, 'Have 10+ Metal', 'metal', 10, '4F 4W 2S', 4, -2, 8, -4, 3, 5],
   [31, 'Have 10+ Stone', 'stone', 10, '4F 4W 1M', 3, -2, 6, -3, 2, 5],
