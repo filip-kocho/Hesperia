@@ -298,6 +298,7 @@ function tileBevel() {
     <polyline points="${[1, 2, 3, 4].map(pt).join(' ')}" fill="none" stroke="#1d1408" stroke-opacity="0.35" stroke-width="2.2" stroke-linejoin="round"/>`;
 }
 function renderMap() {
+  if (ui.hoverOpt && ui.hoverAt !== hoverStamp()) ui.hoverOpt = null;
   const svg = $('#map');
   const W = svg.clientWidth || 800, H = svg.clientHeight || 600;
   const p = cur(); const t = G.turn;
@@ -881,6 +882,7 @@ function continueSaved() { if (loadGame()) { closeModal(); fitView(); render(); 
 
 // ---------- interaction ----------
 function act(fn) {
+  ui.hoverOpt = null;
   if (G && !G.gameOver && cur().bot && !G.pending.length) return; // a bot is playing its turn
   if (G && typeof netMayAct === 'function' && !netMayAct()) { toast(`Wait – it is ${G.players[netActor()].name}'s move.`); return; } // online: not your move
   const err = fn();
@@ -893,8 +895,11 @@ function toast(msg) {
 }
 function selectUnit(id) { const t = G.turn; t.deploy = null; t.sel = t.sel === id ? null : id; render(); }
 function startDeploy(type) { const t = G.turn; t.sel = null; t.deploy = t.deploy === type ? null : type; render(); }
-function hoverOpt(id) { ui.hoverOpt = id ? buildOptions(cur()).find(o => o.id === id) : null; renderMap(); }
-function hoverCells(cells) { ui.hoverOpt = cells ? { cells } : null; renderMap(); }
+// hover highlights from the side panel: remember when they were set, so a click, a new phase or a new turn clears them
+// (a row that is redrawn or removed under the mouse never reports that the mouse left it)
+function hoverStamp() { return G ? [G.year, G.season, G.turnIdx, G.phase, G.logN || 0].join('|') : ''; }
+function hoverOpt(id) { ui.hoverOpt = id ? buildOptions(cur()).find(o => o.id === id) : null; ui.hoverAt = hoverStamp(); renderMap(); }
+function hoverCells(cells) { ui.hoverOpt = cells ? { cells } : null; ui.hoverAt = hoverStamp(); renderMap(); }
 
 function onMapClick(evt) {
   if (G.gameOver || G.pending.length || G.handoff || cur().bot) return;
@@ -948,6 +953,8 @@ function setupMapControls() {
     const c = e.target.closest('[data-cell]'); const k = c ? c.dataset.cell : null;
     if (k !== ui.hover) { ui.hover = k; renderMap(); }
   });
+  // the mouse left the map: drop the ghost of the land being placed
+  svg.addEventListener('mouseleave', () => { if (ui.hover) { ui.hover = null; renderMap(); } });
   svg.addEventListener('contextmenu', e => { if (G && G.phase === 'explore' && G.turn.draw) { e.preventDefault(); rotateDraw(1); render(); } });
   window.addEventListener('keydown', e => {
     if (!G || $('#modal').classList.contains('open')) return;
