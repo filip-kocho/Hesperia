@@ -30,8 +30,10 @@
   .modesw button { padding:4px 12px; border-radius:14px; border:1px solid #b9a374; background:#fff8e2; cursor:pointer; font-weight:700; }
   .modesw button.on { background:#8a5a08; color:#fff6d6; border-color:#5a3a08; }
   .modesw small { flex-basis:100%; color:#6b5a3a; padding-left:90px; }
-  .unitret small { display:block; max-width:110px; font-size:11px; }
-  .rethl { filter:drop-shadow(0 0 4px #ffe24a) drop-shadow(0 0 8px #ffe24a); }
+  .retpick { cursor:pointer; animation:tqRetBlink .8s ease-in-out infinite; }
+  @keyframes tqRetBlink { 0%,100% { opacity:1; filter:drop-shadow(0 0 5px #ffe24a) drop-shadow(0 0 9px #ff9a2a); } 50% { opacity:.35; filter:none; } }
+  .retbanner { border:2px solid var(--pc); border-radius:8px; background:#fff6d6; padding:6px 8px; margin-bottom:8px; animation:tqRetPulse 1.2s ease-in-out infinite; }
+  @keyframes tqRetPulse { 0%,100% { box-shadow:0 0 0 0 rgba(255,154,42,.0); } 50% { box-shadow:0 0 0 4px rgba(255,154,42,.55); } }
   .seatmap { display:block; margin:6px auto; max-width:100%; }
   .seatpick { cursor:pointer; }
   .seatpick:hover polygon { fill:#c58a2e; }
@@ -1002,19 +1004,19 @@
 </main>
 <div id="modal"></div>
 <div id="toast"></div>
-<script src="js/data.js?v=20261218n"></script>
-<script src="js/game.js?v=20261218n"></script>
-<script src="js/art.js?v=20261218n"></script>
-<script src="js/ui.js?v=20261218n"></script>
-<script src="js/scenes.js?v=20261218n"></script>
-<script src="js/board.js?v=20261218n"></script>
-<script src="js/minis.js?v=20261218n"></script>
-<script src="js/catalog.js?v=20261218n"></script>
-<script src="js/rules.js?v=20261218n"></script>
-<script src="js/tutorial.js?v=20261218n"></script>
-<script src="js/bot.js?v=20261218n"></script>
-<script src="js/sound.js?v=20261218n"></script>
-<script src="js/history.js?v=20261218n"></script>
-<script src="js/net.js?v=20261218n"></script>
+<script src="js/data.js?v=20261218o"></script>
+<script src="js/game.js?v=20261218o"></script>
+<script src="js/art.js?v=20261218o"></script>
+<script src="js/ui.js?v=20261218o"></script>
+<script src="js/scenes.js?v=20261218o"></script>
+<script src="js/board.js?v=20261218o"></script>
+<script src="js/minis.js?v=20261218o"></script>
+<script src="js/catalog.js?v=20261218o"></script>
+<script src="js/rules.js?v=20261218o"></script>
+<script src="js/tutorial.js?v=20261218o"></script>
+<script src="js/bot.js?v=20261218o"></script>
+<script src="js/sound.js?v=20261218o"></script>
+<script src="js/history.js?v=20261218o"></script>
+<script src="js/net.js?v=20261218o"></script>
 </body>
 </html>

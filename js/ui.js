@@ -580,7 +580,7 @@ function renderMap() {
       const body = unitSprite(u.type, pcol(u.owner), sel);
       const lamp = '';
       const sprite = (landF ? `<ellipse class="dust" style="${fxDelay(landF)}" cy="8" rx="16" ry="5" fill="#c9a878"/>` : '') + `<g class="pcin${dropU}">${u.type === 'explorer' ? `<g class="look"><g class="idle" style="${liveDelay(2.6, hash01('u' + u.id))}">${body}${lamp}</g></g>` : body}</g>`;
-      s += `<g data-unit="${u.id}" class="unit${sel ? ' sel' : ''}${moved ? ' moved' : ''}${ui.retHl === u.id ? ' rethl' : ''}" transform="translate(${px.toFixed(1)},${py.toFixed(1)})">`;
+      s += `<g data-unit="${u.id}" class="unit${sel ? ' sel' : ''}${moved ? ' moved' : ''}${retPick(u) ? ' retpick' : ''}" transform="translate(${px.toFixed(1)},${py.toFixed(1)})">`;
       if (mv) {
         const st = `--dx:${f1(mv.dx)}px;--dy:${f1(mv.dy)}px;${fxDelay(mv)}`;
         const oy = mv.ship ? 6 : 12;
@@ -634,6 +634,7 @@ function renderSide() {
   const p = cur(); const t = G.turn;
   let s = '';
   if (G.gameOver) { $('#side').innerHTML = finalHTML() + logHTML(); return; }
+  s += retBanner();
   s += `<div class="turnhead" style="--pc:${pcol(p.id)}"><div>${crestSVG(p, 24)} <b>${esc(p.name)}</b>'s expedition</div></div>`;
   s += `<div class="phases">${PHASES.map(ph => `<div class="ph${ph === G.phase ? ' on' : ''}${PHASES.indexOf(ph) < PHASES.indexOf(G.phase) ? ' done' : ''}">${PHASE_LABEL[ph]}</div>`).join('')}</div>`;
   s += resBar(p);
@@ -791,7 +792,7 @@ function cardsHTML(p) {
         <small>${d.claimedBy === undefined ? `Complete it first: you gain +${D.pubWin} and ${esc(o.name)} loses ${-D.pubLose}.` : ''}</small>${pubStatus(o, d, D)}</div>`;
     });
   }
-  s += `<div class="sub"><b>🎓 Skills</b></div>` + (p.skills.map(id => `<div class="skill" title="${esc(SKILLS[id].text)}">${cardThumb('skill', id)}<b>${SKILLS[id].name}</b> – ${esc(SKILLS[id].text)}</div>`).join('') || '<i class="small">Buy skills with conquering tokens, or win Royal Challenges.</i>');
+  s += `<div class="sub"><b>🎓 Skills</b></div>` + (p.skills.map(id => `<div class="skill" title="${esc(SKILLS[id].text)}">${cardThumb('skill', id)}<b>${SKILLS[id].name}</b> – ${esc(SKILLS[id].text)}</div>`).join('') || '<i class="small">Buy skills with conquering tokens.</i>');
   if (p === cur() && !G.gameOver && !p.bot) { const c = skillCost(p); s += `<div class="small">${btn(`🎓 Buy a skill – ${c} ⚔️ (you have ${p.conquest})`, 'act(()=>buySkill())', { cls: 'small', disabled: p.conquest < c || !G.decks.skill.length, title: 'Draw 2 skills and keep 1. Each skill you buy costs 1 token more: 2, 3, 4 …' })}</div>`; }
   s += `<div class="sub"><b>💰 Treasures</b></div>` + (p.treasures.map(tid => {
     const T = TREASURES[tid];
@@ -922,11 +923,7 @@ function renderPending() {
     openModal(`${head}${royal && 'winner' in it ? heraldHTML(it.winner) : ''}<h2>${esc(it.title)}</h2>${it.review ? yearReviewHTML(it.review) : it.html}<div class="mbtns">${btn('OK', 'resolvePending()', { cls: 'primary' })}</div>`, it.events ? 'wide' : royal || it.review ? 'scroll' : '');
     if (royal && 'winner' in it && typeof sndDrum === 'function') sndDrum();
   } else if (it.t === 'unitReturn') {
-    const extra = unitExtra(who, it.utype), home = BOARD[UNIT_HOME[it.utype]].name.toLowerCase(), kind = BOARD[it.utype].name.toLowerCase();
-    const where = u => { const k = u.cell; const { q, r } = hparse(k); const d = Math.max(Math.abs(q), Math.abs(r), Math.abs(q + r));
-      return k === hkey(0, 0) ? 'in the Garden of Hesperia' : `${d} step${d === 1 ? '' : 's'} from the Garden${G.buildings.some(b => b.owner === who.id && locCells(b.loc).includes(k)) ? ', on your own land' : ''}`; };
-    openModal(`${head}<h2>Return ${extra === 1 ? `one ${kind}` : `${extra} ${kind}s`} to your board</h2><p class="hint">You have more ${kind}s than ${home}s. Choose which ${extra === 1 ? 'one goes' : 'ones go'} back – point at a piece to find it on the map.</p>
-      <div class="cpick">${unitsOf(who, it.utype).map(u => { const c = G.cells[u.cell]; return `<button class="cardbtn unitret" onmouseenter="ui.retHl=${u.id};renderMap()" onmouseleave="ui.retHl=null;renderMap()" onclick="resolveReturn(${u.id})"><svg viewBox="-60 -56 120 112" width="96" height="90">${tileArt(c.def, c.rot, { tr: c.tokens })}<g transform="scale(1.6)">${unitSprite(u.type, pcol(who.id))}</g></svg><small>${where(u)}</small></button>`; }).join('')}</div>`);
+    closeModal(); return false; // chosen on the map: the pieces blink, like invoking in reverse
   } else if (it.t === 'seat') {
     const order = G.order.slice().reverse(), k = order.indexOf(who.id);
     openModal(`${head}<h2>Choose your start corner</h2><p class="hint">Every corner of the Unknown World holds a start land. The expeditions choose in reverse turn order – ${k === 0 ? 'you choose first, as the last to play' : 'the corners already taken are shown in their colours'}. Your base camp and first explorer go there; the corners nobody takes stay as neutral land anyone may use.</p>${seatMapSVG()}<p class="small">Map: radius ${G.radius} · ${G.bag.length} lands in the bag · ${seasonsFor(G.players.length)} seasons</p>`);
@@ -1003,9 +1000,16 @@ function seatMapSVG() {
   const W = S * (3 * R + 2.5), H = S * Math.sqrt(3) * (2 * R + 1.4);
   return `<svg class="seatmap" viewBox="${f1(-W / 2)} ${f1(-H / 2)} ${f1(W)} ${f1(H)}" width="${Math.round(W * 1.15)}">${s}</svg>`;
 }
+// a piece that may be sent back now (it blinks on the map)
+function retPick(u) { const it = G && G.pending[0]; return !!(it && it.t === 'unitReturn' && u.owner === it.pid && u.type === it.utype); }
+function retBanner() {
+  const it = G.pending[0]; if (!it || it.t !== 'unitReturn') return '';
+  const who = P(it.pid), n = unitExtra(who, it.utype), kind = BOARD[it.utype].name.toLowerCase(), home = BOARD[UNIT_HOME[it.utype]].name.toLowerCase();
+  return `<div class="retbanner" style="--pc:${pcol(who.id)}"><b>↩️ ${esc(who.name)}: return ${n === 1 ? `one ${kind}` : `${n} ${kind}s`} to the board</b><br><small>More ${kind}s than ${home}s. Click a blinking ${kind} on the map to send it back.</small></div>`;
+}
 function resolveReturn(uid) {
   if (typeof netMayAct === 'function' && !netMayAct()) return;
-  ui.retHl = null; const err = returnUnit(G.pending[0].pid, uid); if (err) { toast(err); return; }
+  const err = returnUnit(G.pending[0].pid, uid); if (err) { toast(err); return; }
   closeModal(); render();
 }
 function resolveSeat(c) {
@@ -1193,6 +1197,13 @@ function hoverOpt(id) { ui.hoverOpt = id ? buildOptions(cur()).find(o => o.id ==
 function hoverCells(cells) { ui.hoverOpt = cells ? { cells } : null; ui.hoverAt = hoverStamp(); renderMap(); }
 
 function onMapClick(evt) {
+  const pr = G && G.pending[0];
+  if (pr && pr.t === 'unitReturn' && !G.gameOver) { // send a blinking piece back to the board
+    if (P(pr.pid).bot) return;
+    const el = evt.target.closest('[data-unit]'); const u = el && G.units.find(x => x.id === +el.dataset.unit);
+    if (u && retPick(u)) resolveReturn(u.id); else toast(`Click one of ${P(pr.pid).name}'s blinking ${BOARD[pr.utype].name.toLowerCase()}s.`);
+    return;
+  }
   if (G.gameOver || G.pending.length || G.handoff || cur().bot) return;
   if (typeof netMayAct === 'function' && !netMayAct()) return; // online: another player's turn
   const p = cur(); const t = G.turn;
