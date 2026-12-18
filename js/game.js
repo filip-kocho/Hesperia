@@ -911,7 +911,8 @@ function buildOptions(p) {
       if (e === 'F' && !buildingAtKey('edge', ek)) push({ id: 'e:' + ek, type: 'sawmill', loc: { kind: 'edge', key: ek }, cells: [k, nk] });
       if (e === 'M' && !buildingAtKey('edge', ek)) push({ id: 'e:' + ek, type: 'quarry', loc: { kind: 'edge', key: ek }, cells: [k, nk] });
       // bridge: between the two facing bridge spots across a shared ocean edge
-      if (e === 'O' && !linkAt(ek) && !shipsAtEdge(k, i)) push({ id: 'b:' + ek, type: 'bridge', key: ek, cells: [k, nk], edge: { k, i } });
+      // ...never to or from open sea: there is no land to stand on (Sailors)
+      if (e === 'O' && !def.sea && !TILES[nc.def].sea && !linkAt(ek) && !shipsAtEdge(k, i)) push({ id: 'b:' + ek, type: 'bridge', key: ek, cells: [k, nk], edge: { k, i } });
       // market corner
       const vc = vertexCells(k, i);
       if (vc.every(c => G.cells[c])) {
