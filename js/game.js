@@ -1274,7 +1274,8 @@ function computeScore(p) {
   rows.push([`Conquering tokens – end of game (${p.conquest} × ${CONQUEST_PP})`, p.conquest * CONQUEST_PP]);
   rows.push([`Golden apples – end of game (${p.apples} × ${APPLE_PP})`, applePP(p.apples)]);
   const topApples = Math.max(...G.players.map(q => q.apples || 0));
-  rows.push([`Most golden apples – bonus${topApples > 0 && G.players.filter(q => (q.apples || 0) === topApples).length > 1 ? ' (shared lead)' : ''}`, topApples > 0 && p.apples === topApples ? APPLE_BONUS : 0]);
+  const appleLeaders = G.players.filter(q => (q.apples || 0) === topApples).length; // only one can win it: a tie for the lead means nobody does
+  rows.push([`Most golden apples – bonus${topApples > 0 && appleLeaders > 1 ? ' (tied lead: nobody wins it)' : ''}`, topApples > 0 && appleLeaders === 1 && p.apples === topApples ? APPLE_BONUS : 0]);
   rows.push(['Distant discoveries', p.distant.reduce((a, d) => a + d.marker + (hasSkill(p, 32) ? 2 : 0), 0)]);
   rows.push([`Resources – end of game (${resMV(p)} MV: 4🐟 = 4🪵 = 2🪨 = 1🔩 = 1 MV; 2 MV = 1 prestige)`, Math.floor(resMV(p) / 2)]);
   const total = rows.reduce((a, r) => a + r[1], 0);

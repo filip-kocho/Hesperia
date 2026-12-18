@@ -133,7 +133,7 @@ function rulesChapters() {
       <p>Feeding is <b>accumulative</b>: the 1st explorer eats 1🐟, the 2nd 2🐟, the 3rd 3🐟, the 4th 4🐟 (four explorers eat 10🐟). Ships need 1🪵, 2🪵, 3🪵 for repairs.</p>
       <p>If you cannot pay, the unit on the last place returns to your board until you can afford it again.</p>`],
     ['apples', 'Golden apples', `
-      <p>A tree in the Garden of Hesperia grows the golden apples: <b>${APPLES_START}</b> hangs on it at the start, and <b>one more grows at the start of every later season</b>, up to <b>${APPLES_TOTAL}</b> in all. Apples nobody picks stay on the tree and wait. In your Collect phase, each of your Explorers and Ships in the Garden picks <b>one waiting apple</b> – as long as there are apples on the tree. Each apple scores <b>${APPLE_PP} prestige</b> at the end, and the expedition with <b>the most apples</b> gains a bonus of <b>+${APPLE_BONUS}</b> (if several share the lead, each of them gains it).</p>
+      <p>A tree in the Garden of Hesperia grows the golden apples: <b>${APPLES_START}</b> hangs on it at the start, and <b>one more grows at the start of every later season</b>, up to <b>${APPLES_TOTAL}</b> in all. Apples nobody picks stay on the tree and wait. In your Collect phase, each of your Explorers and Ships in the Garden picks <b>one waiting apple</b> – as long as there are apples on the tree. Each apple scores <b>${APPLE_PP} prestige</b> at the end, and the expedition with <b>the most apples</b> gains a bonus of <b>+${APPLE_BONUS}</b>. Only one expedition can win it: if several share the lead, <b>nobody</b> gains the bonus.</p>
       ${rulesTable(['Apples', ...apples.map(a => a[0])], [['Prestige', ...apples.map(a => a[1])]], 'center')}`],
     ['cards', 'Cards', `
       <h4>Events</h4>
@@ -168,7 +168,7 @@ function rulesChapters() {
         <li>Royal Decrees (secret ones, and your public ones nobody completed)</li>
         <li>Gemstones and relics kept, and treasure map sets</li>
         <li>+${CONQUEST_PP} for each conquering token</li>
-        <li>Golden apples: ${APPLE_PP} each, and +${APPLE_BONUS} for the most apples</li>
+        <li>Golden apples: ${APPLE_PP} each, and +${APPLE_BONUS} for the most apples (a tie for the lead: nobody)</li>
         <li>Spyglass markers still covering distant discoveries (negative)</li>
         <li><b>Leftover resources</b>: each type on its own: every 4🐟, 4🪵, 2🪨 or 1🔩 is 1 MV (leftovers of a type are lost); every <b>2 MV</b> is +1 prestige</li>
       </ul>

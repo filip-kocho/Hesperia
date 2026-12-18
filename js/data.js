@@ -166,7 +166,7 @@ const ENGINEERS_WOOD_COST = { w: 2 }; // skill 15: your wooden bridges cost only
 // Golden apples are kept in a basket and score 3 prestige each at the end (user, 2026-12-18; was 1+2+3+…, which ran away).
 const APPLE_PP = 3;
 const applePP = n => n * APPLE_PP;
-const APPLE_BONUS = 15; // the expedition with the most golden apples at the end (ties: each of them)
+const APPLE_BONUS = 15; // the one expedition with the most golden apples at the end (a tie for the lead: nobody)
 const CONQUEST_PP = 1; // each conquering token is worth 1 prestige at the end
 // End of the expedition: at the end of the season in which the bag runs empty (user, 2026-12-18: golden apples no longer end it).
 // The Garden of Hesperia: 1 golden apple hangs on its tree at the start and one more grows at the start of every
