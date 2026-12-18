@@ -181,10 +181,14 @@ function botEval(pid) {
   return v;
 }
 // own prospects, minus a share of the strongest rival's
+// Bots are aggressive (user, 2026-12-18): golden apples first, then hurting the rivals – every rival's prestige counts
+// against them, the leader most, and an expedition knocked out of the game is a prize of its own.
 function botScore(pid) {
-  let opp = 0; G.players.forEach(o => { if (o.id !== pid && !o.out) opp = Math.max(opp, botOppScore(o)); });
-  return botEval(pid) - 0.3 * opp;
+  let lead = 0, sum = 0, out = 0;
+  G.players.forEach(o => { if (o.id === pid) return; if (o.out) { out++; return; } const s = botOppScore(o) + 2 * (unitsOfP(o) + G.buildings.filter(b => b.owner === o.id).length); lead = Math.max(lead, s); sum += s; });
+  return botEval(pid) - 0.35 * lead - 0.25 * sum + 30 * out;
 }
+const unitsOfP = o => G.units.filter(u => u.owner === o.id).length;
 
 // ---------- trying actions on a copy of the game ----------
 function botClone() { const lg = G.log; G.log = []; const s = JSON.stringify(G); G.log = lg; return JSON.parse(s); }
@@ -348,16 +352,17 @@ function botStep() {
     nextPhase(); // feed happens on its own; this ends the turn
   } catch (e) { console.warn('Bot step failed:', e); botForceOn(p); }
 }
-// exploring is required: place a distant land when that pays, otherwise draw from the bag
+// exploring is required: a stored distant land is placed whenever one fits and can be paid for (the best of them);
+// only otherwise is a land drawn from the bag (user, 2026-12-18: bots must not hoard distant discoveries)
 function botExploreStart(p) {
-  const base = botScore(p.id); let bi = -1, bv = -Infinity;
+  let bi = -1, bv = -Infinity;
   p.distant.forEach((d, i) => {
     const cost = effectiveCost(p, MARKER_COST[String(d.marker)], 'distant');
     if (!placements(p, d.def).length || !canPay(p, cost, 'distant')) return;
     const v = botSim(p.id, () => { const e = startDistant(i); return e || botBestPlacement(p.id).v; });
     if (v > bv) { bv = v; bi = i; }
   });
-  if (bi >= 0 && bv > base + 1.5) startDistant(bi); else drawTile();
+  if (bi >= 0) startDistant(bi); else drawTile();
 }
 function botTurnStart(p) {
   // Spies: swap a secret decree that is unlikely to be met

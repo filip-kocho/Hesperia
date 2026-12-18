@@ -616,7 +616,7 @@ function renderHeader() {
     const p = G.players[pid]; const isCur = pid === me.id && !G.gameOver;
     if (p.out) return `<div class="pchip out" style="--pc:${pcol(pid)}" onclick="showPlayer(${pid})" title="Knocked out – lost every building"><div class="pname">💀 ${esc(p.name)}</div><div class="pstats">out of the game</div></div>`;
     return `<div class="pchip${isCur ? ' cur' : ''}" style="--pc:${pcol(pid)}" onclick="showPlayer(${pid})" title="Click for details">
-      <div class="pname" title="${p.bot ? (p.style === 'apples' ? 'Bot – hunts the golden apples of the Garden of Hesperia' : 'Bot – builder') : ''}">${p.bot ? (p.style === 'apples' ? '🤖🍏 ' : '🤖 ') : ''}${crestSVG(p, 15)} ${esc(p.name)}</div>
+      <div class="pname" title="${p.bot ? (p.style === 'apples' ? 'Bot – hunts the golden apples of the Garden of Hesperia and attacks its rivals' : 'Bot – builder') : ''}">${p.bot ? (p.style === 'apples' ? '🤖🍏 ' : '🤖 ') : ''}${crestSVG(p, 15)} ${esc(p.name)}</div>
       <div class="pstats">⭐${p.pp + buildingPP(p)}${G.gameOver ? '' : ` <span class="pexp" title="${esc(expectTitle(p))}">(~${expectScore(p)})</span>`} 🍏${p.apples} ⚔️${p.conquest} 🃏${p.decrees.length}</div></div>`;
   }).join('');
 }
@@ -1091,7 +1091,7 @@ function startNew() {
   if (typeof netLeave === 'function') netLeave();
   const bots = kinds.map(k => k === 'bot');
   closeModal(); newGame(names);
-  let nb = 0; G.players.forEach((p, i) => { p.crest = setupCrest(i); p.bot = bots[i]; if (p.bot) p.style = nb++ % 2 === 0 ? 'apples' : 'builder'; }); // every other bot hunts golden apples
+  let nb = 0; G.players.forEach((p, i) => { p.crest = setupCrest(i); p.bot = bots[i]; if (p.bot) p.style = 'apples'; }); // every bot hunts golden apples and attacks its rivals
   view.x = 0; view.y = 0; fitView(); render();
 }
 function continueSaved() { if (loadGame()) { closeModal(); fitView(); render(); } }

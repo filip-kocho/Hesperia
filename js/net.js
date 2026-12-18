@@ -119,7 +119,7 @@ function netHostStart() {
   const L = NET.lobby;
   const names = L.names.map((n, i) => L.kinds[i] === 'online' ? L.joined[i].name : n);
   closeModal(); newGame(names);
-  let nb = 0; G.players.forEach((p, i) => { p.bot = L.kinds[i] === 'bot'; if (p.bot) p.style = nb++ % 2 === 0 ? 'apples' : 'builder'; });
+  let nb = 0; G.players.forEach((p, i) => { p.bot = L.kinds[i] === 'bot'; if (p.bot) p.style = 'apples'; });
   G.online = { code: NET.code, seats: L.kinds.map(k => k === 'online') };
   NET.mySeats = new Set(L.kinds.map((k, i) => k === 'online' ? -1 : i).filter(i => i >= 0));
   NET.started = true; G.handoff = false;
