@@ -906,7 +906,25 @@ function showPlayer(pid) {
     <div class="sub"><b>Treasures</b></div><div class="cgrid">${p.treasures.length && !canSeeTreasures(pid) ? hiddenTreasures(p) : p.treasures.map(t => `<div class="hand">${cardImg('treasure', t)}</div>`).join('') || '—'}</div>
     <div class="mbtns">${btn('Close', 'closeModal()', { cls: 'primary' })}</div>`, 'wide');
 }
-function openModal(html, cls) { if (typeof sndPlay === 'function') sndPlay('open'); $('#modal').innerHTML = `<div class="mbox ${cls || ''}">${html}</div>`; $('#modal').classList.add('open'); fitBoards(); }
+function openModal(html, cls) {
+  if (typeof sndPlay === 'function') sndPlay('open');
+  $('#modal').innerHTML = `<div class="mbox ${cls || ''}">${html}</div>`; $('#modal').classList.add('open');
+  // a parchment scroll keeps its rollers and buttons in view: only the writing in between scrolls
+  const box = $('#modal .mbox.scroll');
+  if (box) { const body = document.createElement('div'); body.className = 'sbody'; [...box.children].forEach(c => { if (!c.matches('h2, .who, .mbtns')) body.appendChild(c); }); box.insertBefore(body, box.querySelector('.mbtns')); }
+  fitBoards();
+}
+// a click outside a dialog (or Escape) closes it: a message or a turn hand-over is confirmed with its main button,
+// a window you opened yourself is closed; a choice you still have to make stays open
+function modalOutside() {
+  const m = $('#modal'); if (!m.classList.contains('open')) return;
+  if (!G || m.querySelector('.setup') && !G.players) return;
+  if (typeof NET !== 'undefined' && NET.on && !NET.started) return; // the online lobby
+  const it = G.pending && G.pending[0];
+  if (it && it.t !== 'info') { const b = m.querySelector('.mbox'); if (b) { b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge'); } return; }
+  if (it || G.handoff) { const ok = m.querySelector('.mbtns .primary'); if (ok) ok.click(); return; }
+  closeModal(); render();
+}
 // shrink a player board to the width of its box (never enlarge), so it never needs sideways scrolling
 function fitBoards() {
   document.querySelectorAll('.pboard').forEach(b => {
@@ -1270,7 +1288,9 @@ function setupMapControls() {
   // the mouse left the map: drop the ghost of the land being placed
   svg.addEventListener('mouseleave', () => { if (ui.hover) { ui.hover = null; renderMap(); } });
   svg.addEventListener('contextmenu', e => { if (G && G.phase === 'explore' && G.turn.draw) { e.preventDefault(); rotateDraw(1); render(); } });
+  $('#modal').addEventListener('click', e => { if (e.target.id === 'modal') modalOutside(); });
   window.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && $('#modal').classList.contains('open')) { modalOutside(); return; }
     if (!G || $('#modal').classList.contains('open')) return;
     if (G.phase === 'explore' && G.turn.draw) {
       if (e.key === 'r' || e.key === 'e' || e.key === 'R' || e.key === 'E') { rotateDraw(1); render(); }

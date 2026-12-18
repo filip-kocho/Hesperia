@@ -817,6 +817,12 @@
   /* royal messenger: challenge results and decrees arrive as a sealed scroll */
   .mbox.scroll { position:relative; background:linear-gradient(90deg, rgba(120,80,30,.18), transparent 8%, transparent 92%, rgba(120,80,30,.18)), linear-gradient(#f5e8c6, #ecd9a8); border:none; border-radius:2px; padding-top:30px; padding-bottom:30px; overflow:visible;
     animation:tqUnroll .7s cubic-bezier(.3,.9,.4,1) both; box-shadow:0 14px 40px rgba(0,0,0,.5); }
+  .mbox.scroll { display:flex; flex-direction:column; max-height:88vh; }
+  .mbox.scroll > .sbody { flex:1 1 auto; min-height:0; overflow-y:auto; padding-right:6px; }
+  .mbox.scroll > .mbtns { flex:none; }
+  #modal { cursor:pointer; } #modal .mbox { cursor:auto; }
+  .mbox.nudge { animation:tqNudge .35s ease; }
+  @keyframes tqNudge { 0%,100% { transform:translateX(0); } 25% { transform:translateX(-6px); } 75% { transform:translateX(6px); } }
   .mbox.scroll::before, .mbox.scroll::after { content:''; position:absolute; left:-14px; right:-14px; height:20px; border-radius:10px;
     background:linear-gradient(#a8743a, #6b3f16 55%, #4a2a0c); box-shadow:0 3px 6px rgba(0,0,0,.4); }
   .mbox.scroll::before { top:-6px; } .mbox.scroll::after { bottom:-6px; }
@@ -1004,19 +1010,19 @@
 </main>
 <div id="modal"></div>
 <div id="toast"></div>
-<script src="js/data.js?v=20261218t"></script>
-<script src="js/game.js?v=20261218t"></script>
-<script src="js/art.js?v=20261218t"></script>
-<script src="js/ui.js?v=20261218t"></script>
-<script src="js/scenes.js?v=20261218t"></script>
-<script src="js/board.js?v=20261218t"></script>
-<script src="js/minis.js?v=20261218t"></script>
-<script src="js/catalog.js?v=20261218t"></script>
-<script src="js/rules.js?v=20261218t"></script>
-<script src="js/tutorial.js?v=20261218t"></script>
-<script src="js/bot.js?v=20261218t"></script>
-<script src="js/sound.js?v=20261218t"></script>
-<script src="js/history.js?v=20261218t"></script>
-<script src="js/net.js?v=20261218t"></script>
+<script src="js/data.js?v=20261218u"></script>
+<script src="js/game.js?v=20261218u"></script>
+<script src="js/art.js?v=20261218u"></script>
+<script src="js/ui.js?v=20261218u"></script>
+<script src="js/scenes.js?v=20261218u"></script>
+<script src="js/board.js?v=20261218u"></script>
+<script src="js/minis.js?v=20261218u"></script>
+<script src="js/catalog.js?v=20261218u"></script>
+<script src="js/rules.js?v=20261218u"></script>
+<script src="js/tutorial.js?v=20261218u"></script>
+<script src="js/bot.js?v=20261218u"></script>
+<script src="js/sound.js?v=20261218u"></script>
+<script src="js/history.js?v=20261218u"></script>
+<script src="js/net.js?v=20261218u"></script>
 </body>
 </html>
