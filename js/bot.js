@@ -175,8 +175,8 @@ function botEval(pid) {
     const diff = e.best === 'max' ? mv - best : best - mv;
     let P = diff > 0 ? 0.85 : diff === 0 ? 0.25 : Math.max(0, 0.2 + 0.1 * diff); // a tie wins nothing
     if (e.best === 'max' && mv <= 0) P = 0;
-    const [rmv, dec, rpp, sk] = e.reward;
-    v += P * (rpp + rmv * k + dec * 1.2 + sk * 4);
+    const [rmv, dec, rpp] = e.reward;
+    v += P * (rpp + rmv * k + dec * 1.2);
   }
   return v;
 }

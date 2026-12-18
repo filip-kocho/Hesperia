@@ -41,7 +41,7 @@ function rulesChapters() {
       <h4>Your player board</h4>
       <p>Every piece starts on your board and goes to the map when you build or invoke it. The board shows what the next piece costs, how much prestige it brings, its benefit and how much it eats. Beneath each camp house is its <b>storehouse</b>; your distant discoveries and spyglass markers live here too, and the top bar shows your golden apples. Open it with <b>Board</b> or click a player's name.</p>
       <h4>Cards</h4>
-      <p><b>Events</b> (three per year: one nature, one shaman, one Royal Challenge), <b>Royal Decrees</b> (secret goals), <b>Skills</b> (bought with conquering tokens, or won in Royal Challenges) and <b>Treasures</b> (found on ★ tokens). Browse all of them under <b>Cards</b>.</p>`],
+      <p><b>Events</b> (three per year: one nature, one shaman, one Royal Challenge), <b>Royal Decrees</b> (secret goals), <b>Skills</b> (bought with conquering tokens) and <b>Treasures</b> (found on ★ tokens). Browse all of them under <b>Cards</b>.</p>`],
     ['setup', 'Setting up', `
       <ul class="rlist">
         <li>Lay the Garden of Hesperia in the centre and a <b>start land on all six corners</b> of the map for your number of expeditions.</li>
@@ -140,7 +140,7 @@ function rulesChapters() {
       <p>Every year starts with <b>three events, one of each kind</b>, drawn from their own piles. All three last the whole year.</p>
       <ul class="rlist"><li><b>Nature</b> – a change in the world that affects everyone this year.</li>
         <li><b>Shaman prediction</b> – a good or ill omen for one kind of building or resource this year.</li>
-        <li><b>Royal Challenge</b> – the King rewards whoever leads in something by the end of the year (MV, a decree to choose, prestige and Skill cards). There is only ever <b>one winner</b>: if players are tied for the lead, nobody wins.</li></ul>
+        <li><b>Royal Challenge</b> – the King rewards whoever leads in something by the end of the year (MV, a decree to choose and prestige). There is only ever <b>one winner</b>: if players are tied for the lead, nobody wins.</li></ul>
       <h4>Royal Decrees</h4>
       <p>Decrees are goals that score at the end. You start with one decree, which is always <b>secret</b>.</p>
       <p>Whenever you take a new decree later (for example as a Royal Challenge reward), you must decide <b>at once</b> how to take it:</p>
@@ -155,7 +155,7 @@ function rulesChapters() {
         <li><b>Lake</b> – a body of water, formed by tiles, with land (forest or mountain) on every side.</li>
         <li><b>Mountain land</b> – a land with 3 or more mountain edges.</li>
         <li><b>Garden of Hesperia</b> – the island in the centre of the map, where the golden apples grow.</li></ul>
-      <h4>Skills</h4><p>Permanent abilities. On your turn you may <b>buy a skill with conquering tokens</b>: draw 2 skill cards and keep 1. The first skill you buy costs <b>2 tokens</b>, the next 3, then 4, 5 … Royal Challenges also give skills, and those do not raise your price. Tokens you spend no longer score at the end.</p>
+      <h4>Skills</h4><p>Permanent abilities. On your turn you may <b>buy a skill with conquering tokens</b>: draw 2 skill cards and keep 1. The first skill you buy costs <b>2 tokens</b>, the next 3, then 4, 5 … Tokens you spend no longer score at the end.</p>
       <h4>Treasures</h4>
       <ul class="rlist"><li><b>Gemstones</b> – trade for MV at any time, or keep them for prestige at the end.</li>
         <li><b>Relics</b> – special powers and prestige.</li>

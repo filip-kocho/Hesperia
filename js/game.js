@@ -390,18 +390,17 @@ function resolveChallenge(e) {
   if (e.best === 'min' && target === 0 && winners.length === ps.length) { log(`👑 Royal Challenge "${e.name}": everyone has none, so nobody wins.`); show(`End of ${season}: everyone has none, so nobody wins.`); return; }
   // only one player can win a Royal Challenge: a tie for the lead means nobody wins
   if (winners.length > 1) { const tied = `${winners.slice(0, -1).map(p => p.name).join(', ')} and ${winners[winners.length - 1].name}`; log(`👑 Royal Challenge "${e.name}": ${tied} are tied, so nobody wins.`); show(`End of ${season}: ${esc(tied)} are tied, so nobody wins.`); return; }
-  const [mv, dec, pp, sk] = e.reward;
+  const [mv, dec, pp] = e.reward; // Royal Challenges no longer give skills (user, 2026-12-18): skills are only bought with conquering tokens
   winners.forEach(p => {
     let mvN = mv, ppN = pp;
     if (hasSkill(p, 25)) { mvN++; ppN++; }
     p.pp += ppN;
     tale(`${p.name} wins the King's challenge "${e.name}".`, p.id);
-    log(`👑 ${p.name} wins the Royal Challenge "${e.name}" (+${ppN} prestige, ${mvN} MV, ${sk} skill${sk > 1 ? 's' : ''}).`, 'good');
-    show(`End of ${season}: ${esc(p.name)} wins! +${ppN} prestige, ${mvN} MV, ${dec} decree${dec === 1 ? '' : 's'} to choose from and ${sk} skill${sk === 1 ? '' : 's'}.`, p);
+    log(`👑 ${p.name} wins the Royal Challenge "${e.name}" (+${ppN} prestige, ${mvN} MV).`, 'good');
+    show(`End of ${season}: ${esc(p.name)} wins! +${ppN} prestige, ${mvN} MV, and ${dec} decree${dec === 1 ? '' : 's'} to choose from.`, p);
     queueMV(p, mvN, `Royal Challenge: ${e.name}`);
     const opts = drawN('decree', dec);
     if (opts.length) G.pending.push({ t: 'decreePick', pid: p.id, options: opts, why: `Royal Challenge: choose 1 of ${opts.length} decrees` });
-    for (let i = 0; i < sk; i++) gainSkill(p);
   });
 }
 
@@ -411,7 +410,7 @@ function gainSkill(p) {
   p.skills.push(id); log(`🎓 ${p.name} gains the skill <b>${SKILLS[id].name}</b>.`, 'good');
   G.pending.push({ t: 'info', pid: p.id, title: `New skill: ${SKILLS[id].name}`, html: cardImg('skill', id, 'big') });
 }
-// skills are bought with conquering tokens: the 1st costs 2, the 2nd 3, the 3rd 4 … (challenge skills don't raise the price)
+// skills are bought with conquering tokens: the 1st costs 2, the 2nd 3, the 3rd 4 …
 function skillCost(p) { return 2 + (p.boughtSkills || 0); }
 function buySkill() {
   const p = cur(); if (G.gameOver || G.pending.length) return 'Finish what is open first.';

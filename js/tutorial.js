@@ -53,7 +53,7 @@ const TUT_STEPS = [
       <p>Lands that fit nowhere wait in the hex spaces of <b>Distant Discoveries</b>, each under the top marker of your <b>spyglass stack</b> (−1 first).</p>` },
   { title: 'Your cards', target: 'details.cards', html: `<p>You hold a secret <b>Royal Decree</b> – a goal that scores at the end. Your first decree is always secret.</p>
       <p>Decrees you win later must be decided at once: <b>public</b> 🚩 (reward now, but every player can see it and complete it – if someone else does, you lose points; you have 3 flags, and each comes back once its decree is completed) or <b>secret</b> (more points, bigger penalty). A decree in your hand never changes side.</p>
-      <p><b>Skills</b> are bought with conquering tokens (2, then 3, 4 …) or won in Royal Challenges, and <b>Treasures</b> from ★ tokens. Click any card picture to enlarge it.</p>` },
+      <p><b>Skills</b> are bought with conquering tokens (2, then 3, 4 …), and <b>Treasures</b> from ★ tokens. Click any card picture to enlarge it.</p>` },
   { title: 'Golden apples', target: '#maparea', html: `<p>The great prize: a tree in the <b>Garden of Hesperia</b> grows one golden apple 🍏 every season, ${APPLES_TOTAL} in all. Each of your explorers or ships there picks one waiting apple in your Collect phase.</p>
       <p>Each apple is worth <b>3 ⭐</b> at the end – 4 apples are 12 ⭐, 6 apples 18 ⭐. Explore toward the centre!</p>
       <p>Apples nobody picks stay on the tree – the top bar shows how many are waiting.</p>` },

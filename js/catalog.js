@@ -33,8 +33,8 @@ function cardFace(kind, id) {
     art = `<img src="cards/art/event${id}.png" alt="">`;
     text = esc(E.text);
     if (theme === 'royal') {
-      const [mv, dec, pp, sk] = E.reward;
-      text = esc(E.text.replace(/\.$/, '')) + `<div class="tc-win"><b>Winner:</b> ${mv} MV, ${dec} decrees choose one, ${pp} ⭐, ${sk} skill${sk > 1 ? 's' : ''}</div>`;
+      const [mv, dec, pp] = E.reward;
+      text = esc(E.text.replace(/\.$/, '')) + `<div class="tc-win"><b>Winner:</b> ${mv} MV, ${dec} decrees choose one, ${pp} ⭐</div>`;
     }
     foot = { nature: 'Nature', 'nature+': 'Gift of nature', 'shaman-': 'Ill omen', 'shaman+': 'Good omen', challenge: 'Royal challenge' }[k] || 'Event';
   } else if (kind === 'decree') {
@@ -130,7 +130,7 @@ function showCatalog(tab) {
     const grp = (title, kinds) => `<h3 class="cgh">${title}</h3>` + grid('event', Object.keys(EVENTS).filter(id => kinds.includes(EVENTS[id].kind)));
     body = `<p class="hint">One event is drawn at the start of every year and lasts the whole year. Click a card to enlarge it.</p>` + grp('Nature', ['nature', 'nature+']) + grp('Shaman Predictions', ['shaman-', 'shaman+']) + grp('Royal Challenges', ['challenge']);
   }
-  if (catalogTab === 'skill') body = `<p class="hint">Won from Royal Challenges. Each skill is a permanent ability for its holder. Click a card to enlarge it.</p>` + grid('skill', Object.keys(SKILLS));
+  if (catalogTab === 'skill') body = `<p class="hint">Bought with conquering tokens. Each skill is a permanent ability for its holder. Click a card to enlarge it.</p>` + grid('skill', Object.keys(SKILLS));
   if (catalogTab === 'treasure') {
     const grp = (title, kind) => `<h3 class="cgh">${title}</h3>` + grid('treasure', Object.keys(TREASURES).filter(id => TREASURES[id].kind === kind));
     body = `<p class="hint">Drawn when an explorer or ship picks up a treasure token. Click a card to enlarge it.</p>` + grp('Gemstones', 'gem') + grp('Relics', 'relic') + grp('Treasure maps', 'map');
