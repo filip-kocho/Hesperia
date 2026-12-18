@@ -147,7 +147,7 @@ function newGame(names) {
   }
   names.forEach((name, i) => {
     const p = {
-      id: i, name: name || PLAYER_COLORS[i].name, color: i, sun: i + 1,
+      id: i, name: name || EXPLORER_NAMES[i], color: i, sun: i + 1,
       res: { f: 4, w: 4, s: 2, m: 1 }, pp: 0, apples: 0, conquest: 0,
       decrees: [], skills: [], treasures: [], distant: [], markers: MARKERS.slice(),
       startCell: null, freeBuild: 0, crest: i % CRESTS.length,

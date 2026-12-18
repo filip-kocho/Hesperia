@@ -18,6 +18,8 @@ const PLAYER_COLORS = [
   { name: 'Purple', hex: '#8a43c9', light: '#e2cdf4' },
   { name: 'Orange', hex: '#ea7a1c', light: '#f9dcc2' },
 ];
+// default expedition leaders on the setup screen: famous explorers (user, 2026-12-18)
+const EXPLORER_NAMES = ['Magellan', 'Columbus', 'Marco Polo', 'Zheng He', 'Amundsen', 'Ibn Battuta'];
 
 // Map: radius-5 hex board (91 cells; radius 4 = 61 cells for 2–3 players, see mapR) = 84 tiles + the Garden of Hesperia in the centre + 6 starting coasts on the corners.
 const RADIUS = 5;

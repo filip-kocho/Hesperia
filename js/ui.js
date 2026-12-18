@@ -1074,7 +1074,7 @@ function setupCrest(i) { ui.crests = ui.crests || []; return ui.crests[i] !== un
 function cycleCrest(i) { ui.crests = ui.crests || []; ui.crests[i] = (setupCrest(i) + 1) % CRESTS.length; $('#cr' + i).innerHTML = crestSVG({ id: i, color: i, crest: ui.crests[i] }, 30); }
 function setupNames() {
   const n = +$('#np').value;
-  $('#names').innerHTML = Array.from({ length: n }, (_, i) => `<div class="nm"><button type="button" class="crestpick" id="cr${i}" onclick="cycleCrest(${i})" title="Click to change your expedition's crest">${crestSVG({ id: i, color: i, crest: setupCrest(i) }, 30)}</button><input id="pn${i}" value="${PLAYER_COLORS[i].name}" maxlength="16"><div class="who2" role="radiogroup" aria-label="${PLAYER_COLORS[i].name} is played by">${['human', 'bot'].map(k => `<label class="${k === (i === 0 ? 'human' : 'bot') ? 'on' : ''}"><input type="radio" name="pt${i}" value="${k}" ${k === (i === 0 ? 'human' : 'bot') ? 'checked' : ''} onchange="seatKind(${i})">${k === 'human' ? '🙂 Human' : '🤖 Bot'}</label>`).join('')}</div>${i === 0 ? '' : `<label class="netseat" id="ns${i}" title="This player joins from their own device with the room code" ${i === 0 ? '' : 'hidden'}><input type="checkbox" id="pon${i}" onchange="seatKind(${i})">🌐 online</label>`}</div></div>`).join('');
+  $('#names').innerHTML = Array.from({ length: n }, (_, i) => `<div class="nm"><button type="button" class="crestpick" id="cr${i}" onclick="cycleCrest(${i})" title="Click to change your expedition's crest">${crestSVG({ id: i, color: i, crest: setupCrest(i) }, 30)}</button><input id="pn${i}" value="${EXPLORER_NAMES[i]}" maxlength="16"><div class="who2" role="radiogroup" aria-label="${PLAYER_COLORS[i].name} is played by">${['human', 'bot'].map(k => `<label class="${k === (i === 0 ? 'human' : 'bot') ? 'on' : ''}"><input type="radio" name="pt${i}" value="${k}" ${k === (i === 0 ? 'human' : 'bot') ? 'checked' : ''} onchange="seatKind(${i})">${k === 'human' ? '🙂 Human' : '🤖 Bot'}</label>`).join('')}</div>${i === 0 ? '' : `<label class="netseat" id="ns${i}" title="This player joins from their own device with the room code" ${i === 0 ? '' : 'hidden'}><input type="checkbox" id="pon${i}" onchange="seatKind(${i})">🌐 online</label>`}</div></div>`).join('');
 }
 // a seat is played by a human or a bot; a human seat other than yours may also play online from their own device
 function seatKind(i) {
@@ -1085,7 +1085,7 @@ function seatKind(i) {
   const nm = $('#pn' + i); if (nm) { nm.disabled = !!(human && on && on.checked); nm.title = nm.disabled ? 'Your friend types their own name when they join' : ''; }
 }
 function startNew() {
-  const n = +$('#np').value; const names = Array.from({ length: n }, (_, i) => $('#pn' + i).value.trim() || PLAYER_COLORS[i].name);
+  const n = +$('#np').value; const names = Array.from({ length: n }, (_, i) => $('#pn' + i).value.trim() || EXPLORER_NAMES[i]);
   const kinds = Array.from({ length: n }, (_, i) => { const k = (document.querySelector(`input[name="pt${i}"]:checked`) || {}).value || 'human'; return k === 'human' && $('#pon' + i) && $('#pon' + i).checked ? 'online' : k; });
   if (kinds.includes('online')) { netHost(names, kinds); return; } // friends join over the internet first
   if (typeof netLeave === 'function') netLeave();
