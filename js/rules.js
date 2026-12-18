@@ -133,7 +133,7 @@ function rulesChapters() {
       <p>Feeding is <b>accumulative</b>: the 1st explorer eats 1🐟, the 2nd 2🐟, the 3rd 3🐟, the 4th 4🐟 (four explorers eat 10🐟). Ships need 1🪵, 2🪵, 3🪵 for repairs.</p>
       <p>If you cannot pay, the unit on the last place returns to your board until you can afford it again.</p>`],
     ['apples', 'Golden apples', `
-      <p>A tree in the Garden of Hesperia grows the golden apples: <b>${APPLES_START}</b> hangs on it at the start, and <b>one more grows at the start of every later season</b>, up to <b>${APPLES_TOTAL}</b> in all. Apples nobody picks stay on the tree and wait. In your Collect phase, each of your Explorers and Ships in the Garden picks <b>one waiting apple</b> – as long as there are apples on the tree. Each apple scores <b>${APPLE_PP} prestige</b> at the end.</p>
+      <p>A tree in the Garden of Hesperia grows the golden apples: <b>${APPLES_START}</b> hangs on it at the start, and <b>one more grows at the start of every later season</b>, up to <b>${APPLES_TOTAL}</b> in all. Apples nobody picks stay on the tree and wait. In your Collect phase, each of your Explorers and Ships in the Garden picks <b>one waiting apple</b> – as long as there are apples on the tree. Each apple scores <b>${APPLE_PP} prestige</b> at the end, and the expedition with <b>the most apples</b> gains a bonus of <b>+${APPLE_BONUS}</b> (if several share the lead, each of them gains it).</p>
       ${rulesTable(['Apples', ...apples.map(a => a[0])], [['Prestige', ...apples.map(a => a[1])]], 'center')}`],
     ['cards', 'Cards', `
       <h4>Events</h4>
@@ -168,7 +168,7 @@ function rulesChapters() {
         <li>Royal Decrees (secret ones, and your public ones nobody completed)</li>
         <li>Gemstones and relics kept, and treasure map sets</li>
         <li>+${CONQUEST_PP} for each conquering token</li>
-        <li>Golden apples (1 + 2 + 3 …)</li>
+        <li>Golden apples: ${APPLE_PP} each, and +${APPLE_BONUS} for the most apples</li>
         <li>Spyglass markers still covering distant discoveries (negative)</li>
         <li><b>Leftover resources</b>: each type on its own: every 4🐟, 4🪵, 2🪨 or 1🔩 is 1 MV (leftovers of a type are lost); every <b>2 MV</b> is +1 prestige</li>
       </ul>
@@ -177,7 +177,7 @@ function rulesChapters() {
       <ul class="rlist">
         <li>Your second camp doubles your storage – build it early.</li>
         <li>A camp counts only together with its explorer: recruit explorers as you build camps, but remember they must be fed.</li>
-        <li>Explore toward the centre: the Garden of Hesperia's apples score more and more.</li>
+        <li>Explore toward the centre: every golden apple is worth ${APPLE_PP}, and the most apples bring +${APPLE_BONUS}.</li>
         <li>Keep at least one explorer or ship near the frontier – you can only place lands next to them.</li>
         <li>When you win a new decree, take it public if you need the reward now; keep it secret only if you are sure you can complete it.</li>
       </ul>

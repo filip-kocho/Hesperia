@@ -201,8 +201,17 @@ function yearReviewHTML(y) {
   const moments = (G.tale || []).filter(e => e.y === y && e.t);
   const by = {}; moments.forEach(e => { if (e.pid !== undefined) (by[e.pid] = by[e.pid] || []).push(e.t); });
   const rows = G.players.filter(q => by[q.id]).map(q => `<div class="rvrow">${crestSVG(q, 26)}<div><b style="color:${pcol(q.id)}">${esc(q.name)}</b><ul>${by[q.id].slice(0, 4).map(t => `<li>${esc(t.replace(q.name + ' ', ''))}</li>`).join('')}${by[q.id].length > 4 ? `<li class="hint">… and ${by[q.id].length - 4} more</li>` : ''}</ul></div></div>`).join('');
+  // what each expedition gained during the year: prestige (track and buildings), apples and conquering tokens
+  const a = G.yearSnap && G.yearSnap[y], b = G.yearSnap && G.yearSnap[y + 1];
+  let gains = '';
+  if (a && b) {
+    const sg = n => (n > 0 ? '+' : n < 0 ? '−' : '±') + Math.abs(n);
+    const list = G.players.map(q => ({ q, pp: b[q.id].pp - a[q.id].pp, ap: b[q.id].apples - a[q.id].apples, cq: b[q.id].conq - a[q.id].conq, tot: b[q.id].pp })).sort((u, v) => v.pp - u.pp);
+    const best = list[0];
+    gains = `<h4>The year's harvest</h4><table class="rvgain"><tr><th>Expedition</th><th title="Prestige gained this year on the track and from buildings on the map">⭐ this year</th><th>🍏</th><th>⚔️</th><th title="Prestige on the track and from buildings now">⭐ now</th></tr>${list.map(g => `<tr${g === best && g.pp > 0 ? ' class="top"' : ''}><td>${crestSVG(g.q, 16)} <b style="color:${pcol(g.q.id)}">${esc(g.q.name)}</b></td><td>${sg(g.pp)}</td><td>${g.ap ? '+' + g.ap : '–'}</td><td>${g.cq > 0 ? '+' + g.cq : g.cq < 0 ? sg(g.cq) : '–'}</td><td>${g.tot}</td></tr>`).join('')}</table>`;
+  }
   const order = G.order.map((pid, i) => `<span class="rvord" style="--pc:${pcol(pid)}"><b>${i + 1}</b>${crestSVG(G.players[pid], 18)}${esc(G.players[pid].name)}</span>`).join('<span class="rvarrow">→</span>');
-  return `<div class="review">${rows || '<p class="hint">A quiet year: the expeditions gathered their strength.</p>'}<h4>The King sets the new order of play</h4><p class="hint">Whoever is behind goes first.</p><div class="rvorder">${order}</div></div>`;
+  return `<div class="review">${gains}${gains ? '<h4>Great moments</h4>' : ''}${rows || '<p class="hint">A quiet year: the expeditions gathered their strength.</p>'}<h4>The King sets the new order of play</h4><p class="hint">Whoever is behind goes first.</p><div class="rvorder">${order}</div></div>`;
 }
 
 // ---------- the Royal Challenge: the King's herald and the winner's seal ----------

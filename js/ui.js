@@ -493,6 +493,7 @@ function renderMap() {
     s += bridgeSVG(l.key, l.mat, false, bridgeDur(l), fxActive('bridge').find(f => f.key === l.key));
   });
   ui.linkSeen = new Set(G.links.map(l => l.key));
+  s += closedWaterSVG() + shipWaterSVG(t && t.sel && G.phase === 'conquer' && !G.gameOver ? G.units.find(u => u.id === t.sel) : null);
   if (ui.hoverOpt && ui.hoverOpt.type === 'bridge') s += bridgeSVG(ui.hoverOpt.key, ui.hoverMat || 'wood', true);
   // score preview at the hovered building spot (drawn last, above the pieces)
   ui.spotPrev = '';
@@ -683,7 +684,7 @@ function phaseHTML(p, t) {
     } else if (!t.explored) {
       const noUnits = !unitsOf(p).length;
       s += `<p class="hint">Draw a random land from the bag and place it next to one of your Explorers or Ships – touching edges must match (🌊 ocean / 🌲 forest / ⛰️ mountain), and edges facing the sea around the map must be ocean. If it can't be placed it becomes a Distant Discovery.</p>`;
-      s += btn(`🎒 Draw a land (${G.bag.length} left)`, 'act(drawTile)', { cls: 'primary', disabled: !G.bag.length });
+      s += btn(`🎒 Draw a land (${G.bag.length} left)`, 'act(drawTile)', { cls: 'primary', disabled: !G.bag.length, title: G.bag.length ? 'Draw a land from the bag' : 'The bag of lands is empty.' });
       if (noUnits) s += `<p class="warn">You have no Explorers or Ships on the map, so the land you draw becomes a Distant Discovery. Recruit an explorer in the Conquer phase.</p>`;
       if (p.distant.length) {
         s += `<div class="sub"><b>🔭 Distant exploration</b> – pay the spyglass cost to place one of your stored lands:</div><div class="distlist">`;
@@ -705,7 +706,7 @@ function phaseHTML(p, t) {
     const us = unitsOf(p);
     s += `<div class="units">${us.map(u => {
       const moved = t.moved.includes(u.id); const b = moveBudget(p, u);
-      return `<button class="unitbtn${t.sel === u.id ? ' on' : ''}" ${moved ? 'disabled' : ''} onclick="selectUnit(${u.id})" onmouseenter="hoverCells(['${u.cell}'])" onmouseleave="hoverCells(null)">${u.type === 'ship' ? '⛵' : '🚶'} ${moved ? 'done' : `move ${b.base}${b.road ? `+${b.road}🛤️` : ''}`}</button>`;
+      return `<button class="unitbtn${t.sel === u.id ? ' on' : ''}" ${moved ? 'disabled title="Already moved this turn"' : ''} onclick="selectUnit(${u.id})" onmouseenter="hoverCells(['${u.cell}'])" onmouseleave="hoverCells(null)">${u.type === 'ship' ? '⛵' : '🚶'} ${moved ? 'done' : `move ${b.base}${b.road ? `+${b.road}🛤️` : ''}`}</button>`;
     }).join('') || '<i>No units on the map.</i>'}</div>`;
     ['explorer', 'ship'].forEach(type => {
       const err = canDeploy(p, type); const cost = countOf(p, type) < BOARD[type].max ? deployCost(p, type) : null;
@@ -724,7 +725,7 @@ function phaseHTML(p, t) {
         else {
           const r = resolveConquest(p, c, true);
           const res = r.why ? `${r.gainPP ? `+${r.gainPP}⭐ ` : ""}⚔️⚔️ (${r.why})` : `your ${name} here${r.gainPP ? ` +${r.gainPP}⭐` : ''} ⚔️`;
-          act = btn('Conquer ' + costStr(cost), `act(()=>conquerAct(${c.obj.id}))`, { disabled: !canPay(p, cost, 'destroy'), title: `${owner.name} loses ${r.lost}⭐` }) + `<small class="cres">→ ${esc(res)}${r.lost ? ` · ${esc(owner.name)} −${r.lost}⭐` : ''}</small>`;
+          act = btn('Conquer ' + costStr(cost), `act(()=>conquerAct(${c.obj.id}))`, { disabled: !canPay(p, cost, 'destroy'), title: canPay(p, cost, 'destroy') ? `${owner.name} loses ${r.lost}⭐` : needsText(p, cost) }) + `<small class="cres">→ ${esc(res)}${r.lost ? ` · ${esc(owner.name)} −${r.lost}⭐` : ''}</small>`;
         }
         s += `<div class="row conq" onmouseenter="hoverCells(${esc(JSON.stringify(c.kind === 'unit' ? [c.obj.cell] : locCells(c.obj.loc)))})" onmouseleave="hoverCells(null)"><span style="color:${pcol(owner.id)}">■</span> ${esc(owner.name)}'s ${name} ${act}</div>`;
       });
@@ -742,7 +743,7 @@ function phaseHTML(p, t) {
       const list = groups[type]; if (!list) return; any = true;
       if (type === 'bridge') {
         list.forEach((o, i) => {
-          s += `<div class="row bopt" onmouseenter="hoverOpt('${o.id}')" onmouseleave="hoverOpt(null)">🌉 Bridge #${i + 1}<div class="bmats">${BRIDGE_MATS.map(m => { const B = BRIDGES[m], c = bridgeCost(p, m); return `<span onmouseenter="ui.hoverMat='${m}';hoverOpt('${o.id}')" title="${B.name} bridge: +${B.pp} prestige, lasts ${B.dur} crossing${B.dur === 1 ? '' : 's'}">${btn(`${B.name} ${costStr(c)}<small>+${B.pp}⭐ · lasts ${B.dur}×</small>`, `act(()=>build('${o.id}','${m}'))`, { disabled: !canPay(p, c, 'link') })}</span>`; }).join('')}</div></div>`;
+          s += `<div class="row bopt" onmouseenter="hoverOpt('${o.id}')" onmouseleave="hoverOpt(null)">🌉 Bridge #${i + 1}<div class="bmats">${BRIDGE_MATS.map(m => { const B = BRIDGES[m], c = bridgeCost(p, m); return `<span onmouseenter="ui.hoverMat='${m}';hoverOpt('${o.id}')" title="${B.name} bridge: +${B.pp} prestige, lasts ${B.dur} crossing${B.dur === 1 ? '' : 's'}">${btn(`${B.name} ${costStr(c)}<small>+${B.pp}⭐ · lasts ${B.dur}×</small>`, `act(()=>build('${o.id}','${m}'))`, { disabled: !canPay(p, c, 'link'), title: canPay(p, c, 'link') ? `Build a ${B.name.toLowerCase()} bridge` : needsText(p, c) })}</span>`; }).join('')}</div></div>`;
         });
       } else {
         list.forEach((o, i) => {
@@ -963,7 +964,7 @@ function renderPending() {
     openModal(`${head}<h2>Take ${it.n} MV (Market Value)</h2><p class="hint">${esc(it.why)}<br>1 MV = 4🐟 = 4🪵 = 2🪨 = 1🔩 – mix them as you like.</p>
       <div class="mvgrid">${RES.map(r => { const room = cap - who.res[r]; return `<div class="mv"><span>${RES_ICON[r]} ${RES_NAME[r]} <small>(${MARKET_RATE[r]} = 1 MV)</small></span><button onclick="mvAdj('${r}',-1)" ${mvSel[r] ? '' : 'disabled'}>−</button><b class="${mvSel[r] > room ? 'warn' : ''}" title="${mvSel[r] > room ? 'more than your storage holds' : ''}">${mvSel[r]}</b><button onclick="mvAdj('${r}',1)" ${q + MV_QUARTERS[r] > goal ? 'disabled' : ''}>+</button><button class="small" onclick="mvAdj('${r}',${MARKET_RATE[r]})" ${q + 4 > goal ? 'disabled' : ''}>+1 MV</button></div>`; }).join('')}</div>
       <p class="small">Storage holds ${cap} of each resource – anything above is lost.</p>
-      <div class="mbtns">${btn(`Take ${mvText(q)} / ${it.n} MV`, 'resolveMV()', { cls: 'primary', disabled: q !== goal })}</div>`);
+      <div class="mbtns">${btn(`Take ${mvText(q)} / ${it.n} MV`, 'resolveMV()', { cls: 'primary', disabled: q !== goal, title: q === goal ? '' : q < goal ? `Choose resources worth exactly ${it.n} MV first.` : `That is more than ${it.n} MV – take some back.` })}</div>`);
   } else if (it.t === 'decreePick') {
     openModal(`${head}<h2>Royal Decrees</h2><p class="hint">${esc(it.why)}. Decide now whether it is public or secret – it cannot be changed later.</p><div class="cpick">${it.options.map(id => decreeChoice(who, id, `resolvePick(${id},PUB)`)).join('')}</div>`, 'wide scroll');
   } else if (it.t === 'decreeSide') {
@@ -1031,6 +1032,29 @@ function seatMapSVG() {
   return `<svg class="seatmap" viewBox="${f1(-W / 2)} ${f1(-H / 2)} ${f1(W)} ${f1(H)}" width="${Math.round(W * 1.15)}">${s}</svg>`;
 }
 // a piece that may be sent back now (it blinks on the map)
+// a no-ship mark on water whose every ocean edge carries a bridge: ships can neither enter nor be launched there
+function closedWaterSVG() {
+  if (!G.links.length) return '';
+  let s = '';
+  Object.keys(G.cells).forEach(k => {
+    const c = G.cells[k]; if (TILES[c.def].sea) return;
+    cellRuns(c).forEach((run, ri) => {
+      if (!runClosed(k, ri)) return;
+      const { x, y } = cellPx(k); const w = waterPoint(c.def, c.rot, run, 0);
+      s += `<g class="noship" transform="translate(${f1(x + w.x)},${f1(y + w.y)})"><title>Closed to ships: every water edge here carries a bridge</title>
+        <circle r="7.5" fill="#fff8e8" stroke="#c0392b" stroke-width="1.8"/><path d="M-1,-4 L-1,3 L-4,3 Z M0,-4 L3.5,2 L0,2 Z M-4.5,3.6 L4.5,3.6" fill="#3a5a7a" stroke="#3a5a7a" stroke-width="0.8"/><path d="M-5.3,-5.3 L5.3,5.3" stroke="#c0392b" stroke-width="1.8"/></g>`;
+    });
+  });
+  return s;
+}
+// the water a selected ship can sail to: a soft ring where it would float in each reachable land
+function shipWaterSVG(u) {
+  if (!u || u.type !== 'ship' || u.owner !== cur().id) return '';
+  const m = shipReach(u); let s = '';
+  m.forEach((run, k) => { const c = G.cells[k]; if (!c) return; const { x, y } = cellPx(k); const w = waterPoint(c.def, c.rot, cellRuns(c)[run] || [0], 0);
+    s += `<circle class="shipwater" cx="${f1(x + w.x)}" cy="${f1(y + w.y)}" r="14"/>`; });
+  return `<g pointer-events="none">${s}</g>`;
+}
 function retPick(u) { const it = G && G.pending[0]; return !!(it && it.t === 'unitReturn' && u.owner === it.pid && u.type === it.utype); }
 function retBanner() {
   const it = G.pending[0]; if (!it || it.t !== 'unitReturn') return '';

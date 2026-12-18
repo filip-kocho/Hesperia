@@ -261,6 +261,11 @@ function payPlan(p, cost, kind) {
   return null;
 }
 function canPay(p, cost, kind) { return !!payPlan(p, cost, kind); }
+// why a cost cannot be paid: what is missing of each resource
+function needsText(p, cost) {
+  const short = RES.filter(r => (cost[r] || 0) > p.res[r]).map(r => `${cost[r] - p.res[r]}${RES_ICON[r]}`);
+  return `Needs ${costStr(cost)}${short.length ? ` – you are short of ${short.join(' ')}` : ''}.`;
+}
 function doPay(p, cost, kind) { const plan = payPlan(p, cost, kind); if (!plan) return false; gain(p, plan.pay, -1); return true; }
 
 // ---------- year / season / turn ----------
@@ -273,6 +278,8 @@ function startYear() {
     return G.decks.event.splice(i, 1)[0];
   });
   delete G.event; G.applesYear = 0;
+  // where everyone stands as the year begins: the Year in Review shows what each expedition gained since
+  (G.yearSnap = G.yearSnap || {})[G.year] = G.players.map(q => ({ pp: q.pp + buildingPP(q), apples: q.apples || 0, conq: q.conquest || 0 }));
   if (G.year > 1) G.pending.push({ t: 'info', title: `Year ${G.year - 1} in review`, review: G.year - 1, html: '' });
   (G.tale = G.tale || []).push({ y: G.year, s: 0, year: G.events.slice() });
   G.events.forEach(id => { G.eventHistory.push(id); const e = EVENTS[id]; log(`📜 Year ${G.year} event: <b>${e.name}</b> — ${e.text}`, 'big'); });
@@ -747,7 +754,7 @@ function canDeploy(p, type) {
   const homes = type === 'explorer' ? countOf(p, 'camp') : countOf(p, 'harbor');
   if (n >= homes) return type === 'explorer' ? 'Build another Camp to recruit more Explorers.' : 'Build a Harbor to launch a Ship.';
   const lim = evFx(p, 'invokeLimit'); if (lim && t.invokes >= lim) return 'Depression: only 1 explorer or ship per turn this year.';
-  if (!canPay(p, deployCost(p, type), 'deploy')) return `Costs ${costStr(deployCost(p, type))}.`;
+  if (!canPay(p, deployCost(p, type), 'deploy')) return needsText(p, deployCost(p, type));
   return null;
 }
 function deployHomes(p, type) {
@@ -962,7 +969,7 @@ function buildCheck(p, o, useFree) {
   const n = countOf(p, o.type);
   if (n >= BOARD[o.type].max) return { err: `All your ${BOARD[o.type].name}s are built.` };
   const cost = useFree ? {} : effectiveCost(p, BOARD[o.type].cost[n], 'build');
-  if (!canPay(p, cost, 'build')) return { err: `Needs ${costStr(cost)}.`, cost };
+  if (!canPay(p, cost, 'build')) return { err: needsText(p, cost), cost };
   return { err: null, cost };
 }
 function build(optId, opt2) {
@@ -1266,6 +1273,8 @@ function computeScore(p) {
   rows.push(['Treasure maps', maps]);
   rows.push([`Conquering tokens – end of game (${p.conquest} × ${CONQUEST_PP})`, p.conquest * CONQUEST_PP]);
   rows.push([`Golden apples – end of game (${p.apples} × ${APPLE_PP})`, applePP(p.apples)]);
+  const topApples = Math.max(...G.players.map(q => q.apples || 0));
+  rows.push([`Most golden apples – bonus${topApples > 0 && G.players.filter(q => (q.apples || 0) === topApples).length > 1 ? ' (shared lead)' : ''}`, topApples > 0 && p.apples === topApples ? APPLE_BONUS : 0]);
   rows.push(['Distant discoveries', p.distant.reduce((a, d) => a + d.marker + (hasSkill(p, 32) ? 2 : 0), 0)]);
   rows.push([`Resources – end of game (${resMV(p)} MV: 4🐟 = 4🪵 = 2🪨 = 1🔩 = 1 MV; 2 MV = 1 prestige)`, Math.floor(resMV(p) / 2)]);
   const total = rows.reduce((a, r) => a + r[1], 0);

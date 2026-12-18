@@ -60,6 +60,9 @@
   .hl-valid2 { fill:none; stroke:#7cf06a; stroke-width:2; stroke-dasharray:6 5; }
   .hl-valid { fill:rgba(70,200,70,.38); stroke:#2fb22a; stroke-width:3.5; filter:drop-shadow(0 0 5px rgba(60,200,60,.9)); }
   .hl-valid2 { stroke:#2fa82a; stroke-width:2.6; }
+  .noship { pointer-events:auto; } .noship circle, .noship path { vector-effect:non-scaling-stroke; }
+  .shipwater { fill:rgba(120,220,255,.55); stroke:#ffffff; stroke-width:3; stroke-dasharray:5 3; animation:tqShipWater 1.6s ease-in-out infinite; }
+  @keyframes tqShipWater { 0%,100% { stroke-opacity:1; } 50% { stroke-opacity:.35; } }
   .hl-reach { fill:rgba(255,226,90,.32); stroke:#ffd23d; stroke-width:3; }
   .hl-home { fill:rgba(120,190,255,.3); stroke:#8fd0ff; stroke-width:3; }
   .hl-opt { fill:rgba(255,140,220,.28); stroke:#ff6fdc; stroke-width:3; }
@@ -916,6 +919,10 @@
   @keyframes tqTCard { 0%,20% { opacity:0; transform:translateY(0) scaleX(1); } 45% { opacity:1; transform:translateY(-50px) scaleX(-1); } 70% { opacity:1; transform:translateY(-62px) scaleX(1); } 100% { opacity:0; transform:translateY(-70px); } }
   /* the year in review */
   .review .rvrow { display:flex; gap:10px; align-items:flex-start; padding:6px 0; border-bottom:1px dashed rgba(90,60,20,.3); }
+  .rvgain { width:100%; border-collapse:collapse; font-size:14px; margin:4px 0 8px; }
+  .rvgain th, .rvgain td { padding:3px 6px; text-align:center; border-bottom:1px dashed rgba(90,60,20,.3); }
+  .rvgain th:first-child, .rvgain td:first-child { text-align:left; }
+  .rvgain tr.top td { background:rgba(255,215,90,.3); font-weight:700; }
   .review ul { margin:2px 0 0 16px; padding:0; font-size:14px; }
   .review h4 { margin:12px 0 2px; font-family:var(--title); }
   .rvorder { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:6px; }
@@ -1010,19 +1017,19 @@
 </main>
 <div id="modal"></div>
 <div id="toast"></div>
-<script src="js/data.js?v=20261218v"></script>
-<script src="js/game.js?v=20261218v"></script>
-<script src="js/art.js?v=20261218v"></script>
-<script src="js/ui.js?v=20261218v"></script>
-<script src="js/scenes.js?v=20261218v"></script>
-<script src="js/board.js?v=20261218v"></script>
-<script src="js/minis.js?v=20261218v"></script>
-<script src="js/catalog.js?v=20261218v"></script>
-<script src="js/rules.js?v=20261218v"></script>
-<script src="js/tutorial.js?v=20261218v"></script>
-<script src="js/bot.js?v=20261218v"></script>
-<script src="js/sound.js?v=20261218v"></script>
-<script src="js/history.js?v=20261218v"></script>
-<script src="js/net.js?v=20261218v"></script>
+<script src="js/data.js?v=20261218w"></script>
+<script src="js/game.js?v=20261218w"></script>
+<script src="js/art.js?v=20261218w"></script>
+<script src="js/ui.js?v=20261218w"></script>
+<script src="js/scenes.js?v=20261218w"></script>
+<script src="js/board.js?v=20261218w"></script>
+<script src="js/minis.js?v=20261218w"></script>
+<script src="js/catalog.js?v=20261218w"></script>
+<script src="js/rules.js?v=20261218w"></script>
+<script src="js/tutorial.js?v=20261218w"></script>
+<script src="js/bot.js?v=20261218w"></script>
+<script src="js/sound.js?v=20261218w"></script>
+<script src="js/history.js?v=20261218w"></script>
+<script src="js/net.js?v=20261218w"></script>
 </body>
 </html>
