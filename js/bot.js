@@ -299,6 +299,11 @@ function botDecreeChoice(p, ids) {
 function botResolvePending() {
   const it = G.pending[0]; const p = it.pid !== undefined ? G.players[it.pid] : null;
   if (it.t === 'seat') { takeCorner(p.id, botCorner()); return; }
+  if (it.t === 'unitReturn') { // keep the pieces worth most: send back the one whose loss hurts least
+    let best = null, bv = -Infinity;
+    unitsOf(p, it.utype).forEach(u => { const v = botSim(p.id, () => returnUnit(p.id, u.id)); if (v > bv) { bv = v; best = u; } });
+    if (best) returnUnit(p.id, best.id); else G.pending.shift(); return;
+  }
   if (it.t === 'mv') { const get = botAllocMV(p, it.n); G.pending.shift(); gain(p, get); capRes(p); log(`${p.name} takes ${costStr(get)} (${it.why}).`); return; }
   if (it.t === 'decreePick') { const b = botDecreeChoice(p, it.options); it.options.filter(o => o !== b.id).forEach(o => G.decks.decree.unshift(o)); G.pending.shift(); takeDecree(p, b.id, b.pub); capRes(p); return; }
   if (it.t === 'decreeSide') { const b = botDecreeChoice(p, [it.id]); G.pending.shift(); takeDecree(p, it.id, b.pub); capRes(p); return; }

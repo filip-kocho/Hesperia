@@ -87,6 +87,7 @@ function tutRivalPending() {
   else if (it.t === 'decreeSide') { G.pending.shift(); takeDecree(p, it.id, false); }
   else if (it.t === 'skillPick') { G.pending.shift(); takeSkill(p, it.options[0], it.options.slice(1)); }
   else if (it.t === 'treasurePick') { G.pending.shift(); receiveTreasure(p, it.options[0], it.noScholar); }
+  else if (it.t === 'unitReturn') returnUnit(p.id, unitsOf(p, it.utype)[0].id);
   else if (it.t === 'tilePick') { G.pending.shift(); setDraw(it.options[0], 'bag'); G.bag.push(it.options[1]); }
   else G.pending.shift();
 }

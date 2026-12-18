@@ -867,16 +867,33 @@ function knockOut(v, by) {
 }
 // A player may never have more Explorers on the map than Camps, nor more Ships than Harbors.
 // When a camp or harbor is lost, the extra units return to the board (the most recently placed first).
+// More explorers than camps (or ships than harbors): the owner chooses which of them return to the board
+// (user, 2026-12-18). When all of that kind must go, there is nothing to choose.
+const UNIT_HOME = { explorer: 'camp', ship: 'harbor' };
+const unitExtra = (p, u) => countOf(p, u) - countOf(p, UNIT_HOME[u]);
 function trimUnits(p) {
-  const out = [];
-  [['explorer', 'camp'], ['ship', 'harbor']].forEach(([u, home]) => {
-    let extra = countOf(p, u) - countOf(p, home);
-    if (extra <= 0) return;
-    const gone = unitsOf(p, u).sort((a, b) => b.id - a.id).slice(0, extra).map(x => x.id);
-    G.units = G.units.filter(x => !gone.includes(x.id));
-    out.push(`${extra} ${BOARD[u].name}${extra > 1 ? 's' : ''}`);
+  ['explorer', 'ship'].forEach(u => {
+    const extra = unitExtra(p, u); if (extra <= 0) return;
+    if (extra >= countOf(p, u)) {
+      G.units = G.units.filter(x => !(x.owner === p.id && x.type === u));
+      log(`↩️ ${p.name} has no ${BOARD[UNIT_HOME[u]].name.toLowerCase()} left: all ${BOARD[u].name.toLowerCase()}s return to the board.`, 'warn');
+      return;
+    }
+    if (G.pending.some(it => it.t === 'unitReturn' && it.pid === p.id && it.utype === u)) return;
+    G.pending.push({ t: 'unitReturn', pid: p.id, utype: u });
+    log(`↩️ ${p.name} has more ${BOARD[u].name.toLowerCase()}s than ${BOARD[UNIT_HOME[u]].name.toLowerCase()}s: ${extra} must return to the board.`, 'warn');
   });
-  if (out.length) log(`↩️ ${p.name} has more units than homes: ${out.join(' and ')} return to the board.`, 'warn');
+}
+function returnUnit(pid, uid) {
+  const it = G.pending[0];
+  if (!it || it.t !== 'unitReturn' || it.pid !== pid) return 'Nothing to return now.';
+  const u = G.units.find(x => x.id === uid && x.owner === pid && x.type === it.utype); if (!u) return 'Choose one of your own pieces.';
+  const p = P(pid);
+  G.units = G.units.filter(x => x.id !== uid);
+  if (G.turn && G.turn.sel === uid) G.turn.sel = null;
+  log(`↩️ ${p.name} returns ${u.type === 'ship' ? 'a ship' : 'an explorer'} to the board.`);
+  if (unitExtra(p, it.utype) <= 0) G.pending.shift();
+  return null;
 }
 function trimAllUnits() { G.players.forEach(trimUnits); }
 // A player always has a Base Camp: when it is conquered, their oldest remaining camp becomes the new one
