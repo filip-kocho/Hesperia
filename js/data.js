@@ -125,6 +125,8 @@ const TILES = {};
 TILE_ROWS.forEach((row, i) => { TILES['t' + (i + 1)] = makeTileDef('t' + (i + 1), row); });
 TILES.start = makeTileDef('start', [6, 'OOFFFO', 'C', 'fw', 0, '23', 0]);
 TILES.center = makeTileDef('center', [1, 'OOOOOO', 'V', '', 0, '', 0]);
+// open sea (Sailors): ocean on all six edges, no land, no building spot; a ship there catches 1 fish
+TILES.ocean = makeTileDef('ocean', [0, 'OOOOOO', '', 'f', 0, '', 0]); TILES.ocean.sea = true;
 
 // ---------- Player board ----------
 const WONDER_COST = { w: 8, s: 8, m: 3 };
@@ -177,16 +179,23 @@ const APPLES_TOTAL = 15, APPLES_START = 1;
 // exactly the lands the other spaces need, so the map is complete when the bag runs empty.
 const MAP_RADIUS = { 2: 3, 3: 4, 4: 4, 5: 5, 6: 5 };
 const mapLands = R => 3 * R * (R + 1) - 6;            // spaces left for lands: 30, 54, 84
-const bagSize = n => mapLands(MAP_RADIUS[n] || 5);
-const seasonsFor = n => Math.ceil(bagSize(n) / n);     // one land a turn: 15, 18, 14, 17, 14 seasons
+// Game modes (user, 2026-12-18), chosen on the setup screen:
+//  Map – Settlers: the map size above; Explorers: the large map with all 84 lands, whatever the number of expeditions.
+//  Seafaring – Landlubbers: a land that cannot be placed becomes a Distant Discovery;
+//              Sailors: a land drawn from the bag may also go back to the box, an open-sea tile taking its place.
+const MODES = { map: { settlers: 'Settlers', explorers: 'Explorers' }, sea: { landlubbers: 'Landlubbers', sailors: 'Sailors' } };
+const mapRadius = (n, mode) => (mode && mode.map === 'explorers') ? 5 : (MAP_RADIUS[n] || 5);
+const bagSize = (n, mode) => mapLands(mapRadius(n, mode));
+const seasonsFor = (n, mode) => Math.ceil(bagSize(n, mode) / n); // one land a turn; the 15 golden apples may end it sooner
+const OCEAN_TILES = 20; // open-sea tiles in the box (Sailors)
 // The bag is built by land category (centre spot), so every game gets the same mix for its player count.
 // The formula reproduces the full 6-player set: 5 Lighthouse, 6 Temple, 7 Monument, 21 Forge and 45 Camp lands.
 const BAG_PILES = ['L', 'T', 'M', 'G', 'C'];
 // The mix follows the whole box in proportion (radius 5 takes every land); camp lands fill up the rest.
-function bagMix(n) {
+function bagMix(n, mode) {
   const box = {}; BAG_PILES.forEach(s => { box[s] = 0; });
-  for (const id in TILES) if (id !== 'start' && id !== 'center') box[TILES[id].spot] += TILES[id].count;
-  const all = BAG_PILES.reduce((a, s) => a + box[s], 0), total = bagSize(n);
+  for (const id in TILES) if (BAG_PILES.includes(TILES[id].spot) && id !== 'start') box[TILES[id].spot] += TILES[id].count;
+  const all = BAG_PILES.reduce((a, s) => a + box[s], 0), total = bagSize(n, mode);
   const mix = {}; ['L', 'T', 'M', 'G'].forEach(s => { mix[s] = Math.min(box[s], Math.round(box[s] * total / all)); });
   mix.C = total - mix.L - mix.T - mix.M - mix.G;
   return mix;

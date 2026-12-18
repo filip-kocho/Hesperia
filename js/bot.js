@@ -338,7 +338,7 @@ function botStep() {
   try {
     if (G.phase === 'collect') { doCollect(); nextPhase(); return; }
     if (G.phase === 'explore') {
-      if (t.draw) { if (t.noFit) storeDistant(); else { const b = botBestPlacement(p.id); t.rot = b.c.rot; placeDraw(b.c.k); } return; }
+      if (t.draw) { if (t.noFit) { if (canSea(p)) seaDraw(); else storeDistant(); return; } else { const b = botBestPlacement(p.id); t.rot = b.c.rot; placeDraw(b.c.k); } return; }
       if (!t.explored && G.bag.length) { botExploreStart(p); return; }
       nextPhase(); return;
     }
@@ -386,6 +386,7 @@ function botTradeGem(p) {
 // something went wrong: finish the turn by the rules' simplest means
 function botForceOn(p) {
   const t = G.turn;
+  if (t.draw && t.noFit && canSea(p)) seaDraw();
   if (t.draw) { if (t.noFit) storeDistant(); else { const pl = placements(p, t.draw)[0]; if (pl) { t.rot = pl.rot; placeDraw(pl.k); } else storeDistant(); } }
   if (G.phase === 'explore' && !t.explored && G.bag.length) { drawTile(); while (G.pending.length && botOwnsPending(G.pending[0])) botResolvePending(); if (t.draw) return botForceOn(p); }
   nextPhase();

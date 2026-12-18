@@ -130,7 +130,7 @@ function replayPanel() {
   window.saveGame = function () { if (!ui.replay) _save(); };
   // a new expedition gets its own id, so its replay starts afresh
   const _newGame = window.newGame;
-  window.newGame = function (names) { _newGame(names); G.gid = Date.now().toString(36) + Math.random().toString(36).slice(2, 6); HIST.stack = []; HIST.last = null; HIST.key = null; replayPush(G); };
+  window.newGame = function (names, mode) { _newGame(names, mode); G.gid = Date.now().toString(36) + Math.random().toString(36).slice(2, 6); HIST.stack = []; HIST.last = null; HIST.key = null; replayPush(G); };
   window.addEventListener('keydown', e => {
     if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z' && !/input|textarea/i.test(e.target.tagName)) { e.preventDefault(); undo(); }
   });

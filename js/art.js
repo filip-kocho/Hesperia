@@ -174,6 +174,7 @@ function waterPoint(defId, rot, run, slot = 0) { // a point in open water of the
 // ---------- the tile ----------
 function tileArt(defId, rot, opts = {}) {
   const def = TILES[defId];
+  if (def.sea) return `<polygon points="${hexPts(S + 1)}" fill="url(#tqSeaR)"/><polygon points="${hexPts(S + 1)}" fill="url(#tqSeaRip)"/><path d="M-26,-14 q6,-4 12,0 t12,0 M4,18 q6,-4 12,0 t12,0" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.6" stroke-linecap="round"/>${gToken('f', 0, 0)}`; // open sea
   const e = def.edges;               // drawn in the land's own frame, then turned
   const seed = artHash(defId);
   const id = 'ta' + (++artSeq);

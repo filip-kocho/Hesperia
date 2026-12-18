@@ -670,12 +670,12 @@ function phaseHTML(p, t) {
         const marker = p.markers.length ? p.markers[0] : -10;
         s += `<div class="drawn">${tileSvg}<div><p class="warn"><b>This land does not fit</b> next to any of your Explorers or Ships${unitsOf(p).length ? ' in any rotation' : ' (you have none on the map)'}.</p>
           <p class="hint">It goes to your player board as a Distant Discovery, covered by the <b>${marker}</b> spyglass marker (−${-marker} prestige at the end unless you explore it later).</p>
-          ${btn(`🔭 Keep as Distant Discovery (${marker})`, 'act(storeDistant)', { cls: 'primary' })}</div></div>`;
+          ${btn(`🔭 Keep as Distant Discovery (${marker})`, 'act(storeDistant)', { cls: 'primary' })}${canSea(p) ? `<p class="hint">Sailors: or return this land to the box and chart <b>open sea</b> here instead (${G.oceanLeft} open-sea tiles left).</p>${btn('🌊 Open sea instead', 'act(seaDraw)')}` : ''}</div></div>`;
       } else {
         s += `<div class="drawn">${tileSvg}
         <div>${btn('⟲', 'act(()=>rotateDraw(-1))', { title: 'Rotate left (Q)' })} ${btn('⟳', 'act(()=>rotateDraw(1))', { title: 'Rotate right (E / R)' })}
         <p class="hint">${pl.some(x => x.rot === t.rot) ? 'Click a <span class="g">green</span> hex on the map to place the land.' : 'No fit in this rotation – rotate (dashed hexes fit other rotations).'}</p>
-        ${t.source !== 'distant' ? `<p class="hint">Or keep it for later as a Distant Discovery, under the <b>${p.markers.length ? p.markers[0] : -10}</b> spyglass marker.</p>${btn(`🔭 Keep for later (${p.markers.length ? p.markers[0] : -10})`, 'act(storeDistant)')}` : ''}</div></div>`;
+        ${t.source !== 'distant' ? `<p class="hint">Or keep it for later as a Distant Discovery, under the <b>${p.markers.length ? p.markers[0] : -10}</b> spyglass marker.</p>${btn(`🔭 Keep for later (${p.markers.length ? p.markers[0] : -10})`, 'act(storeDistant)')}` : ''}${canSea(p) ? `<p class="hint">Sailors: or return this land to the box and chart <b>open sea</b> here instead (${G.oceanLeft} open-sea tiles left).</p>${btn('🌊 Open sea instead', 'act(seaDraw)')}` : ''}${t.source === 'sea' ? '<p class="hint">🌊 Open sea: place it next to one of your Explorers or Ships.</p>' : ''}</div></div>`;
       }
     } else if (!t.explored) {
       const noUnits = !unitsOf(p).length;
@@ -1065,9 +1065,20 @@ function showSetup() {
   let saved = false; try { saved = !!localStorage.getItem('terraquest-save'); } catch (e) { /* storage unavailable */ }
   openModal(`<div class="setup"><div class="hero-wrap">${heroArt()}<div class="hero-title"><h1>Hesperia</h1><p>The golden apples of the Unknown World</p></div></div><div class="inner"><div class="orn" aria-hidden="true"><span></span><i></i><span></span></div><p class="lead">The King sends 2–6 explorer groups into the Unknown World to find the mystical golden apples of Hesperia. Explore lands, gather resources, raise buildings and earn the most prestige.</p>
     <label>Number of expeditions <select id="np" onchange="setupNames()">${[2, 3, 4, 5, 6].map(n => `<option ${n === 3 ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+    <div class="modes">${modeSwitch('map', 'Map', { settlers: 'The map size follows the number of expeditions – a tight world, full at the end.', explorers: 'The large map with all 84 lands, whatever the number of expeditions – a long voyage.' })}${modeSwitch('sea', 'Seafaring', { landlubbers: 'A land that cannot be placed becomes a Distant Discovery.', sailors: 'You may also return a drawn land to the box and chart open sea in its place – where open sea fits.' })}</div>
     <div id="names"></div>
     <div class="mbtns">${saved ? btn('Continue saved game', 'continueSaved()') : ''}${btn('Rules', 'showRules(true)')}<button class="sndbtn" onclick="sndPanel(this)" title="Music and sound" aria-label="Music and sound">🔊</button>${btn('🎓 Tutorial', 'startTutorial()', { cls: 'tutbtn', title: 'Learn the game step by step in a guided first game' })}${btn('🔗 Join an online game', 'netJoinAsk()', { title: "Play on a friend's online game with their room code" })}${btn('Start expedition ▶', 'startNew()', { cls: 'primary' })}</div>${fameHTML()}</div></div>`);
   setupNames();
+}
+// the two game modes on the setup screen; the choice is remembered
+function setupMode() { if (!ui.mode) { try { ui.mode = JSON.parse(localStorage.getItem('hesperia-mode')) || null; } catch (e) { /* none */ } } ui.mode = ui.mode || { map: 'settlers', sea: 'landlubbers' }; return ui.mode; }
+function modeSwitch(key, label, tips) {
+  const m = setupMode();
+  return `<div class="modesw"><span>${label}</span>${Object.keys(MODES[key]).map(v => `<button type="button" class="${m[key] === v ? 'on' : ''}" title="${esc(tips[v])}" onclick="pickMode('${key}','${v}', this)">${MODES[key][v]}</button>`).join('')}<small>${esc(tips[m[key]])}</small></div>`;
+}
+function pickMode(key, v, el) {
+  setupMode()[key] = v; try { localStorage.setItem('hesperia-mode', JSON.stringify(ui.mode)); } catch (e) { /* storage unavailable */ }
+  const box = el.closest('.modesw'); box.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === el)); box.querySelector('small').textContent = el.title;
 }
 // the crest each seat has chosen on the setup screen (click to cycle)
 function setupCrest(i) { ui.crests = ui.crests || []; return ui.crests[i] !== undefined ? ui.crests[i] : i % CRESTS.length; }
@@ -1090,7 +1101,7 @@ function startNew() {
   if (kinds.includes('online')) { netHost(names, kinds); return; } // friends join over the internet first
   if (typeof netLeave === 'function') netLeave();
   const bots = kinds.map(k => k === 'bot');
-  closeModal(); newGame(names);
+  closeModal(); newGame(names, setupMode());
   let nb = 0; G.players.forEach((p, i) => { p.crest = setupCrest(i); p.bot = bots[i]; if (p.bot) p.style = 'apples'; }); // every bot hunts golden apples and attacks its rivals
   view.x = 0; view.y = 0; fitView(); render();
 }

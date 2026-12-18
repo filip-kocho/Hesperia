@@ -11,7 +11,7 @@ function hparse(k) { const [q, r] = k.split(',').map(Number); return { q, r }; }
 function nbKey(k, i) { const { q, r } = hparse(k); return hkey(q + DIRS[i][0], r + DIRS[i][1]); }
 // seat-sized map: radius 4 for 2–3 expeditions, radius 5 for 4–6 (older saves have no radius: 5)
 function mapR() { return (typeof G !== 'undefined' && G && G.radius) || RADIUS; }
-function radiusFor(n) { return MAP_RADIUS[n] || 5; }
+function radiusFor(n, mode) { return mapRadius(n, mode); }
 function inMap(k) { const { q, r } = hparse(k); return Math.max(Math.abs(q), Math.abs(r), Math.abs(q + r)) <= mapR(); }
 function allMapKeys() { const out = []; const R = mapR(); for (let q = -R; q <= R; q++) for (let r = -R; r <= R; r++) { const k = hkey(q, r); if (inMap(k)) out.push(k); } return out; }
 const edgeKey = (a, b) => (a < b ? a + '|' + b : b + '|' + a);
@@ -118,20 +118,21 @@ function isIsland(cell) { return tdef(cell).edges.every(e => e === 'O'); }
 function hasOcean(cell) { return tdef(cell).edges.includes('O') || isIsland(cell); }
 
 // ---------- new game ----------
-function newGame(names) {
+function newGame(names, mode) {
   const n = names.length;
+  mode = { map: mode && mode.map === 'explorers' ? 'explorers' : 'settlers', sea: mode && mode.sea === 'sailors' ? 'sailors' : 'landlubbers' };
   G = {
     version: 1, year: 1, season: 0, turnIdx: 0, phase: 'collect', gameOver: false, nextId: 1,
     players: [], order: [], cells: {}, bag: [], units: [], buildings: [], links: [], log: [], pending: [],
-    decks: {}, event: null, eventHistory: [], turn: null, endReason: null, handoff: true, radius: radiusFor(n),
-    gardenApples: APPLES_START, applesGrown: APPLES_START,
+    decks: {}, event: null, eventHistory: [], turn: null, endReason: null, handoff: true, radius: radiusFor(n, mode), mode,
+    gardenApples: APPLES_START, applesGrown: APPLES_START, oceanLeft: mode.sea === 'sailors' ? OCEAN_TILES : 0,
   };
   // bag
   // sort the lands into piles by centre spot, shuffle each pile, count off the mix for this many expeditions;
   // the others stay in the box unseen
   const piles = {}; BAG_PILES.forEach(s => { piles[s] = []; });
-  for (const id in TILES) { if (id === 'start' || id === 'center') continue; for (let i = 0; i < TILES[id].count; i++) piles[TILES[id].spot].push(id); }
-  const mix = bagMix(n);
+  for (const id in TILES) { if (id === 'start' || !BAG_PILES.includes(TILES[id].spot)) continue; for (let i = 0; i < TILES[id].count; i++) piles[TILES[id].spot].push(id); }
+  const mix = bagMix(n, mode);
   BAG_PILES.forEach(s => { G.bag.push(...shuffle(piles[s]).slice(0, mix[s])); });
   shuffle(G.bag);
   // decks
@@ -368,6 +369,12 @@ function endSeason() {
     finishGame();
     return;
   }
+  // ...or when all the golden apples of the tree have been picked
+  if (G.gardenApples === 0 && (G.applesGrown || 0) >= APPLES_TOTAL) {
+    G.endReason = `All ${APPLES_TOTAL} golden apples of Hesperia have been gathered.`;
+    finishGame();
+    return;
+  }
   gardenGrow();
   if (G.season === 0) startYear();
 }
@@ -532,11 +539,28 @@ function storeDistant() {
   const p = cur(); const t = G.turn;
   if (!t.draw) return 'No land drawn.';
   if (t.source === 'distant') return 'A land taken back from your Distant Discoveries must be placed.';
+  if (t.source === 'sea') return 'The open sea you chose must be placed.';
   const marker = p.markers.length ? p.markers.shift() : -10;
   p.distant.push({ def: t.draw, marker });
   log(`🔭 ${p.name} ${t.noFit ? 'cannot place the land and keeps' : 'chooses to keep'} it as a Distant Discovery (${marker} prestige marker).`, 'warn');
   t.lastExplore = { def: t.draw, result: 'distant', marker };
   t.draw = null; t.noFit = false; t.explored = true;
+  return null;
+}
+// Sailors: the land just drawn goes back to the box and an open-sea tile is placed instead – only where open sea fits
+function canSea(p) {
+  const t = G.turn;
+  return !!(G.mode && G.mode.sea === 'sailors' && t && t.draw && t.source === 'bag' && G.oceanLeft > 0 && placements(p, 'ocean').length);
+}
+function seaDraw() {
+  const p = cur(); const t = G.turn;
+  if (!G.mode || G.mode.sea !== 'sailors') return 'Open sea is only used with the Sailors rules.';
+  if (!t.draw || t.source !== 'bag') return 'Only a land just drawn from the bag can be turned into open sea.';
+  if (!(G.oceanLeft > 0)) return 'No open-sea tiles are left.';
+  const pl = placements(p, 'ocean'); if (!pl.length) return 'Open sea does not fit next to your Explorers or Ships.';
+  (G.boxed = G.boxed || []).push(t.draw); G.oceanLeft--;
+  log(`🌊 ${p.name} returns the land to the box and charts open sea instead.`);
+  t.draw = 'ocean'; t.source = 'sea'; t.rot = pl[0].rot; t.noFit = false;
   return null;
 }
 function rotateDraw(dir) { const t = G.turn; if (t.draw) t.rot = (t.rot + dir + 6) % 6; }

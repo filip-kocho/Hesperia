@@ -23,7 +23,7 @@ function rulesChapters() {
     ['story', 'The expedition', `
       <p class="rlead">The King sends 2–6 explorer groups into the Unknown World. Somewhere at its heart a volcano rises from the sea, and on its slopes grow the <b>golden apples of Hesperia</b>.</p>
       <p>Each player leads one expedition. You explore the unknown by laying land tiles, gather fish, wood, stone and metal, raise camps, harbors, workshops and wonders, sail and march across the map, and win the favour of the court.</p>
-      <div class="rbox"><b>Goal:</b> have the most <b>prestige ⭐</b> when the expedition ends. The expedition ends at the end of the season in which the bag of lands runs empty.</div>`],
+      <div class="rbox"><b>Goal:</b> have the most <b>prestige ⭐</b> when the expedition ends. The expedition ends at the end of the season in which the bag of lands runs empty <b>or</b> the last of the ${APPLES_TOTAL} golden apples is picked.</div>`],
     ['parts', 'What is in the game', `
       <h4>The map</h4>
       <p>The world grows from seven fixed lands: the <b>Garden of Hesperia</b> in the centre and a <b>start land on each of the six corners</b>. Every other space is filled during play with lands drawn from the bag. The map is always a full hexagon, and its size follows the number of expeditions: <b>radius 3</b> for 2 expeditions (37 spaces, corners 3 steps from the centre), <b>radius 4</b> for 3–4 (61 spaces, 4 steps), <b>radius 5</b> for 5–6 (91 spaces, 5 steps). The bag holds exactly the lands the map has room for, so the Unknown World is complete when the bag runs empty. A golden <b>prestige track</b> frames the map; your wooden disc on it shows your prestige at every moment.</p>
@@ -47,12 +47,21 @@ function rulesChapters() {
         <li>Lay the Garden of Hesperia in the centre and a <b>start land on all six corners</b> of the map for your number of expeditions.</li>
         <li>Fill the bag with <b>every land the map has room for</b>, by kind: sort the lands face up into five piles by their centre spot, shuffle each pile face down, and count off:
           <table class="rtab"><tr><th>Expeditions</th><th>Map</th>${BAG_PILES.map(s => `<th>${SPOT[s].icon} ${SPOT[s].name}</th>`).join('')}<th>In the bag</th><th>Seasons</th></tr>${[2, 3, 4, 5, 6].map(n => { const m = bagMix(n); return `<tr><td>${n}</td><td>radius ${MAP_RADIUS[n]}</td>${BAG_PILES.map(s => `<td>${m[s]}</td>`).join('')}<td>${bagSize(n)}</td><td>${seasonsFor(n)}</td></tr>`; }).join('')}</table>
+          With the <b>Explorers</b> map, put all 84 lands in the bag instead (radius 5).
           Mix them into the bag and return the rest to the box unseen. Each turn uses one land, so the game lasts about as many seasons as the table shows; in the last season some players may find the bag already empty.</li>
         <li><b>Choose your corners</b> in reverse turn order: the last player chooses first. Put your <b>base camp</b> and one <b>explorer</b> on the start land you chose. The corners nobody chooses stay <b>neutral start lands</b>: anyone may move onto them, explore from them and build there.</li>
         <li>Starting supplies: <b>4🐟 4🪵 2🪨 1🔩</b>.</li>
         <li>One <b>secret Royal Decree</b>, and the five spyglass markers (−1 … −5).</li>
         <li>The players take turns in the order of the chips at the top, left to right; the highlighted chip is the player on turn. The first year's events are revealed.</li>
       </ul>`],
+    ['modes', 'Game modes', `
+      <p>Before the game, choose one option of each kind on the setup screen. They can be combined freely.</p>
+      <h4>Map</h4>
+      <ul class="rlist"><li><b>Settlers</b> – the map size follows the number of expeditions (see Setting up): a tight world that is full at the end.</li>
+        <li><b>Explorers</b> – always the large map (radius 5) with <b>all 84 lands</b> in the bag, whatever the number of expeditions: more land for everyone and a long voyage to the Garden. With few players the bag lasts long, so these games usually end when the golden apples are all picked.</li></ul>
+      <h4>Seafaring</h4>
+      <ul class="rlist"><li><b>Landlubbers</b> – a land you cannot place next to your Explorers or Ships becomes a Distant Discovery.</li>
+        <li><b>Sailors</b> – after drawing a land from the bag you may place it, keep it as a Distant Discovery, <b>or return it to the box and place an open-sea tile instead</b>. Open sea follows the rules of every land: it has ocean on all six edges, so it may only go where every touching edge is ocean, next to one of your Explorers or Ships. If open sea does not fit there either, the land must be kept as a Distant Discovery. Open sea has no building spot and no treasure; a ship there catches 1🐟. The box holds ${OCEAN_TILES} open-sea tiles.</li></ul>`],
     ['res', 'Resources & storage', `
       ${rulesTable(['Resource', 'From', 'Market value'], [
         ['🐟 Fish', 'ocean lands, harbors, ships, base camp', '4 = 1 MV'], ['🪵 Wood', 'forests, sawmills, base camp', '4 = 1 MV'],
@@ -152,7 +161,7 @@ function rulesChapters() {
         <li><b>Relics</b> – special powers and prestige.</li>
         <li><b>Treasure maps</b> – collect parts of the same place: 1/2/3/4 parts score 5/15/25/35 ⭐.</li></ul>`],
     ['end', 'End of the expedition', `
-      <p>The expedition ends when the bag of lands runs empty. The current season is played to its end, so every player gets the same number of turns in it.</p>
+      <p>The expedition ends when the bag of lands runs empty, <b>or</b> when the last of the ${APPLES_TOTAL} golden apples has been picked from the tree of the Garden. Either way the current season is played to its end, so every player gets the same number of turns in it.</p>
       <p> Then add to the prestige track:</p>
       <ul class="rlist">
         <li>Pentagon bonuses for every complete row (and +${WONDERS_ALL_BONUS} for all three Wonders)</li>
