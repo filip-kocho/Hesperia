@@ -606,6 +606,12 @@ function runHasBridge(k, run) {
   const r = cellRuns(G.cells[k])[run] || [];
   return r.some(i => { const nk = nbKey(k, i); return G.cells[nk] && linkAt(edgeKey(k, nk)); });
 }
+// Ships may use the water of a land only while at least one of its ocean edges is free of bridges (user, 2026-12-18):
+// a bay with a single ocean edge is closed by one bridge; a bay with four ocean edges stays open until all four carry bridges.
+function runClosed(k, run) {
+  const r = cellRuns(G.cells[k])[run] || [];
+  return r.length > 0 && r.every(i => { const nk = nbKey(k, i); return G.cells[nk] && linkAt(edgeKey(k, nk)); });
+}
 function shipReach(u) {
   const p = P(u.owner); const b = moveBudget(p, u);
   const out = new Map(); const r0 = shipRun(u); const best = { [u.cell + '#' + r0]: b.base };
@@ -616,7 +622,7 @@ function shipReach(u) {
     (cellRuns(G.cells[s.k])[s.run] || []).forEach(i => {
       const nk = nbKey(s.k, i); const nc = G.cells[nk];
       const step = (mk, nrun, sea) => {
-        if (runHasBridge(mk, nrun)) return; // water under a bridge is closed to ships
+        if (runClosed(mk, nrun)) return; // water whose every ocean edge carries a bridge is closed to ships
         const key = mk + '#' + nrun; const n = s.n - 1;
         if (best[key] !== undefined && best[key] >= n) return;
         best[key] = n;
@@ -746,7 +752,7 @@ function canDeploy(p, type) {
 }
 function deployHomes(p, type) {
   if (type === 'explorer') return buildingsOf(p, 'camp').map(b => b.loc.cell);
-  return [...new Set(buildingsOf(p, 'harbor').filter(b => !runHasBridge(b.loc.cell, harborRun(b))).map(b => b.loc.cell))]; // not into water under a bridge
+  return [...new Set(buildingsOf(p, 'harbor').filter(b => !runClosed(b.loc.cell, harborRun(b))).map(b => b.loc.cell))]; // not into water closed by bridges
 }
 function deploy(type, k) {
   const p = cur(); const t = G.turn;

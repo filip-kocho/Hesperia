@@ -96,7 +96,7 @@ function rulesChapters() {
       <ul class="rlist">
         <li>Each unit may move once. Every Explorer on the map uncovers a 👣 on your board and every Ship a ☸️: <b>each uncovered icon is +1 move</b> for all your Explorers (or Ships). With 3 Explorers out, each may walk up to 3 lands; with 2 Ships out, each may sail up to 2 water steps.</li>
         <li><b>Explorers</b> also get 2 extra steps along roads (forest edges and bridges) for each Monument you own.</li>
-        <li><b>Ships</b> sail through connected water, plus 2 steps per Lighthouse. A ship leaves its bay only through one of that bay's ocean edges, and cannot pass under a bridge or enter water that a bridge touches. Unexplored places are not water: ships never sail through them. <b>Open sea:</b> a ship whose water touches the outer edge of the world may sail out around the map and back in at the next land on that edge with water facing the open sea (1 step).</li>
+        <li><b>Ships</b> sail through connected water, plus 2 steps per Lighthouse. A ship leaves its bay only through one of that bay's ocean edges, and cannot pass under a bridge. A ship may use the water of a land only while <b>at least one of its ocean edges is free of bridges</b>: water with a single ocean edge is closed by one bridge, water with four ocean edges stays open until all four carry bridges. Unexplored places are not water: ships never sail through them. <b>Open sea:</b> a ship whose water touches the outer edge of the world may sail out around the map and back in at the next land on that edge with water facing the open sea (1 step).</li>
         <li>Moving onto a ★ token takes it: draw a <b>Treasure</b> card.</li>
       </ul>
       <h4>Invoking new units</h4>
