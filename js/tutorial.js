@@ -37,7 +37,7 @@ const TUT_STEPS = [
     todo: 'Press Next: III. Conquer.', when: tutAt('conquer') },
   { title: 'III. Conquer – move', target: '.units, #maparea', html: `<p>Each unit may move once. Every Explorer on the map uncovers a 👣 on your board and every Ship a ☸️ – each is +1 move for all of them, so 3 Explorers out may each walk up to 3 lands. <b>Ships</b> sail through connected water.</p>`,
     todo: 'Click your explorer, then a yellow space.', when: () => tutPast('conquer')() || G.turn.moved.length > 0 },
-  { title: 'More units, and conflicts', target: '.phasebox', html: `<p>Here you can also <b>invoke</b> new units: explorers appear at your camps, ships at your harbors. The buttons show their cost.</p>
+  { title: 'More units, and conflicts', target: '.phasebox', html: `<p>Here you can also <b>recruit</b> explorers at your camps and <b>launch</b> ships from your harbors. The buttons show their cost.</p>
       <p>Where your unit shares a land with an enemy piece you may <b>conquer</b> it – each explorer or ship once per turn. Enemy explorers and ships <b>guard</b> the buildings on their land, so conquer them first.</p>
       <p>It costs the most expensive space of that row + 1🔩. The piece goes back to its owner (they lose its prestige), you put your own piece of that kind in its place and take a conquering token ⚔. No piece of your own to place? You take the owner's lost prestige and 2 tokens instead. No one loses their last camp, and everyone always keeps a base camp.</p>`,
     todo: 'When ready, press Next: IV. Build.', when: tutAt('build') },
@@ -48,7 +48,7 @@ const TUT_STEPS = [
     todo: 'Press End turn.', when: () => !tutMe() },
   { title: "The Rival's turn", wait: true, html: `<p>The Rival is playing its turn…</p>`, when: () => tutMe() && !TUT.busy && !G.pending.length },
   { title: 'The Chronicle', target: 'details.log', enter: () => { ui.showLog = true; }, html: `<p>Your turn again! The <b>Chronicle</b> lists everything that happened – open it to see what the Rival did.</p>` },
-  { title: 'Your player board', target: '#boardDock', pos: 'top', enter: () => { ui.showBoard = true; }, html: `<p>Every piece starts on your board and moves to the map when you build or invoke it. Each spot shows its <b>benefit</b> (green), <b>cost</b> (grey), <b>food</b> (red) and <b>prestige</b>: a <b>yellow</b> number scores at once, a <b>purple</b> one only at the end of the expedition.</p>
+  { title: 'Your player board', target: '#boardDock', pos: 'top', enter: () => { ui.showBoard = true; }, html: `<p>Every piece starts on your board and moves to the map when you build, recruit or launch it. Each spot shows its <b>benefit</b> (green), <b>cost</b> (grey), <b>food</b> (red) and <b>prestige</b>: a <b>yellow</b> number scores at once, a <b>purple</b> one only at the end of the expedition.</p>
       <p>Beneath each camp house is its <b>storehouse</b>; it opens when that camp is built. A camp's prestige counts while the explorer with the same number is on the map. The purple <b>pentagon</b> beside each row lights up while the whole row is on the map – it scores at the end.</p>
       <p>Lands that fit nowhere wait in the hex spaces of <b>Distant Discoveries</b>, each under the top marker of your <b>spyglass stack</b> (−1 first).</p>` },
   { title: 'Your cards', target: 'details.cards', html: `<p>You hold a secret <b>Royal Decree</b> – a goal that scores at the end. Your first decree is always secret.</p>

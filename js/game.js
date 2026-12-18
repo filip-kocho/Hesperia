@@ -293,7 +293,7 @@ function applyYearEvent(e) {
       let made = 0;
       while (countOf(p, 'explorer') < Math.min(BOARD.explorer.max, countOf(p, 'camp'))) { const camp = buildingsOf(p, 'camp')[0]; addUnit(p, 'explorer', camp.loc.cell); made++; }
       while (countOf(p, 'ship') < Math.min(BOARD.ship.max, countOf(p, 'harbor'))) { const h = buildingsOf(p, 'harbor')[0]; addUnit(p, 'ship', h.loc.cell, harborRun(h)); made++; }
-      if (made) log(`✨ ${p.name} invokes ${made} explorers/ships for free.`);
+      if (made) log(`✨ ${p.name} recruits and launches ${made} explorers/ships for free.`);
     }
   });
   if (fx.quake) {
@@ -745,8 +745,8 @@ function canDeploy(p, type) {
   const t = G.turn; const n = countOf(p, type);
   if (n >= BOARD[type].max) return `All ${BOARD[type].name}s are out.`;
   const homes = type === 'explorer' ? countOf(p, 'camp') : countOf(p, 'harbor');
-  if (n >= homes) return type === 'explorer' ? 'Build another Camp to invoke more Explorers.' : 'Build a Harbor to launch a Ship.';
-  const lim = evFx(p, 'invokeLimit'); if (lim && t.invokes >= lim) return 'Depression: only 1 invoke per turn this year.';
+  if (n >= homes) return type === 'explorer' ? 'Build another Camp to recruit more Explorers.' : 'Build a Harbor to launch a Ship.';
+  const lim = evFx(p, 'invokeLimit'); if (lim && t.invokes >= lim) return 'Depression: only 1 explorer or ship per turn this year.';
   if (!canPay(p, deployCost(p, type), 'deploy')) return `Costs ${costStr(deployCost(p, type))}.`;
   return null;
 }
@@ -764,7 +764,7 @@ function deploy(type, k) {
   const u = addUnit(p, type, k, h ? harborRun(h) : 0); t.moved.push(u.id); t.invokes++;
   if (h) { const cell = G.cells[k], sp = harborSpots(cell.def, cell.rot), j = h.loc.spot !== undefined ? h.loc.spot : harborsAt(k).indexOf(h); const s = sp[j] || sp[0]; if (s) u.hb = s.th; } // a new ship floats in front of its harbor
   const gainPP = buildingPP(p) - before;
-  log(`${type === 'ship' ? '⛵' : '🚶'} ${p.name} invokes a new ${BOARD[type].name}${gainPP ? ` (+${gainPP} prestige)` : ''}.`);
+  log(`${type === 'ship' ? '⛵' : '🚶'} ${p.name} ${type === 'ship' ? 'launches' : 'recruits'} a new ${BOARD[type].name}${gainPP ? ` (+${gainPP} prestige)` : ''}.`);
   return null;
 }
 // Conflict: the most expensive space of that piece's row + 1 Metal (fixed, the same for everyone).

@@ -39,7 +39,7 @@ function rulesChapters() {
         <li><b>Treasures</b> – each gold ★ token on a land is a treasure, placed when the land is explored.</li>
       </ul>
       <h4>Your player board</h4>
-      <p>Every piece starts on your board and goes to the map when you build or invoke it. The board shows what the next piece costs, how much prestige it brings, its benefit and how much it eats. Beneath each camp house is its <b>storehouse</b>; your distant discoveries and spyglass markers live here too, and the top bar shows your golden apples. Open it with <b>Board</b> or click a player's name.</p>
+      <p>Every piece starts on your board and goes to the map when you build it, recruit it (explorers) or launch it (ships). The board shows what the next piece costs, how much prestige it brings, its benefit and how much it eats. Beneath each camp house is its <b>storehouse</b>; your distant discoveries and spyglass markers live here too, and the top bar shows your golden apples. Open it with <b>Board</b> or click a player's name.</p>
       <h4>Cards</h4>
       <p><b>Events</b> (three per year: one nature, one shaman, one Royal Challenge), <b>Royal Decrees</b> (secret goals), <b>Skills</b> (bought with conquering tokens) and <b>Treasures</b> (found on ★ tokens). Browse all of them under <b>Cards</b>.</p>`],
     ['setup', 'Setting up', `
@@ -99,8 +99,8 @@ function rulesChapters() {
         <li><b>Ships</b> sail through connected water, plus 2 steps per Lighthouse. A ship leaves its bay only through one of that bay's ocean edges, and cannot pass under a bridge. A ship may use the water of a land only while <b>at least one of its ocean edges is free of bridges</b>: water with a single ocean edge is closed by one bridge, water with four ocean edges stays open until all four carry bridges. Unexplored places are not water: ships never sail through them. <b>Open sea:</b> a ship whose water touches the outer edge of the world may sail out around the map and back in at the next land on that edge with water facing the open sea (1 step).</li>
         <li>Moving onto a ★ token takes it: draw a <b>Treasure</b> card.</li>
       </ul>
-      <h4>Invoking new units</h4>
-      <p>Pay the cost of the next explorer or ship on your board and place it on one of your camps (explorers) or harbors (ships).</p>
+      <h4>Recruiting explorers and launching ships</h4>
+      <p>Pay the cost of the next explorer or ship on your board. <b>Recruit</b> an explorer onto one of your camps, or <b>launch</b> a ship into the water in front of one of your harbors.</p>
       ${rulesTable(['Unit', 'Cost', 'Feed each turn', 'Does'], unitRows)}
       <h4>Conflicts</h4>
       <p>Where your Explorer or Ship stands on the same land as an enemy piece, you may <b>conquer</b> that piece – an Explorer, a Ship or a building. <b>Each of your Explorers or Ships can conquer only one piece per turn.</b></p>
@@ -176,7 +176,7 @@ function rulesChapters() {
     ['tips', 'Tips for a first expedition', `
       <ul class="rlist">
         <li>Your second camp doubles your storage – build it early.</li>
-        <li>A camp counts only together with its explorer: invoke explorers as you build camps, but remember they must be fed.</li>
+        <li>A camp counts only together with its explorer: recruit explorers as you build camps, but remember they must be fed.</li>
         <li>Explore toward the centre: the Garden of Hesperia's apples score more and more.</li>
         <li>Keep at least one explorer or ship near the frontier – you can only place lands next to them.</li>
         <li>When you win a new decree, take it public if you need the reward now; keep it secret only if you are sure you can complete it.</li>

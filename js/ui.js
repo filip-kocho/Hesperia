@@ -684,7 +684,7 @@ function phaseHTML(p, t) {
       const noUnits = !unitsOf(p).length;
       s += `<p class="hint">Draw a random land from the bag and place it next to one of your Explorers or Ships – touching edges must match (🌊 ocean / 🌲 forest / ⛰️ mountain), and edges facing the sea around the map must be ocean. If it can't be placed it becomes a Distant Discovery.</p>`;
       s += btn(`🎒 Draw a land (${G.bag.length} left)`, 'act(drawTile)', { cls: 'primary', disabled: !G.bag.length });
-      if (noUnits) s += `<p class="warn">You have no Explorers or Ships on the map, so the land you draw becomes a Distant Discovery. Invoke an explorer in the Conquer phase.</p>`;
+      if (noUnits) s += `<p class="warn">You have no Explorers or Ships on the map, so the land you draw becomes a Distant Discovery. Recruit an explorer in the Conquer phase.</p>`;
       if (p.distant.length) {
         s += `<div class="sub"><b>🔭 Distant exploration</b> – pay the spyglass cost to place one of your stored lands:</div><div class="distlist">`;
         p.distant.forEach((d, i) => {
@@ -709,7 +709,7 @@ function phaseHTML(p, t) {
     }).join('') || '<i>No units on the map.</i>'}</div>`;
     ['explorer', 'ship'].forEach(type => {
       const err = canDeploy(p, type); const cost = countOf(p, type) < BOARD[type].max ? deployCost(p, type) : null;
-      s += btn(`${BOARD[type].icon} Invoke ${BOARD[type].name}${cost ? ' (' + costStr(cost) + ')' : ''}`, `startDeploy('${type}')`, { disabled: !!err, title: err || 'Place it on one of your ' + (type === 'explorer' ? 'camps' : 'harbors'), cls: t.deploy === type ? 'on' : '' });
+      s += btn(`${BOARD[type].icon} ${type === 'ship' ? 'Launch' : 'Recruit'} ${BOARD[type].name}${cost ? ' (' + costStr(cost) + ')' : ''}`, `startDeploy('${type}')`, { disabled: !!err, title: err || 'Place it on one of your ' + (type === 'explorer' ? 'camps' : 'harbors'), cls: t.deploy === type ? 'on' : '' });
     });
     if (t.deploy) s += `<p class="hint">Click a <span class="b">blue</span> highlighted ${t.deploy === 'explorer' ? 'camp' : 'harbor'} to place the ${t.deploy}.</p>`;
     const cf = conflicts(p);
@@ -935,7 +935,7 @@ function renderPending() {
     openModal(`${head}${royal && 'winner' in it ? heraldHTML(it.winner) : ''}<h2>${esc(it.title)}</h2>${it.review ? yearReviewHTML(it.review) : it.html}<div class="mbtns">${btn('OK', 'resolvePending()', { cls: 'primary' })}</div>`, it.events ? 'wide' : royal || it.review ? 'scroll' : '');
     if (royal && 'winner' in it && typeof sndDrum === 'function') sndDrum();
   } else if (it.t === 'unitReturn') {
-    closeModal(); return false; // chosen on the map: the pieces blink, like invoking in reverse
+    closeModal(); return false; // chosen on the map: the pieces blink, like recruiting/launching in reverse
   } else if (it.t === 'seat') {
     const order = G.order.slice().reverse(), k = order.indexOf(who.id);
     openModal(`${head}<h2>Choose your start corner</h2><p class="hint">Every corner of the Unknown World holds a start land. The expeditions choose in reverse turn order – ${k === 0 ? 'you choose first, as the last to play' : 'the corners already taken are shown in their colours'}. Your base camp and first explorer go there; the corners nobody takes stay as neutral land anyone may use.</p>${seatMapSVG()}<p class="small">Map: radius ${G.radius} · ${G.bag.length} lands in the bag · ${seasonsFor(G.players.length)} seasons</p>`);

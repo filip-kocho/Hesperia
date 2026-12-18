@@ -84,7 +84,7 @@ function pent(n, small) { return `<div class="pent${small ? ' sm' : ''}">${n}</d
 // one component spot: pale-yellow prestige (left, bright when it counts), green benefits (top), piece / grey shape, grey cost (bottom), red feed (right)
 function bSlot(p, type, i, opts = {}) {
   const B = BOARD[type]; const n = countOf(p, type);
-  const onBoard = i >= n;                // piece still on its spot = not yet built / invoked
+  const onBoard = i >= n;                // piece still on its spot = not yet built, recruited or launched
   const next = i === n && i < B.max;
   const col = pcol(p.id);
   const pair = PAIRED[type]; const got = i < n && (!pair || i < countOf(p, pair));
@@ -92,7 +92,7 @@ function bSlot(p, type, i, opts = {}) {
   const pp = B.pp && B.pp[i] ? `<div class="s-pp${got ? ' got' : ''}" title="${ppTitle}">${B.pp[i]}</div>` : (opts.ppSpace ? '<div class="s-pp empty"></div>' : '');
   const feed = B.feed ? `<div class="s-feed">${B.feed[i]}${type === 'explorer' ? '🐟' : '🪵'}</div>` : '';
   const ben = opts.ben || BEN[type];
-  return `<div class="slot${onBoard ? '' : ' out'}${next ? ' next' : ''}" title="${esc(B.name)} ${i + 1}: ${onBoard ? (next ? 'next to build/invoke' : 'still on the board') : 'on the map'}">
+  return `<div class="slot${onBoard ? '' : ' out'}${next ? ' next' : ''}" title="${esc(B.name)} ${i + 1}: ${onBoard ? (next ? 'next to build, recruit or launch' : 'still on the board') : 'on the map'}">
     ${pp}<div class="s-main"><div class="s-ben">${ben}</div><div class="s-mid">${pieceSVG(type, col, 21, !onBoard)}</div><div class="s-cost">${bCost(B.cost[i])}</div></div>${feed}</div>`;
 }
 
