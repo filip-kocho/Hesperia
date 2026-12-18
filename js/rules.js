@@ -26,7 +26,7 @@ function rulesChapters() {
       <div class="rbox"><b>Goal:</b> have the most <b>prestige ⭐</b> when the expedition ends. The expedition ends at the end of the season in which the bag of lands runs empty.</div>`],
     ['parts', 'What is in the game', `
       <h4>The map</h4>
-      <p>The world grows from seven fixed lands: the <b>Garden of Hesperia</b> in the centre and six <b>start lands</b> around it, one for each possible expedition. The other lands (${Object.keys(TILES).filter(k => k !== 'start' && k !== 'center').reduce((a, k) => a + TILES[k].count, 0)} tiles) go into the bag – <b>${TILES_PER_PLAYER} per expedition</b> – and are drawn during play. The map fits the table: with <b>2–3 expeditions</b> use the small side of the board (61 spaces, start lands 4 steps from the centre), with <b>4–6</b> the large side (91 spaces, 5 steps). A golden <b>prestige track</b> frames the map; your wooden disc on it shows your prestige at every moment.</p>
+      <p>The world grows from seven fixed lands: the <b>Garden of Hesperia</b> in the centre and a <b>start land on each of the six corners</b>. Every other space is filled during play with lands drawn from the bag. The map is always a full hexagon, and its size follows the number of expeditions: <b>radius 3</b> for 2 expeditions (37 spaces, corners 3 steps from the centre), <b>radius 4</b> for 3–4 (61 spaces, 4 steps), <b>radius 5</b> for 5–6 (91 spaces, 5 steps). The bag holds exactly the lands the map has room for, so the Unknown World is complete when the bag runs empty. A golden <b>prestige track</b> frames the map; your wooden disc on it shows your prestige at every moment.</p>
       <h4>Reading a land tile</h4>
       <ul class="rlist">
         <li><b>Edges</b> – each of the six edges is <span class="tag sea">ocean</span>, <span class="tag forest">forest</span> (with a road) or <span class="tag mtn">mountain</span>. Touching edges must always match.</li>
@@ -44,10 +44,11 @@ function rulesChapters() {
       <p><b>Events</b> (three per year: one nature, one shaman, one Royal Challenge), <b>Royal Decrees</b> (secret goals), <b>Skills</b> (bought with conquering tokens, or won in Royal Challenges) and <b>Treasures</b> (found on ★ tokens). Browse all of them under <b>Cards</b>.</p>`],
     ['setup', 'Setting up', `
       <ul class="rlist">
-        <li>Fill the bag with <b>${TILES_PER_PLAYER} lands per expedition</b>, by kind: sort the lands face up into five piles by their centre spot, shuffle each pile face down, and count off:
-          <table class="rtab"><tr><th>Expeditions</th>${BAG_PILES.map(s => `<th>${SPOT[s].icon} ${SPOT[s].name}</th>`).join('')}<th>In the bag</th></tr>${[2, 3, 4, 5, 6].map(n => { const m = bagMix(n); return `<tr><td>${n}</td>${BAG_PILES.map(s => `<td>${m[s]}</td>`).join('')}<td>${TILES_PER_PLAYER * n}</td></tr>`; }).join('')}</table>
-          Mix them into the bag and return the rest to the box unseen. Every game then holds the same mix: one Lighthouse land fewer than expeditions, one Monument land more, and about 3½ metal per expedition.</li>
-        <li>Each expedition gets a start land with its <b>base camp</b> and one <b>explorer</b> on it.</li>
+        <li>Lay the Garden of Hesperia in the centre and a <b>start land on all six corners</b> of the map for your number of expeditions.</li>
+        <li>Fill the bag with <b>every land the map has room for</b>, by kind: sort the lands face up into five piles by their centre spot, shuffle each pile face down, and count off:
+          <table class="rtab"><tr><th>Expeditions</th><th>Map</th>${BAG_PILES.map(s => `<th>${SPOT[s].icon} ${SPOT[s].name}</th>`).join('')}<th>In the bag</th><th>Seasons</th></tr>${[2, 3, 4, 5, 6].map(n => { const m = bagMix(n); return `<tr><td>${n}</td><td>radius ${MAP_RADIUS[n]}</td>${BAG_PILES.map(s => `<td>${m[s]}</td>`).join('')}<td>${bagSize(n)}</td><td>${seasonsFor(n)}</td></tr>`; }).join('')}</table>
+          Mix them into the bag and return the rest to the box unseen. Each turn uses one land, so the game lasts about as many seasons as the table shows; in the last season some players may find the bag already empty.</li>
+        <li><b>Choose your corners</b> in reverse turn order: the last player chooses first. Put your <b>base camp</b> and one <b>explorer</b> on the start land you chose. The corners nobody chooses stay <b>neutral start lands</b>: anyone may move onto them, explore from them and build there.</li>
         <li>Starting supplies: <b>4🐟 4🪵 2🪨 1🔩</b>.</li>
         <li>One <b>secret Royal Decree</b>, and the five spyglass markers (−1 … −5).</li>
         <li>The players take turns in the order of the chips at the top, left to right; the highlighted chip is the player on turn. The first year's events are revealed.</li>

@@ -24,7 +24,8 @@ const RADIUS = 5;
 // Flat-top hexes. Edge order: 0 N, 1 NE, 2 SE, 3 S, 4 SW, 5 NW. Vertex i sits between edge i and edge i+1.
 const DIRS = [[0, -1], [1, -1], [1, 0], [0, 1], [-1, 1], [-1, 0]];
 const EDGE_NAME = ['N', 'NE', 'SE', 'S', 'SW', 'NW'];
-// Which corners are used as starting coasts for N players.
+const CORNER_NAME = ['northern', 'north-eastern', 'south-eastern', 'southern', 'south-western', 'north-western'];
+// The usual corners for N players (the tutorial and quick tests; players otherwise choose their corner).
 const SEATS = { 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 3, 4], 6: [0, 1, 2, 3, 4, 5] };
 
 // Centre building spot types.
@@ -169,14 +170,23 @@ const CONQUEST_PP = 1; // each conquering token is worth 1 prestige at the end
 const CRESTS = [['Star', 'i-star'], ['Golden Apple', 'i-apple'], ['Sun', 'i-sun'], ['Helm', 'i-wheel'], ['Swords', 'i-swords'], ['Oak Leaf', 'i-leaf'], ['Treasure', 'i-chest'], ['Frost', 'i-snow'], ['Timber', 'i-w'], ['Fish', 'i-f']];
 const APPLE_END = 10; // only the bots' planning horizon still uses it
 const APPLES_TOTAL = 15, APPLES_START = 1;
-// The bag holds TILES_PER_PLAYER lands per expedition (84 = 6 × 14), counted off by kind (see bagMix); the rest stay in the box unseen.
-const TILES_PER_PLAYER = 14;
+// The map (user, 2026-12-18): a full hexagon whose size follows the number of expeditions – radius 3 for 2, radius 4 for 3–4,
+// radius 5 for 5–6. All six corners always hold a start land (players choose theirs; the others are neutral), and the bag holds
+// exactly the lands the other spaces need, so the map is complete when the bag runs empty.
+const MAP_RADIUS = { 2: 3, 3: 4, 4: 4, 5: 5, 6: 5 };
+const mapLands = R => 3 * R * (R + 1) - 6;            // spaces left for lands: 30, 54, 84
+const bagSize = n => mapLands(MAP_RADIUS[n] || 5);
+const seasonsFor = n => Math.ceil(bagSize(n) / n);     // one land a turn: 15, 18, 14, 17, 14 seasons
 // The bag is built by land category (centre spot), so every game gets the same mix for its player count.
 // The formula reproduces the full 6-player set: 5 Lighthouse, 6 Temple, 7 Monument, 21 Forge and 45 Camp lands.
 const BAG_PILES = ['L', 'T', 'M', 'G', 'C'];
+// The mix follows the whole box in proportion (radius 5 takes every land); camp lands fill up the rest.
 function bagMix(n) {
-  const mix = { L: n - 1, T: n, M: n + 1, G: Math.round(3.5 * n) };
-  mix.C = TILES_PER_PLAYER * n - mix.L - mix.T - mix.M - mix.G; // camp lands fill up to 14 per expedition
+  const box = {}; BAG_PILES.forEach(s => { box[s] = 0; });
+  for (const id in TILES) if (id !== 'start' && id !== 'center') box[TILES[id].spot] += TILES[id].count;
+  const all = BAG_PILES.reduce((a, s) => a + box[s], 0), total = bagSize(n);
+  const mix = {}; ['L', 'T', 'M', 'G'].forEach(s => { mix[s] = Math.min(box[s], Math.round(box[s] * total / all)); });
+  mix.C = total - mix.L - mix.T - mix.M - mix.G;
   return mix;
 }
 

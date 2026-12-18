@@ -921,6 +921,9 @@ function renderPending() {
     const royal = /^👑/.test(it.title || '');
     openModal(`${head}${royal && 'winner' in it ? heraldHTML(it.winner) : ''}<h2>${esc(it.title)}</h2>${it.review ? yearReviewHTML(it.review) : it.html}<div class="mbtns">${btn('OK', 'resolvePending()', { cls: 'primary' })}</div>`, it.events ? 'wide' : royal || it.review ? 'scroll' : '');
     if (royal && 'winner' in it && typeof sndDrum === 'function') sndDrum();
+  } else if (it.t === 'seat') {
+    const order = G.order.slice().reverse(), k = order.indexOf(who.id);
+    openModal(`${head}<h2>Choose your start corner</h2><p class="hint">Every corner of the Unknown World holds a start land. The expeditions choose in reverse turn order – ${k === 0 ? 'you choose first, as the last to play' : 'the corners already taken are shown in their colours'}. Your base camp and first explorer go there; the corners nobody takes stay as neutral land anyone may use.</p>${seatMapSVG()}<p class="small">Map: radius ${G.radius} · ${G.bag.length} lands in the bag · ${seasonsFor(G.players.length)} seasons</p>`);
   } else if (it.t === 'mv') {
     if (!mvSel) mvSel = { f: 0, w: 0, s: 0, m: 0 };
     const q = mvQuarters(mvSel), goal = it.n * 4; const cap = capacity(who);
@@ -976,6 +979,28 @@ function resolvePick(x, pub) {
     G.pending.shift(); closeModal(); setDraw(keep, 'bag'); render(); return;
   }
   resolvePending();
+}
+// the corner picker: the whole map in small, the Garden in the middle, free corners to click
+function seatMapSVG() {
+  const R = G.radius, S = 15, xy = (q, r) => [S * 1.5 * q, S * Math.sqrt(3) * (r + q / 2)];
+  const hex = (x, y, s) => Array.from({ length: 6 }, (_, i) => `${f1(x + s * Math.cos(Math.PI / 3 * i))},${f1(y + s * Math.sin(Math.PI / 3 * i))}`).join(' ');
+  let s = '';
+  for (let q = -R; q <= R; q++) for (let r = -R; r <= R; r++) {
+    if (Math.max(Math.abs(q), Math.abs(r), Math.abs(q + r)) > R) continue;
+    const [x, y] = xy(q, r); s += `<polygon points="${hex(x, y, S * 0.93)}" fill="${q === 0 && r === 0 ? '#f5c518' : '#efe2bd'}" stroke="#b9a374"/>`;
+  }
+  [0, 1, 2, 3, 4, 5].forEach(c => {
+    const [x, y] = xy(DIRS[c][0] * R, DIRS[c][1] * R); const own = cornerOwner(c);
+    if (own !== null) s += `<g><polygon points="${hex(x, y, S * 1.05)}" fill="${pcol(own)}" stroke="#222" stroke-width="1.5"/><text x="${f1(x)}" y="${f1(y + 4)}" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">${esc(P(own).name.slice(0, 2))}</text><title>${esc(P(own).name)}</title></g>`;
+    else s += `<g class="seatpick" onclick="resolveSeat(${c})"><polygon points="${hex(x, y, S * 1.05)}" fill="#8a6a3a" stroke="#3b2410" stroke-width="1.5"/><path d="M${f1(x - 2)},${f1(y + 5)} v-10 l6,2.5 -6,2.5" fill="#fff6d6" stroke="#fff6d6" stroke-width="1.2"/><title>Settle the ${CORNER_NAME[c]} coast</title></g>`;
+  });
+  const W = S * (3 * R + 2.5), H = S * Math.sqrt(3) * (2 * R + 1.4);
+  return `<svg class="seatmap" viewBox="${f1(-W / 2)} ${f1(-H / 2)} ${f1(W)} ${f1(H)}" width="${Math.round(W * 1.15)}">${s}</svg>`;
+}
+function resolveSeat(c) {
+  if (typeof netMayAct === 'function' && !netMayAct()) return;
+  const err = takeCorner(G.pending[0].pid, c); if (err) { toast(err); return; }
+  closeModal(); render();
 }
 function resolvePending() { G.pending.shift(); closeModal(); render(); }
 

@@ -58,7 +58,7 @@ const TUT_STEPS = [
       <p>Each apple is worth <b>3 ⭐</b> at the end – 4 apples are 12 ⭐, 6 apples 18 ⭐. Explore toward the centre!</p>
       <p>Apples nobody picks stay on the tree – the top bar shows how many are waiting.</p>` },
   { title: 'Seasons and years', target: '#yearbox', html: `<p>Four seasons make a year, and in each season every player takes one turn. After winter the expedition furthest behind goes first, and a new event begins.</p>` },
-  { title: 'The end of the expedition', target: '#bagbox', html: `<p>This shows how many lands are left in the bag. There are 14 lands per expedition. When the bag runs empty, the season is finished and the expedition ends.</p>
+  { title: 'The end of the expedition', target: '#bagbox', html: `<p>This shows how many lands are left in the bag. The bag holds exactly the lands this map has room for – here ${bagSize(2)}, so about ${seasonsFor(2)} seasons. When the bag runs empty, the season is finished and the expedition ends.</p>
       <p>Then pentagon bonuses, decrees, treasures, conquering tokens, golden apples and distant discoveries are added – the most prestige wins, and a chart shows where everyone's prestige came from.</p>` },
   { title: 'You are ready!', final: true, html: `<p>You know the essentials. Keep playing this game against the Rival, or read the full rule book any time from the top bar.</p>` },
 ];
@@ -67,7 +67,7 @@ function startTutorial() {
   closeModal();
   Object.assign(TUT, { active: true, coach: true, step: 0, busy: false, min: false });
   ui.showBoard = false;
-  newGame(['Red', 'Rival']); G.tutorial = true; G.handoff = false;
+  newGame(['Red', 'Rival']); autoSeats(); G.tutorial = true; G.handoff = false;
   view.x = 0; view.y = 0; fitView(); render();
 }
 function tutStop() { TUT.active = false; TUT.coach = false; drawCoach(); }

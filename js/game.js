@@ -11,7 +11,7 @@ function hparse(k) { const [q, r] = k.split(',').map(Number); return { q, r }; }
 function nbKey(k, i) { const { q, r } = hparse(k); return hkey(q + DIRS[i][0], r + DIRS[i][1]); }
 // seat-sized map: radius 4 for 2–3 expeditions, radius 5 for 4–6 (older saves have no radius: 5)
 function mapR() { return (typeof G !== 'undefined' && G && G.radius) || RADIUS; }
-function radiusFor(n) { return n <= 3 ? 4 : 5; }
+function radiusFor(n) { return MAP_RADIUS[n] || 5; }
 function inMap(k) { const { q, r } = hparse(k); return Math.max(Math.abs(q), Math.abs(r), Math.abs(q + r)) <= mapR(); }
 function allMapKeys() { const out = []; const R = mapR(); for (let q = -R; q <= R; q++) for (let r = -R; r <= R; r++) { const k = hkey(q, r); if (inMap(k)) out.push(k); } return out; }
 const edgeKey = (a, b) => (a < b ? a + '|' + b : b + '|' + a);
@@ -141,30 +141,46 @@ function newGame(names) {
   G.decks.treasure = shuffle(Object.keys(TREASURES).map(Number));
   // fixed tiles
   G.cells[hkey(0, 0)] = { def: 'center', rot: 0, tokens: 0 };
-  const seats = SEATS[n];
   for (let c = 0; c < 6; c++) {
     const k = hkey(DIRS[c][0] * G.radius, DIRS[c][1] * G.radius);
     G.cells[k] = { def: 'start', rot: c, tokens: 0 };
   }
   names.forEach((name, i) => {
-    const corner = seats[i];
-    const startCell = hkey(DIRS[corner][0] * G.radius, DIRS[corner][1] * G.radius);
     const p = {
       id: i, name: name || PLAYER_COLORS[i].name, color: i, sun: i + 1,
       res: { f: 4, w: 4, s: 2, m: 1 }, pp: 0, apples: 0, conquest: 0,
       decrees: [], skills: [], treasures: [], distant: [], markers: MARKERS.slice(),
-      startCell, freeBuild: 0, crest: i % CRESTS.length,
+      startCell: null, freeBuild: 0, crest: i % CRESTS.length,
     };
     G.players.push(p);
     G.order.push(i);
-    addBuilding(p, 'camp', { kind: 'center', cell: startCell }, true);
-    addUnit(p, 'explorer', startCell);
     p.decrees.push({ id: G.decks.decree.pop(), pub: false });
   });
   log(`A new expedition begins! ${n} explorer groups set out from the King's court.`, 'big');
-  startYear();
-  startTurn();
+  // each expedition chooses its start corner, the last in turn order first
+  G.seating = true;
+  G.order.slice().reverse().forEach(pid => G.pending.push({ t: 'seat', pid }));
+  startTurn(); G.handoff = false;
 }
+
+// ---------- choosing the start corners ----------
+const cornerKey = c => hkey(DIRS[c][0] * G.radius, DIRS[c][1] * G.radius);
+function cornerOwner(c) { const k = cornerKey(c); const p = G.players.find(q => q.startCell === k); return p ? p.id : null; }
+function freeCorners() { return [0, 1, 2, 3, 4, 5].filter(c => cornerOwner(c) === null); }
+function takeCorner(pid, c) {
+  const it = G.pending[0];
+  if (!it || it.t !== 'seat' || it.pid !== pid) return 'It is not your turn to choose a corner.';
+  if (cornerOwner(c) !== null) return 'Another expedition has already settled that corner.';
+  const p = P(pid); const k = cornerKey(c);
+  p.startCell = k;
+  addBuilding(p, 'camp', { kind: 'center', cell: k }, true);
+  addUnit(p, 'explorer', k);
+  G.pending.shift();
+  log(`⛺ ${p.name} lands on the ${CORNER_NAME[c]} coast.`);
+  if (!G.pending.some(x => x.t === 'seat')) { delete G.seating; startYear(); G.handoff = true; }
+}
+// the tutorial and quick tests: the usual seats
+function autoSeats() { while (G.pending.length && G.pending[0].t === 'seat') { const pid = G.pending[0].pid; takeCorner(pid, (SEATS[G.players.length] || [0, 1, 2, 3, 4, 5])[pid]); } }
 
 // ---------- pieces ----------
 function addUnit(p, type, cell, run) { const u = { id: G.nextId++, owner: p.id, type, cell }; if (type === 'ship') u.run = run || 0; G.units.push(u); return u; }

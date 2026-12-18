@@ -294,6 +294,7 @@ function botDecreeChoice(p, ids) {
 // resolve one waiting choice that belongs to a bot (or that nobody has to see)
 function botResolvePending() {
   const it = G.pending[0]; const p = it.pid !== undefined ? G.players[it.pid] : null;
+  if (it.t === 'seat') { takeCorner(p.id, botCorner()); return; }
   if (it.t === 'mv') { const get = botAllocMV(p, it.n); G.pending.shift(); gain(p, get); capRes(p); log(`${p.name} takes ${costStr(get)} (${it.why}).`); return; }
   if (it.t === 'decreePick') { const b = botDecreeChoice(p, it.options); it.options.filter(o => o !== b.id).forEach(o => G.decks.decree.unshift(o)); G.pending.shift(); takeDecree(p, b.id, b.pub); capRes(p); return; }
   if (it.t === 'decreeSide') { const b = botDecreeChoice(p, [it.id]); G.pending.shift(); takeDecree(p, it.id, b.pub); capRes(p); return; }
@@ -313,6 +314,13 @@ function botResolvePending() {
     const back = it.options[1 - bi]; G.bag.splice(rnd(G.bag.length + 1), 0, back); G.pending.shift(); setDraw(it.options[bi], 'bag'); return;
   }
   G.pending.shift(); // info cards
+}
+// a bot settles as far as it can from the expeditions already on the map (ties at random)
+function botCorner() {
+  const taken = [0, 1, 2, 3, 4, 5].filter(c => cornerOwner(c) !== null);
+  const gap = c => taken.length ? Math.min(...taken.map(t => Math.min((c - t + 6) % 6, (t - c + 6) % 6))) : 3;
+  const free = freeCorners(); const best = Math.max(...free.map(gap));
+  const pick = free.filter(c => gap(c) === best); return pick[Math.floor(Math.random() * pick.length)];
 }
 const botOwnsPending = it => it.pid !== undefined ? !!G.players[it.pid].bot : !anyHuman();
 
