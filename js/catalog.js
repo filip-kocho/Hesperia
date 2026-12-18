@@ -56,7 +56,7 @@ function cardFace(kind, id) {
     art = `<img src="cards/art/treasure${id}.png" alt="">`;
     if (T.kind === 'gem') text = `<b>Trade</b> for ${T.value} MV<br>or <b>end of expedition</b><br>${T.pp} ⭐`;
     else if (T.kind === 'relic') text = esc(T.text).replace(/(\d+) Prestige/, '<b>$1 ⭐</b>');
-    else text = `<b>End of expedition</b><br>5 / 15 / 25 / 35 ⭐<br>for 1 / 2 / 3 / 4 parts of ${esc(T.set)}`;
+    else text = `<b>End of expedition</b><br>${MAP_SET_PP.slice(1).join(" / ")} ⭐<br>for 1 / 2 / 3 / 4 parts of ${esc(T.set)}`;
     foot = { gem: 'Gemstone', relic: 'Relic', map: 'Treasure map' }[T.kind];
   }
   const long = (text.replace(/<[^>]+>/g, '').length + sub.length) > 105 ? ' long' : '';
