@@ -131,21 +131,21 @@ TILES.ocean = makeTileDef('ocean', [0, 'OOOOOO', '', 'f', 0, '', 0]); TILES.ocea
 // ---------- Player board ----------
 const WONDER_COST = { w: 8, s: 8, m: 3 };
 const BOARD = {
-  camp: { name: 'Camp', icon: '⛺', max: 4, cost: [{}, { w: 2, s: 1 }, { w: 4, s: 2 }, { w: 6, s: 3 }], pp: [0, 2, 4, 5], bonus: 4, benefit: 'Base: +1🐟 +1🪵 · others: gather the tile' },
+  camp: { name: 'Camp', icon: '⛺', max: 4, cost: [{}, { w: 2, s: 1 }, { w: 4, s: 2 }, { w: 6, s: 3 }], pp: [0, 1, 2, 3], bonus: 2, benefit: 'Base: +1🐟 +1🪵 · others: gather the tile' },
   explorer: { name: 'Explorer', icon: '🚶', max: 4, cost: [{}, { w: 1 }, { w: 2 }, { w: 3 }], feed: [1, 2, 3, 4], benefit: '1 move, gathers the land of its tile' },
-  harbor: { name: 'Harbor', icon: '⚓', max: 3, cost: [{ w: 2, s: 1 }, { w: 4, s: 2 }, { w: 6, s: 3 }], pp: [2, 4, 5], bonus: 4, benefit: '+2🐟' },
+  harbor: { name: 'Harbor', icon: '⚓', max: 3, cost: [{ w: 2, s: 1 }, { w: 4, s: 2 }, { w: 6, s: 3 }], pp: [1, 2, 3], bonus: 2, benefit: '+2🐟' },
   ship: { name: 'Ship', icon: '⛵', max: 3, cost: [{ w: 1 }, { w: 4 }, { w: 6 }], feed: [1, 2, 3], benefit: '1 sail, gathers the fish of its tile' },
-  sawmill: { name: 'Sawmill', icon: '🪚', max: 3, cost: [{ w: 4, m: 1 }, { w: 4, m: 2 }, { w: 4, m: 3 }], pp: [2, 4, 5], bonus: 5, benefit: '+1🪵' },
-  quarry: { name: 'Quarry', icon: '⛏️', max: 3, cost: [{ s: 2, m: 1 }, { s: 2, m: 2 }, { s: 2, m: 3 }], pp: [2, 4, 5], bonus: 5, benefit: '+1🪨' },
-  forge: { name: 'Forge', icon: '⚒️', max: 3, cost: [{ w: 4, s: 2 }, { w: 6, s: 3 }, { w: 8, s: 4 }], pp: [2, 4, 5], bonus: 5, benefit: '+1🔩' },
-  market: { name: 'Market', icon: '🏪', max: 2, cost: [{ w: 4, s: 2, m: 1 }, { w: 6, s: 3, m: 1 }], pp: [3, 5], bonus: 5, benefit: 'gathers all 3 lands + 1 exchange per turn (4🪵=4🐟=2🪨=1🔩)' },
+  sawmill: { name: 'Sawmill', icon: '🪚', max: 3, cost: [{ w: 4, m: 1 }, { w: 4, m: 2 }, { w: 4, m: 3 }], pp: [1, 2, 3], bonus: 2, benefit: '+1🪵' },
+  quarry: { name: 'Quarry', icon: '⛏️', max: 3, cost: [{ s: 2, m: 1 }, { s: 2, m: 2 }, { s: 2, m: 3 }], pp: [1, 2, 3], bonus: 2, benefit: '+1🪨' },
+  forge: { name: 'Forge', icon: '⚒️', max: 3, cost: [{ w: 4, s: 2 }, { w: 6, s: 3 }, { w: 8, s: 4 }], pp: [1, 2, 3], bonus: 2, benefit: '+1🔩' },
+  market: { name: 'Market', icon: '🏪', max: 2, cost: [{ w: 4, s: 2, m: 1 }, { w: 6, s: 3, m: 1 }], pp: [2, 4], bonus: 3, benefit: 'gathers all 3 lands + 1 exchange per turn (4🪵=4🐟=2🪨=1🔩)' },
   // Wonders: one of each per player, no row pentagon; the big pentagon rewards all three.
-  lighthouse: { name: 'Lighthouse', icon: '🗼', max: 1, cost: [WONDER_COST], pp: [6], bonus: 0, benefit: '+2 sail for ships' },
-  temple: { name: 'Temple', icon: '🛕', max: 1, cost: [WONDER_COST], pp: [5], bonus: 0, benefit: '+1🐟 +1🪵 +1🪨 +1🔩' },
-  monument: { name: 'Monument', icon: '🗿', max: 1, cost: [WONDER_COST], pp: [4], bonus: 0, benefit: '+2 road moves for explorers' },
+  lighthouse: { name: 'Lighthouse', icon: '🗼', max: 1, cost: [WONDER_COST], pp: [4], bonus: 0, benefit: '+2 sail for ships' },
+  temple: { name: 'Temple', icon: '🛕', max: 1, cost: [WONDER_COST], pp: [3], bonus: 0, benefit: '+1🐟 +1🪵 +1🪨 +1🔩' },
+  monument: { name: 'Monument', icon: '🗿', max: 1, cost: [WONDER_COST], pp: [2], bonus: 0, benefit: '+2 road moves for explorers' },
 };
 const BUILDING_TYPES = ['camp', 'harbor', 'sawmill', 'quarry', 'forge', 'market', 'lighthouse', 'temple', 'monument'];
-const WONDERS_ALL_BONUS = 8; // big pentagon: one Lighthouse, Temple and Monument
+const WONDERS_ALL_BONUS = 3; // big pentagon: one Lighthouse, Temple and Monument
 // Wonders: one of each per player (user decision); markets: two per player, gathering their three lands.
 const CAPACITY_PER_CAMP = 5;
 
@@ -166,7 +166,7 @@ const ENGINEERS_WOOD_COST = { w: 2 }; // skill 15: your wooden bridges cost only
 // Golden apples are kept in a basket and score 3 prestige each at the end (user, 2026-12-18; was 1+2+3+…, which ran away).
 const APPLE_PP = 3;
 const applePP = n => n * APPLE_PP;
-const APPLE_BONUS = 15; // the one expedition with the most golden apples at the end (a tie for the lead: nobody)
+const APPLE_BONUS = 10; // the one expedition with the most golden apples at the end (a tie for the lead: nobody)
 const CONQUEST_PP = 1; // each conquering token is worth 1 prestige at the end
 // End of the expedition: at the end of the season in which the bag runs empty (user, 2026-12-18: golden apples no longer end it).
 // The Garden of Hesperia: 1 golden apple hangs on its tree at the start and one more grows at the start of every
@@ -245,15 +245,16 @@ const DECREE_ROWS = [
 // Decrees kept out of the deck (none at the moment). Decree 12 was 'Control 3+ Canals'; now bridges touching your lands.
 const DECREES_OUT = [10]; // "Have 3 Markets" – impossible with two markets per player
 const DECREE_EXTRA_TEXT = {
-  23: '+5 if you also control the Garden of Hesperia',
-  34: '+2 for a Sawmill and/or +2 for a Quarry on a Market land',
-  35: '+3 if you also have a Camp on a Market land',
-  36: '+3 if you also have a Camp on a Market land',
+  23: '+3 if you also control the Garden of Hesperia',
+  34: '+1 for a Sawmill and/or +1 for a Quarry on a Market land',
+  35: '+2 if you also have a Camp on a Market land',
+  36: '+2 if you also have a Camp on a Market land',
 };
 const DECREES = {};
 DECREE_ROWS.forEach(r => {
   const [id, goal, metric, thr, gain, pw, pl, sw, sl, xpp, xstep] = r;
-  DECREES[id] = { id, goal, metric, thr, need: typeof metric === 'object' ? metric : null, gain, pubWin: pw, pubLose: pl, secWin: sw, secLose: sl, extraPP: xpp, extraStep: xstep };
+  const h = v => Math.sign(v) * Math.ceil(Math.abs(v) / 2); // decree prestige halved, rounded up (user, 2026-12-18)
+  DECREES[id] = { id, goal, metric, thr, need: typeof metric === 'object' ? metric : null, gain, pubWin: h(pw), pubLose: h(pl), secWin: h(sw), secLose: h(sl), extraPP: h(xpp), extraStep: xstep };
 });
 
 // ---------- Events ----------
@@ -282,18 +283,18 @@ const EVENTS = {
   22: { name: 'Singing Volcano', kind: 'shaman+', text: 'In each of your Collect phases this year, gain 1 Metal more.', fx: { collect: { m: 1 } } },
   23: { name: 'Royal Intervention', kind: 'shaman+', text: 'Your Buildings cost 1 resource less this year.', fx: { buildDiscount: 1 } },
   24: { name: 'Festive Lights', kind: 'shaman+', text: 'Each of your Explorers and Ships needs 1 Fish or Wood less to feed this year.', fx: { feedDiscount: 1 } },
-  25: { name: 'Most Wood', kind: 'challenge', when: [3], metric: 'wood', best: 'max', reward: [1, 2, 3, 1], text: 'Most Wood – end of Winter.' },
-  26: { name: 'Most Fish', kind: 'challenge', when: [0], metric: 'fish', best: 'max', reward: [1, 2, 3, 1], text: 'Most Fish – end of Spring.' },
-  27: { name: 'Most Stone', kind: 'challenge', when: [2], metric: 'stone', best: 'max', reward: [2, 2, 5, 1], text: 'Most Stone – end of Autumn.' },
-  28: { name: 'Most Metal', kind: 'challenge', when: [1], metric: 'metal', best: 'max', reward: [3, 2, 5, 1], text: 'Most Metal – end of Summer.' },
-  29: { name: 'Most Building Prestige', kind: 'challenge', when: [3], metric: 'buildingPP', best: 'max', reward: [4, 3, 8, 2], text: 'Most Building Prestige – end of Year.' },
-  30: { name: 'Most Explorers and Ships', kind: 'challenge', when: [3], metric: 'units', best: 'max', reward: [4, 3, 8, 2], text: 'Most Explorers and Ships – end of Year.' },
-  31: { name: 'Most Buildings', kind: 'challenge', when: [3], metric: 'buildingsLinks', best: 'max', reward: [4, 3, 8, 2], text: 'Most Buildings, plus Bridges touching your lands – end of Year.' },
-  32: { name: 'Most Golden Apples', kind: 'challenge', when: [3], metric: 'apples', best: 'max', reward: [4, 3, 8, 2], text: 'Most Golden Apples – end of Year.' },
-  33: { name: 'Most Skills', kind: 'challenge', when: [3], metric: 'skills', best: 'max', reward: [4, 3, 8, 2], text: 'Most Skills – end of Year.' },
-  34: { name: 'Most Treasures', kind: 'challenge', when: [3], metric: 'treasures', best: 'max', reward: [4, 3, 8, 2], text: 'Most Treasures – end of Year.' },
-  35: { name: 'Fewest Distant Discoveries', kind: 'challenge', when: [3], metric: 'spyglasses', best: 'min', reward: [4, 3, 8, 2], text: 'Fewest Distant Discoveries – end of Year. If everyone has none, nobody wins.' },
-  36: { name: 'Most Controlled Lands', kind: 'challenge', when: [3], metric: 'areas', best: 'max', reward: [4, 3, 8, 2], text: 'Most Controlled Lands – end of Year.' },
+  25: { name: 'Most Wood', kind: 'challenge', when: [3], metric: 'wood', best: 'max', reward: [1, 2, 2, 1], text: 'Most Wood – end of Winter.' },
+  26: { name: 'Most Fish', kind: 'challenge', when: [0], metric: 'fish', best: 'max', reward: [1, 2, 2, 1], text: 'Most Fish – end of Spring.' },
+  27: { name: 'Most Stone', kind: 'challenge', when: [2], metric: 'stone', best: 'max', reward: [2, 2, 3, 1], text: 'Most Stone – end of Autumn.' },
+  28: { name: 'Most Metal', kind: 'challenge', when: [1], metric: 'metal', best: 'max', reward: [3, 2, 3, 1], text: 'Most Metal – end of Summer.' },
+  29: { name: 'Most Building Prestige', kind: 'challenge', when: [3], metric: 'buildingPP', best: 'max', reward: [4, 3, 4, 2], text: 'Most Building Prestige – end of Year.' },
+  30: { name: 'Most Explorers and Ships', kind: 'challenge', when: [3], metric: 'units', best: 'max', reward: [4, 3, 4, 2], text: 'Most Explorers and Ships – end of Year.' },
+  31: { name: 'Most Buildings', kind: 'challenge', when: [3], metric: 'buildingsLinks', best: 'max', reward: [4, 3, 4, 2], text: 'Most Buildings, plus Bridges touching your lands – end of Year.' },
+  32: { name: 'Most Golden Apples', kind: 'challenge', when: [3], metric: 'apples', best: 'max', reward: [4, 3, 4, 2], text: 'Most Golden Apples – end of Year.' },
+  33: { name: 'Most Skills', kind: 'challenge', when: [3], metric: 'skills', best: 'max', reward: [4, 3, 4, 2], text: 'Most Skills – end of Year.' },
+  34: { name: 'Most Treasures', kind: 'challenge', when: [3], metric: 'treasures', best: 'max', reward: [4, 3, 4, 2], text: 'Most Treasures – end of Year.' },
+  35: { name: 'Fewest Distant Discoveries', kind: 'challenge', when: [3], metric: 'spyglasses', best: 'min', reward: [4, 3, 4, 2], text: 'Fewest Distant Discoveries – end of Year. If everyone has none, nobody wins.' },
+  36: { name: 'Most Controlled Lands', kind: 'challenge', when: [3], metric: 'areas', best: 'max', reward: [4, 3, 4, 2], text: 'Most Controlled Lands – end of Year.' },
 };
 
 // ---------- Skills ----------
@@ -337,17 +338,18 @@ const SKILLS = {
 const TREASURES = {};
 [['Opal', 4], ['Quartz', 4], ['Pearls', 4], ['Gold', 4], ['Amethyst', 6], ['Tanzanite', 6], ['Turquoise', 6], ['Onyx', 6],
  ['Diamonds', 8], ['Emeralds', 8], ['Sapphires', 8], ['Rubies', 8]].forEach(([n, v], i) => {
-  TREASURES[i + 1] = { name: n, kind: 'gem', value: v, icon: '💎', text: `Trade for ${v} MV at any time, or keep it for ${v} Prestige at the end.` };
+  TREASURES[i + 1] = { name: n, kind: 'gem', value: v, icon: '💎', pp: Math.ceil(v / 2), text: `Trade for ${v} MV at any time, or keep it for ${Math.ceil(v / 2)} Prestige at the end.` };
 });
 [['Captain\'s Skull', [0, 1, 2, 3], 1], ['Golden Compass', [0, 1, 2, 3], 1], ['Ancient Sextant', [0, 1, 2, 3], 1], ['Ivory Pipe', [0, 1, 2, 3], 1],
  ['Black Pearl', [1, 3], 1], ["Kraken's Eye", [1, 2], 1], ['Atlantis Stone', [0, 2], 1], ['Siren Shell', [0, 3], 1],
- ['Mermaid Comb', [3], 3], ['Magic Runestones', [3], 3], ['Pirate Sword', [3], 3], ['Water of Life', [3], 3]].forEach(([n, seasons, pp], i) => {
+ ['Mermaid Comb', [3], 3], ['Magic Runestones', [3], 3], ['Pirate Sword', [3], 3], ['Water of Life', [3], 3]].forEach(([n, seasons, pp0], i) => {
+  const pp = Math.ceil(pp0 / 2); // relic prestige halved, rounded up
   const when = seasons.length === 4 ? 'End of each Season' : seasons.length === 1 ? 'End of Year' : 'End of ' + seasons.map(s => SEASONS[s]).join(' and ');
   TREASURES[13 + i] = { name: n, kind: 'relic', seasons, pp, icon: '🏺', text: `${when}: ${pp} Prestige.` };
 });
 ['Lost Ruins', 'Secret Garden', 'Monolith'].forEach((set, si) => {
   ['North', 'South', 'East', 'West'].forEach((dir, di) => {
-    TREASURES[25 + si * 4 + di] = { name: `${set} ${dir}`, kind: 'map', set, icon: '🗺️', text: 'At the end: 5/15/25/35 Prestige for 1/2/3/4 parts of this map.' };
+    TREASURES[25 + si * 4 + di] = { name: `${set} ${dir}`, kind: 'map', set, icon: '🗺️', text: 'At the end: 3/8/13/18 Prestige for 1/2/3/4 parts of this map.' };
   });
 });
-const MAP_SET_PP = [0, 5, 15, 25, 35];
+const MAP_SET_PP = [0, 3, 8, 13, 18];

@@ -1247,9 +1247,9 @@ function decreeResult(p, d, m) {
   else {
     pts = done ? D.secWin : D.secLose;
     if (done && D.extraPP && D.extraStep) pts += Math.floor((val - D.thr) / D.extraStep) * D.extraPP;
-    if (done && D.id === 23 && m.volcano) pts += 5;
-    if (done && D.id === 34) pts += (m.sawMarket ? 2 : 0) + (m.quarryMarket ? 2 : 0);
-    if (done && (D.id === 35 || D.id === 36) && m.campMarket) pts += 3;
+    if (done && D.id === 23 && m.volcano) pts += 3;
+    if (done && D.id === 34) pts += (m.sawMarket ? 1 : 0) + (m.quarryMarket ? 1 : 0);
+    if (done && (D.id === 35 || D.id === 36) && m.campMarket) pts += 2;
   }
   if (done && hasSkill(p, 26)) pts += 2;
   return { done, pts };
@@ -1266,7 +1266,7 @@ function computeScore(p) {
   let dec = 0; p.decrees.forEach(d => { dec += decreeResult(p, d, m).pts; });
   rows.push(['Royal Decrees (secret, and public ones nobody completed)', dec]);
   let gems = 0, maps = 0;
-  p.treasures.forEach(tid => { const t = TREASURES[tid]; if (t.kind === 'gem') gems += t.value + (hasSkill(p, 21) ? 3 : 0); });
+  p.treasures.forEach(tid => { const t = TREASURES[tid]; if (t.kind === 'gem') gems += t.pp + (hasSkill(p, 21) ? 3 : 0); });
   ['Lost Ruins', 'Secret Garden', 'Monolith'].forEach(set => { const c = p.treasures.filter(t => TREASURES[t].set === set).length; maps += MAP_SET_PP[c]; });
   if (hasSkill(p, 12)) maps += 3 * p.treasures.filter(t => TREASURES[t].kind === 'map').length;
   rows.push(['Gemstones', gems]);

@@ -157,9 +157,9 @@ function rulesChapters() {
         <li><b>Garden of Hesperia</b> – the island in the centre of the map, where the golden apples grow.</li></ul>
       <h4>Skills</h4><p>Permanent abilities. On your turn you may <b>buy a skill with conquering tokens</b>: draw 2 skill cards and keep 1. The first skill you buy costs <b>2 tokens</b>, the next 3, then 4, 5 … Tokens you spend no longer score at the end.</p>
       <h4>Treasures</h4><p>Your treasures are <b>hidden</b>: the other players only see how many you hold, until the final scoring. (Secret decrees are hidden too; everything else is open to all.)</p>
-      <ul class="rlist"><li><b>Gemstones</b> – trade for MV at any time, or keep them for prestige at the end.</li>
+      <ul class="rlist"><li><b>Gemstones</b> – trade for MV at any time (their full value), or keep them for <b>half their value</b> in prestige at the end (rounded up).</li>
         <li><b>Relics</b> – special powers and prestige.</li>
-        <li><b>Treasure maps</b> – collect parts of the same place: 1/2/3/4 parts score 5/15/25/35 ⭐.</li></ul>`],
+        <li><b>Treasure maps</b> – collect parts of the same place: 1/2/3/4 parts score ${MAP_SET_PP.slice(1).join('/')} ⭐.</li></ul>`],
     ['end', 'End of the expedition', `
       <p>The expedition ends when the bag of lands runs empty, <b>or</b> when the last of the ${APPLES_TOTAL} golden apples has been picked from the tree of the Garden. Either way the current season is played to its end, so every player gets the same number of turns in it.</p>
       <p> Then add to the prestige track:</p>

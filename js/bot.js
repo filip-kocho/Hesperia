@@ -385,7 +385,7 @@ function botBuySkill(p) {
 }
 function botTradeGem(p) {
   const R = botTurnsLeft(); if (R < 3) return false; const k = botK(R);
-  const tid = p.treasures.find(id => { const T = TREASURES[id]; return T.kind === 'gem' && k * (T.value + (hasSkill(p, 20) ? 2 : 0)) - (T.value + (hasSkill(p, 21) ? 3 : 0)) > 0.8; });
+  const tid = p.treasures.find(id => { const T = TREASURES[id]; return T.kind === 'gem' && k * (T.value + (hasSkill(p, 20) ? 2 : 0)) - (T.pp + (hasSkill(p, 21) ? 3 : 0)) > 0.8; });
   if (!tid) return false; tradeGem(tid); return true;
 }
 // something went wrong: finish the turn by the rules' simplest means
