@@ -111,10 +111,10 @@ function lanternSVG() { return `<g transform="translate(9,-2)"><path d="M0,-12 L
 // buildings grow with the years: an old camp becomes a lodge, a market fills with goods, a forge glows while its owner collects
 function growSVG(b, x, y, col) {
   const age = G.year - (b.y || 1); let s = '';
-  if (b.type === 'camp' && age >= 2) {
+  if (false && b.type === 'camp' && age >= 2) { // pieces keep their board look: no lodge beside old camps
     s += `<g transform="translate(${f1(x - S * 0.36)},${f1(y + S * 0.06)})"><rect x="-8" y="-9" width="16" height="9" fill="#8a5a2b" stroke="#3b2814" stroke-width=".8"/><path d="M-8,-6 h16 M-8,-3 h16" stroke="#5a3a1a" stroke-width=".6"/><path d="M-10,-9 L0,-16 L10,-9Z" fill="${col}" stroke="#3b2814" stroke-width=".8"/><rect x="4" y="-17" width="3" height="5" fill="#6b5a4a"/><circle class="smoke" style="${liveDelay(3.6, hash01('g' + b.id))}" cx="5.5" cy="-19" r="2.6" fill="#d8d2c8"/></g>`;
   }
-  if (b.type === 'market' && age >= 1) {
+  if (false && b.type === 'market' && age >= 1) { // ...and no crates beside markets
     s += `<g transform="translate(${f1(x + S * 0.2)},${f1(y + S * 0.1)})"><rect x="-4" y="-5" width="6" height="5" fill="#b07a3a" stroke="#5a3a1a" stroke-width=".6"/><rect x="1" y="-8" width="5" height="4" fill="#c99a4a" stroke="#5a3a1a" stroke-width=".6"/><circle cx="-7" cy="-2" r="2.2" fill="#3a8fd6"/><circle cx="-6" cy="-5" r="1.8" fill="#e8a63a"/></g>`;
   }
   if (b.type === 'forge' && !G.gameOver && G.phase === 'collect' && cur().id === b.owner) s += `<circle class="forgeglow" cx="${f1(x - S * 0.06)}" cy="${f1(y + S * 0.12)}" r="${f1(S * 0.22)}" fill="url(#tqForgeGlow)"/>`;

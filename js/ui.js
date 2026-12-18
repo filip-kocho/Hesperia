@@ -576,9 +576,9 @@ function renderMap() {
       const mv = moving.filter(f => f.id === u.id && f.tx === px && f.ty === py).slice(-1)[0];
       const dropU = dropClass('u' + u.id); if (dropU && ui.builtOnce) fxAdd('land', { id: u.id }, 1300);
       const landF = fxActive('land').find(f => f.id === u.id);
-      const docked = u.type === 'ship' && !mvNow(u.id) && shipDocked(u);
-      const body = docked ? `${sel ? `<ellipse cx="1" cy="6" rx="16" ry="6" fill="none" stroke="#ffe24a" stroke-width="3"/>` : ''}${furledShip(pcol(u.owner))}` : unitSprite(u.type, pcol(u.owner), sel);
-      const lamp = u.type === 'explorer' && G.season === 3 && !G.gameOver ? lanternSVG() : '';
+      // pieces on the map always look as they do on the player board (user, 2026-12-18): no furled sails, no lanterns
+      const body = unitSprite(u.type, pcol(u.owner), sel);
+      const lamp = '';
       const sprite = (landF ? `<ellipse class="dust" style="${fxDelay(landF)}" cy="8" rx="16" ry="5" fill="#c9a878"/>` : '') + `<g class="pcin${dropU}">${u.type === 'explorer' ? `<g class="look"><g class="idle" style="${liveDelay(2.6, hash01('u' + u.id))}">${body}${lamp}</g></g>` : body}</g>`;
       s += `<g data-unit="${u.id}" class="unit${sel ? ' sel' : ''}${moved ? ' moved' : ''}" transform="translate(${px.toFixed(1)},${py.toFixed(1)})">`;
       if (mv) {
