@@ -162,6 +162,8 @@ function harborDock(defId, rot, j) { // position of harbor spot j in tile coordi
   const sp = harborSpots(defId, rot)[j] || harborSpots(defId, rot)[0]; if (!sp) return { x: 0, y: 0, th: 0 };
   const p = polar(sp.th, tileLR(defId, rot)(sp.th).r + 1.6); return { x: p.x, y: p.y, th: sp.th };
 }
+// a point in the water at angle th, halfway between the shore and the edge of the land (in front of a harbor)
+function waterAt(defId, rot, th) { const LR = tileLR(defId, rot); const r0 = LR(th).r + SAND, r1 = hexBoundary(th); return polar(th, Math.max(r0 + 4, (r0 + r1) / 2)); }
 function waterPoint(defId, rot, run, slot = 0) { // a point in open water of the bay `run` (edge list)
   let th;
   if (run.length === 6) th = 150;

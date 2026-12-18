@@ -702,7 +702,7 @@ function moveUnit(uid, k) {
   if (t.moved.includes(uid)) return 'This unit already moved this turn.';
   if (u.type === 'ship') {
     const m = shipReach(u); if (!m.has(k)) return 'Out of reach – ships only sail through connected water.';
-    u.run = m.get(k); G.lastMove = { id: u.id, path: m.paths.get(k) };
+    u.run = m.get(k); delete u.hb; G.lastMove = { id: u.id, path: m.paths.get(k) };
   } else {
     const route = explorerRoutes(u).get(k); if (!route) return 'Out of reach.';
     const path = []; for (let s = route; s; s = s.prev) path.unshift({ k: s.k }); G.lastMove = { id: u.id, path };
@@ -762,6 +762,7 @@ function deploy(type, k) {
   const before = buildingPP(p);
   const h = type === 'ship' ? buildingsOf(p, 'harbor').find(b => b.loc.cell === k) : null;
   const u = addUnit(p, type, k, h ? harborRun(h) : 0); t.moved.push(u.id); t.invokes++;
+  if (h) { const cell = G.cells[k], sp = harborSpots(cell.def, cell.rot), j = h.loc.spot !== undefined ? h.loc.spot : harborsAt(k).indexOf(h); const s = sp[j] || sp[0]; if (s) u.hb = s.th; } // a new ship floats in front of its harbor
   const gainPP = buildingPP(p) - before;
   log(`${type === 'ship' ? '⛵' : '🚶'} ${p.name} invokes a new ${BOARD[type].name}${gainPP ? ` (+${gainPP} prestige)` : ''}.`);
   return null;

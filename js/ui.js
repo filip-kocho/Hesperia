@@ -557,7 +557,9 @@ function renderMap() {
       if (u.type === 'explorer') { px = x + (ex.indexOf(u) - (ex.length - 1) / 2) * 16; py = y + S * 0.42; } // explorers stand in front of the centre building
       else {
         const run = shipRun(u); const slot = shipSlots[run] = (shipSlots[run] || 0) + 1;
-        const w = waterPoint(cell.def, cell.rot, cellRuns(cell)[run] || [0], slot - 1); px = x + w.x; py = y + w.y;
+        // a ship floats in front of its harbor when launched, otherwise in the open part of its water, away from bridged edges
+        const all = cellRuns(cell)[run] || [0]; const free = all.filter(i => { const nk = nbKey(k, i); return !(G.cells[nk] && linkAt(edgeKey(k, nk))); });
+        const w = u.hb !== undefined ? waterAt(cell.def, cell.rot, u.hb + (slot - 1) * 14) : waterPoint(cell.def, cell.rot, free.length ? free : all, slot - 1); px = x + w.x; py = y + w.y;
       }
       // a unit that changed place walks (explorer) or sails (ship) there from where it stood
       const prev = ui.upos[u.id]; upos[u.id] = { x: px, y: py };
