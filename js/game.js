@@ -947,10 +947,12 @@ function buildOptions(p) {
   return opts;
 }
 // A ship in the water on either side of an ocean edge is in the way of a bridge across it.
+// a ship blocks a bridge only if that bridge would close the last free ocean edge of the water the ship is in
 function shipsAtEdge(k, i) {
   const nk = nbKey(k, i);
-  return G.units.some(u => u.type === 'ship' && ((u.cell === k && (cellRuns(G.cells[k])[shipRun(u)] || []).includes(i))
-    || (u.cell === nk && G.cells[nk] && (cellRuns(G.cells[nk])[shipRun(u)] || []).includes((i + 3) % 6))));
+  const closes = (ck, run, edge) => (cellRuns(G.cells[ck])[run] || []).every(j => j === edge || (G.cells[nbKey(ck, j)] && linkAt(edgeKey(ck, nbKey(ck, j)))));
+  return G.units.some(u => u.type === 'ship' && ((u.cell === k && (cellRuns(G.cells[k])[shipRun(u)] || []).includes(i) && closes(k, shipRun(u), i))
+    || (u.cell === nk && G.cells[nk] && (cellRuns(G.cells[nk])[shipRun(u)] || []).includes((i + 3) % 6) && closes(nk, shipRun(u), (i + 3) % 6))));
 }
 function buildCheck(p, o, useFree) {
   const t = G.turn;
