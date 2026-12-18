@@ -794,7 +794,7 @@ function cardsHTML(p) {
   }
   s += `<div class="sub"><b>🎓 Skills</b></div>` + (p.skills.map(id => `<div class="skill" title="${esc(SKILLS[id].text)}">${cardThumb('skill', id)}<b>${SKILLS[id].name}</b> – ${esc(SKILLS[id].text)}</div>`).join('') || '<i class="small">Buy skills with conquering tokens.</i>');
   if (p === cur() && !G.gameOver && !p.bot) { const c = skillCost(p); s += `<div class="small">${btn(`🎓 Buy a skill – ${c} ⚔️ (you have ${p.conquest})`, 'act(()=>buySkill())', { cls: 'small', disabled: p.conquest < c || !G.decks.skill.length, title: 'Draw 2 skills and keep 1. Each skill you buy costs 1 token more: 2, 3, 4 …' })}</div>`; }
-  s += `<div class="sub"><b>💰 Treasures</b></div>` + (p.treasures.map(tid => {
+  s += `<div class="sub"><b>💰 Treasures</b></div>` + (p.treasures.length && !canSeeTreasures(p.id) ? hiddenTreasures(p) : p.treasures.map(tid => {
     const T = TREASURES[tid];
     return `<div class="treasure">${cardThumb('treasure', tid)}<b>${T.name}</b> – <small>${T.text}</small>${T.kind === 'gem' ? ' ' + btn(`Trade for ${T.value + (hasSkill(p, 20) ? 2 : 0)} MV`, `act(()=>tradeGem(${tid}))`, { cls: 'small' }) : ''}</div>`;
   }).join('') || '<i class="small">Move onto ★ tokens to discover treasures.</i>');
@@ -870,13 +870,23 @@ function showEvent(id) { if (yearEventIds().length) openModal(`<h2>Events of yea
 // the score a player would end with if the expedition ended now: the track plus everything counted only at the end
 // (another player's secret decrees stay hidden: their chip leaves those out)
 function expectScore(p) {
-  const key = [G.logN, G.phase, G.turnIdx, RES.map(r => p.res[r]).join(','), canSeeSecrets(p.id)].join('|');
+  const key = [G.logN, G.phase, G.turnIdx, RES.map(r => p.res[r]).join(','), canSeeSecrets(p.id), canSeeTreasures(p.id), p.treasures.length].join('|');
   ui.expC = ui.expC || {}; const c = ui.expC[p.id]; if (c && c.key === key) return c.v;
   let v = computeScore(p).total;
   if (!canSeeSecrets(p.id)) { const m = metrics(p); p.decrees.forEach(d => { if (!d.pub) v -= decreeResult(p, d, m).pts; }); }
+  if (!canSeeTreasures(p.id)) computeScore(p).rows.forEach(r => { if (r[0] === 'Gemstones' || r[0] === 'Treasure maps') v -= r[1]; });
   ui.expC[p.id] = { key, v }; return v;
 }
-function expectTitle(p) { return `If the expedition ended now: about ${expectScore(p)} prestige – the track plus buildings, pentagons, decrees, treasures, apples, tokens and leftover resources${canSeeSecrets(p.id) ? '' : " (their secret decrees are hidden)"}.`; }
+function expectTitle(p) { return `If the expedition ended now: about ${expectScore(p)} prestige – the track plus buildings, pentagons, decrees, treasures, apples, tokens and leftover resources${canSeeSecrets(p.id) && canSeeTreasures(p.id) ? '' : ` (their ${canSeeSecrets(p.id) ? '' : 'secret decrees and '}treasures are hidden)`}.`; }
+// another player's treasures are hidden (user, 2026-12-18): only their owner sees them; Spies do not reveal them
+function canSeeTreasures(pid) {
+  if (G.gameOver) return true;
+  if (typeof NET !== 'undefined' && NET.on && NET.started) return netMySeat() === pid;
+  const humans = G.players.filter(q => !q.bot);
+  const viewer = !cur().bot ? cur() : humans.length === 1 ? humans[0] : null;
+  return !!viewer && viewer.id === pid;
+}
+const hiddenTreasures = p => `<div class="treasure"><b>🔒 ${p.treasures.length} hidden treasure${p.treasures.length === 1 ? '' : 's'}</b> <small>Only ${esc(p.name)} can see them.</small></div>`;
 function canSeeSecrets(pid) {
   if (G.gameOver) return true;
   if (typeof NET !== 'undefined' && NET.on && NET.started) { const me = netMySeat(); return me !== null && (pid === me || hasSkill(G.players[me], 19)); } // online: only your own
@@ -891,7 +901,7 @@ function showPlayer(pid) {
   openModal(`<h2 style="color:${pcol(pid)}">${esc(p.name)}</h2>${boardHTML(p)}
     <div class="sub"><b>Decrees</b></div><div class="cgrid">${p.decrees.map(d => d.pub || secretVisible ? `<div class="hand">${cardImg('decree', d.id)}<div>${d.pub ? `${flagSVG(pcol(p.id))} Public${d.claimedBy !== undefined ? ` – completed by ${esc(G.players[d.claimedBy].name)}` : ''}` : '🔒 Secret'}</div></div>` : '<div class="hand cback">🔒 Secret decree</div>').join('') || '—'}</div>
     <div class="sub"><b>Skills</b></div><div class="cgrid">${p.skills.map(id => `<div class="hand">${cardImg('skill', id)}</div>`).join('') || '—'}</div>
-    <div class="sub"><b>Treasures</b></div><div class="cgrid">${p.treasures.map(t => `<div class="hand">${cardImg('treasure', t)}</div>`).join('') || '—'}</div>
+    <div class="sub"><b>Treasures</b></div><div class="cgrid">${p.treasures.length && !canSeeTreasures(pid) ? hiddenTreasures(p) : p.treasures.map(t => `<div class="hand">${cardImg('treasure', t)}</div>`).join('') || '—'}</div>
     <div class="mbtns">${btn('Close', 'closeModal()', { cls: 'primary' })}</div>`, 'wide');
 }
 function openModal(html, cls) { if (typeof sndPlay === 'function') sndPlay('open'); $('#modal').innerHTML = `<div class="mbox ${cls || ''}">${html}</div>`; $('#modal').classList.add('open'); fitBoards(); }

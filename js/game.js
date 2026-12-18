@@ -732,7 +732,7 @@ function receiveTreasure(p, tid, noScholar) {
   const t = TREASURES[tid];
   p.treasures.push(tid);
   log(`${t.icon} ${p.name} discovers <b>${t.name}</b>.`, 'good');
-  tale(`${p.name} unearths ${t.name}.`, p.id);
+  tale(`${p.name} unearths a treasure.`, p.id); // which one stays hidden from the other players
   G.pending.push({ t: 'info', pid: p.id, title: `Treasure found: ${t.name}`, html: cardImg('treasure', tid, 'big') });
   if (t.kind === 'relic' && hasSkill(p, 18)) { p.pp += 5; log(`⚗️ Alchemists: +5 prestige.`); }
   if (hasSkill(p, 22)) queueMV(p, 1, 'Archaeologists: treasure discovered');

@@ -156,7 +156,7 @@ function rulesChapters() {
         <li><b>Mountain land</b> – a land with 3 or more mountain edges.</li>
         <li><b>Garden of Hesperia</b> – the island in the centre of the map, where the golden apples grow.</li></ul>
       <h4>Skills</h4><p>Permanent abilities. On your turn you may <b>buy a skill with conquering tokens</b>: draw 2 skill cards and keep 1. The first skill you buy costs <b>2 tokens</b>, the next 3, then 4, 5 … Tokens you spend no longer score at the end.</p>
-      <h4>Treasures</h4>
+      <h4>Treasures</h4><p>Your treasures are <b>hidden</b>: the other players only see how many you hold, until the final scoring. (Secret decrees are hidden too; everything else is open to all.)</p>
       <ul class="rlist"><li><b>Gemstones</b> – trade for MV at any time, or keep them for prestige at the end.</li>
         <li><b>Relics</b> – special powers and prestige.</li>
         <li><b>Treasure maps</b> – collect parts of the same place: 1/2/3/4 parts score 5/15/25/35 ⭐.</li></ul>`],
